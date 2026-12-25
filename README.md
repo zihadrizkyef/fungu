@@ -64,6 +64,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Esc di panel chat kanvas: tekan `Esc` menghentikan AI, tahan `Esc` 0,6 detik menutup panel (AI tetap jalan) dengan cincin progres di tombol X; menu dan dialog tetap ditutup lebih dulu | [docs/fungu/esc-panel-chat.md](docs/fungu/esc-panel-chat.md) | Desktop |
 | Sesi baru lewat prompt: chat yang dibuat agent (`CreateSession`) langsung tampil di sidebar dan kanvas tanpa dibuka, dan mewarisi level izin, model, serta effort induk (bisa diatur lewat prompt) | [docs/fungu/sesi-baru-ikut-induk.md](docs/fungu/sesi-baru-ikut-induk.md) | Desktop |
 | Effort default medium: pilihan model baru dan subagent tanpa akhiran level memakai `medium` (model tanpa `medium` tetap level tertinggi); pilihan tersimpan tidak diubah | [docs/fungu/effort-default.md](docs/fungu/effort-default.md) | Desktop, Web, CLI |
+| Animasi composer dan kanvas: banner, antrean, lampiran, tombol Kirim/Stop, serta node dan bar kanvas masuk/keluar dengan halus; mode edit meredupkan giliran yang diedit, menyalakan composer, dan "Batalkan dan edit" juga muncul untuk giliran terhenti yang sudah punya jawaban sebagian | [docs/fungu/animasi.md](docs/fungu/animasi.md) | Desktop dan Web; uji jendela nyata belum |
 
 ### Sinkronisasi dengan upstream
 

@@ -14,6 +14,8 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { motion } from "motion/react";
+import { Presence, PresenceList, usePresenceMotion } from "@/motion-presence/index.js";
 import { memo, useCallback, useMemo, useState, type CSSProperties } from "react";
 import {
   TID_V4_QUEUE,
@@ -230,8 +232,13 @@ const QueueRow = memo(function QueueRow({
     }),
     [isDragging, transition, transform],
   );
+  // Fungu: baris antrean masuk/keluar dengan halus (docs/fungu/animasi.md). `opacity` dianimasikan
+  // di sini karena motion menimpa class opacity.
+  const presence = usePresenceMotion("collapse");
   return (
-    <li
+    <motion.li
+      {...presence}
+      animate={{ ...presence.animate, opacity: editPending ? 0.6 : 1 }}
       ref={setNodeRef}
       data-testid={testId(TID_V4_QUEUE_ITEM, item.queueItemId)}
       data-queue-item-id={item.queueItemId}
@@ -243,7 +250,6 @@ const QueueRow = memo(function QueueRow({
       className={cn(
         "relative flex items-center gap-2 rounded-xl px-1.5 py-1 pr-1 transition-colors hover:bg-hover/30",
         isDragging ? "bg-hover/40 shadow-sm" : null,
-        editPending ? "opacity-60" : null,
       )}
       style={style}
     >
@@ -389,7 +395,7 @@ const QueueRow = memo(function QueueRow({
           </Button>
         </ControlHintTooltip>
       ) : null}
-    </li>
+    </motion.li>
   );
 });
 
@@ -460,7 +466,7 @@ function ConversationQueuePanelImpl({
         "-mb-7 pb-7",
       )}
     >
-      {!queue.autoDrain ? (
+      <Presence show={!queue.autoDrain} variant="collapse">
         <div
           data-testid={TID_V4_QUEUE_PAUSED_BANNER}
           className="mb-1 flex min-h-10 items-center gap-3 rounded-xl border border-border/70 bg-surface-raised px-3 py-2 text-ui-base text-foreground"
@@ -490,7 +496,7 @@ function ConversationQueuePanelImpl({
             </Button>
           ) : null}
         </div>
-      ) : null}
+      </Presence>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -499,27 +505,29 @@ function ConversationQueuePanelImpl({
       >
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <ul className="space-y-0.5">
-            {queue.items.map((item, index) => (
-              <QueueRow
-                key={item.queueItemId}
-                item={item}
-                index={index}
-                intl={intl}
-                sortable={Boolean(onMoveItem)}
-                onDeleteItem={onDeleteItem}
-                onEditItem={onEditItem}
-                onSendNow={onSendNow}
-                editPending={pendingEditQueueItemId === item.queueItemId}
-                editLockOwner={resolveEditLockOwner(
-                  item,
-                  editorId,
-                  activeEditQueueItemId,
-                  activeEditLockConfirmed,
-                )}
-                onReleaseEditLock={onReleaseEditLock}
-                onFocusEditInComposer={onFocusEditInComposer}
-              />
-            ))}
+            <PresenceList>
+              {queue.items.map((item, index) => (
+                <QueueRow
+                  key={item.queueItemId}
+                  item={item}
+                  index={index}
+                  intl={intl}
+                  sortable={Boolean(onMoveItem)}
+                  onDeleteItem={onDeleteItem}
+                  onEditItem={onEditItem}
+                  onSendNow={onSendNow}
+                  editPending={pendingEditQueueItemId === item.queueItemId}
+                  editLockOwner={resolveEditLockOwner(
+                    item,
+                    editorId,
+                    activeEditQueueItemId,
+                    activeEditLockConfirmed,
+                  )}
+                  onReleaseEditLock={onReleaseEditLock}
+                  onFocusEditInComposer={onFocusEditInComposer}
+                />
+              ))}
+            </PresenceList>
           </ul>
         </SortableContext>
       </DndContext>

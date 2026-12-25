@@ -6362,6 +6362,9 @@ const zhCN: Record<string, string> = {
   "chat.composerEdit.invalid.queueItemRemoved": "原排队消息已不在队列中，发送将作为新消息",
   "chat.composerEdit.invalid.editLockLost": "编辑已被其他设备解除，发送将作为新消息",
   "chat.composerEdit.inComposerHint": "正在下方编辑",
+  "chat.composerEdit.replyNote": "发送后将替换这条回复；取消则保留。",
+  "chat.composerEdit.replyNoteFiles":
+    "发送后将替换这条回复；取消则保留。已修改的文件不会还原，除非使用“{action}”。",
   "chat.composerEdit.busy": "请等待当前发送或附件上传完成后再编辑",
   "chat.composerEdit.switchTitle": "放弃当前编辑？",
   "chat.composerEdit.switchDescription": "切换到另一条消息会丢弃当前编辑内容。",

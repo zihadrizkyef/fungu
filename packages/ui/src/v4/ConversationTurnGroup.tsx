@@ -111,6 +111,7 @@ import type {
 } from "@/v4/conversationTurnRenderUnits.js";
 import { formatConversationWorkDuration } from "@/v4/conversationWorkDuration.js";
 import { ConversationTurnRow, resolveAssistantCopyText } from "@/v4/ConversationTurnRow.js";
+import { composerEditSessionKey, useComposerEditStore } from "@/composer-edit-mode/index.js";
 import { ConversationHookDetailsAction } from "@/v4/ConversationHookDetailsAction.js";
 import { toolCallRowToLegacyNode } from "@/v4/toolCallRowAdapter.js";
 
@@ -735,21 +736,19 @@ function ConversationWorkSegmentFlow({
   const firstAssistantFlowItemIndex = segment.flowItems.findIndex(
     (item) => item.kind !== "userInput",
   );
-  // 被停止且完全没有助手文本回复时，允许把该轮用户消息撤回到输入框重新编辑（editUserQuery 会回滚整轮）。
-  // 有过回复的轮次不提供此入口，避免丢弃已经给用户看过的内容。
-  const stoppedWithoutReply =
-    segment.workStatus?.state === "interrupted" &&
-    !segment.flowItems.some((item) => item.kind === "assistantText");
-  const cancelAndEditInputIndex = stoppedWithoutReply
-    ? segment.flowItems.findIndex(
-        (item) =>
-          item.kind === "userInput" &&
-          item.row.actions?.canEdit === true &&
-          !!item.row.entityId &&
-          // Fungu: instruksi lanjutan kuota tersembunyi; tidak ada teks user untuk diedit.
-          item.row.source?.kind !== "quotaResume",
-      )
-    : -1;
+  // Fungu: giliran yang dihentikan boleh dibatalkan-dan-edit, termasuk yang sudah punya jawaban
+  // sebagian (docs/fungu/animasi.md). Selama belum dikirim tidak ada yang dihapus.
+  const cancelAndEditInputIndex =
+    segment.workStatus?.state === "interrupted"
+      ? segment.flowItems.findIndex(
+          (item) =>
+            item.kind === "userInput" &&
+            item.row.actions?.canEdit === true &&
+            !!item.row.entityId &&
+            // Fungu: instruksi lanjutan kuota tersembunyi; tidak ada teks user untuk diedit.
+            item.row.source?.kind !== "quotaResume",
+        )
+      : -1;
   let historyChunkIndex = 0;
   const open = turnRunning || segment.assistantHistoryDefaultOpen || historyOpen;
 
@@ -782,6 +781,7 @@ function ConversationWorkSegmentFlow({
                 {userRow}
                 <button
                   type="button"
+                  data-fungu-cancel-and-edit=""
                   data-testid={testId(TID_V4_STOPPED_CANCEL_AND_EDIT, String(item.row.rowId))}
                   className="rounded-md px-1.5 py-0.5 text-ui-sm text-foreground-subtle hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)]"
                   onClick={() => void onEdit({ rowId: item.row.rowId, entityId })}
@@ -1489,6 +1489,31 @@ function ConversationTurnGroupImpl({
     unit.isRunning,
   ]);
 
+  // Fungu: mode edit meredupkan jawaban giliran ini (docs/fungu/animasi.md). Selector boolean
+  // supaya hanya giliran yang diedit yang re-render; `canEdit` memadamkan redup bila target
+  // sudah tidak valid. entityId dicocokkan agar baris pengganti dengan rowId sama tidak redup.
+  const editSessionKey = context.sessionId
+    ? composerEditSessionKey(
+        context.workspaceIdentity?.trim() || context.workspacePath,
+        context.sessionId,
+      )
+    : null;
+  const editingThisTurn = useComposerEditStore((state) => {
+    const target = editSessionKey ? state.sessions[editSessionKey]?.target : undefined;
+    return (
+      target?.kind === "userQuery" &&
+      unit.visibleUserInputs.some(
+        (row) =>
+          row.rowId === target.rowId &&
+          row.entityId === target.entityId &&
+          row.actions?.canEdit === true,
+      )
+    );
+  });
+  // Atribut tetap "false" setelah edit selesai agar transisi keluarnya ikut halus.
+  const [wasEdited, setWasEdited] = useState(editingThisTurn);
+  if (editingThisTurn && !wasEdited) setWasEdited(true);
+
   // workflow 通知卡开头的轮去掉轮顶 padding：卡片只贴上一轮 pb-5 的常规流内间距。
   const startsWithWorkflowNotificationCard =
     backgroundResultTitle !== undefined && resolveWorkflowNotification(unit) !== undefined;
@@ -1519,6 +1544,7 @@ function ConversationTurnGroupImpl({
     <SummaryGroupBoundaryContext.Provider value={summaryGroupBoundary}>
       <section
         data-turn-id={unit.turnId}
+        data-fungu-edit-turn={editingThisTurn ? "true" : wasEdited ? "false" : undefined}
         data-turn-key={unit.key}
         data-highspeed-gradient={showHighspeedAnimatedGradient ? "true" : undefined}
         className={cn(

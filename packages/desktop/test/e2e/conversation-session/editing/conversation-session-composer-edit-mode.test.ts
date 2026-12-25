@@ -125,7 +125,11 @@ describe("D21–D28 composer 编辑态：编辑 latest user query", () => {
     await clickV4ComposerEditCancel();
     await waitForV4ComposerEditClosed("取消后没有退出编辑态");
     await assertDraftRestored();
-    expect((await getV4UserRowEditHint(rowId)).hint).toBe(false);
+    // 占位提示带 150ms 退出动画，等它从 DOM 移除。
+    await browser.waitUntil(async () => !(await getV4UserRowEditHint(rowId)).hint, {
+      timeout: 5000,
+      timeoutMsg: "取消后占位提示没有移除",
+    });
     expect(await countUpstreamRequestsContaining("改了但取消")).toBe(editRequestsBefore);
   });
 

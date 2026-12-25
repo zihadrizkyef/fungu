@@ -6284,6 +6284,9 @@ const koKR: Record<string, string> = {
   "chat.composerEdit.invalid.editLockLost":
     "다른 기기에서 편집이 해제되었습니다. 보내면 새 메시지가 됩니다.",
   "chat.composerEdit.inComposerHint": "아래에서 편집 중",
+  "chat.composerEdit.replyNote": "보내면 이 답변이 교체됩니다. 취소하면 그대로 남습니다.",
+  "chat.composerEdit.replyNoteFiles":
+    '보내면 이 답변이 교체됩니다. 취소하면 그대로 남습니다. 변경된 파일은 "{action}"을(를) 사용하지 않으면 되돌려지지 않습니다.',
   "chat.composerEdit.busy": "현재 전송 또는 업로드가 끝난 후 편집하세요.",
   "chat.composerEdit.switchTitle": "현재 편집 내용을 버릴까요?",
   "chat.composerEdit.switchDescription": "다른 메시지로 전환하면 현재 편집 내용이 사라집니다.",

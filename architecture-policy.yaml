@@ -304,6 +304,7 @@ modules:
       - remote-connection-flow
       - data-sync
       - managed-worktree-ui
+      - ui-motion
       # 分组会话行复用同一张悬停卡片（docs/ui/task-row-hover-details.md）。
       - task-row-hover
       # 主导航挂 nav.primary 插槽组件（docs/plugins/extension-host.md §16.4）。
@@ -2357,6 +2358,17 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # ui-motion：由 architecture:adopt 登记
+  - id: ui-motion
+    roots:
+      - packages/ui/src/motion-presence
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/ui/src/motion-presence/index.ts
+      - packages/ui/src/motion-presence/contract.ts
+    layers:
+      ui: .
 
 global:
   # 临时时间戳（2026-09-10）：unmanaged-new-file 只约束此日期之后首次入库的文件。

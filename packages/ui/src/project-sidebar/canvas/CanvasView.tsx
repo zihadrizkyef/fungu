@@ -42,6 +42,7 @@ import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js"
 import { useCanvasTaskRename } from "@/project-sidebar/canvas/canvas-task-rename.js";
 import { cameraForModel } from "@/project-sidebar/canvas/canvas-fit.js";
 import { useCanvasZoom } from "@/project-sidebar/canvas/canvas-zoom.js";
+import { useCanvasMotion } from "@/project-sidebar/canvas/canvas-motion.js";
 import { CanvasDock, useCanvasDock } from "@/project-sidebar/canvas/canvas-dock.js";
 import {
   CanvasDraftReadCardLayer,
@@ -614,6 +615,8 @@ export const CanvasView = memo(function CanvasView({
     dockDragging: dock.drag !== null,
     pasteNote,
   });
+  const held = draggingKey !== null || resizingKey !== null;
+  useCanvasMotion({ containerRef, model, loading, held });
   const dragPlan = feedback?.kind === "node" ? feedback.plan : null;
   const groupPicks = (keys: readonly string[]) => {
     picks.clear();

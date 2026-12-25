@@ -2580,3 +2580,62 @@ body {
 .fungu-focus-dialog [data-slot="checkbox"]:not(:disabled):hover {
   border-color: var(--fungu-focus-accent);
 }
+
+/* Fungu (docs/fungu/animasi.md): overlay Radix tetap fade, tanpa zoom/geser saat kurangi gerak. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot$="-content"] {
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
+}
+
+/*
+ * Fungu (docs/fungu/animasi.md): mode edit meredupkan jawaban giliran yang diedit.
+ * `filter` dipakai, bukan `opacity`, supaya tidak menimpa opacity hover pada bilah aksi.
+ * Baris user (class group/user-row) dikecualikan.
+ */
+[data-fungu-edit-turn]
+  :is(.history-message > *, .group\/assistant-turn > :not(:first-child)):not(
+    [class~="group/user-row"],
+    :has([class~="group/user-row"])
+  ) {
+  transition:
+    filter 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 150ms ease;
+}
+
+[data-fungu-edit-turn="true"]
+  :is(.history-message > *, .group\/assistant-turn > :not(:first-child)):not(
+    [class~="group/user-row"],
+    :has([class~="group/user-row"])
+  ) {
+  filter: opacity(0.4);
+}
+
+[data-v4-user-input-bubble],
+[data-v4-user-input-attachments] {
+  outline: 1px dashed transparent;
+  outline-offset: -1px;
+  transition:
+    filter 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    outline-color 200ms ease;
+}
+
+.fungu-edit-target :is([data-v4-user-input-bubble], [data-v4-user-input-attachments]) {
+  filter: opacity(0.5);
+}
+
+/* Outline, bukan border: bubble bawaan tidak punya border dan ukurannya tidak boleh berubah. */
+.fungu-edit-target [data-v4-user-input-bubble] {
+  outline-color: var(--color-brand);
+}
+
+/* Tombol "Batalkan dan edit" tidak perlu saat pesannya sudah diedit; ruangnya tetap. */
+:has(> .fungu-edit-target) > [data-fungu-cancel-and-edit] {
+  visibility: hidden;
+  opacity: 0;
+}

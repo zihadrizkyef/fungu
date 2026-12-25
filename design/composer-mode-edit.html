@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu — mode edit di composer</title>
+<style>
+  :root {
+    --bg: #faf7f2; --card: #fff; --fg: #404040; --sub: #40404099; --line: #0d0d0d1a;
+    --brand: #b86f0c; --accent: #f7ecd4; --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .dark {
+    --bg: #171717; --card: #222; --fg: #e5e5e5; --sub: #e5e5e599; --line: #fafafa1a;
+    --brand: #e59a2e; --accent: #e59a2e29;
+  }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--fg); font: 13px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: var(--sub); }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; cursor: pointer; transition: transform 160ms var(--ease-out); }
+  button:active { transform: scale(0.97); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+  .pane { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; min-height: 380px; }
+  .pane h2 { font-size: 13px; margin: 0 0 2px; }
+  .chat { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; padding: 16px 0; }
+  .bubble { background: var(--accent); border: 1px solid transparent; border-radius: 12px; padding: 8px 12px; max-width: 85%; transition: opacity 200ms ease; }
+  .reply { align-self: flex-start; max-width: 90%; margin-top: 12px; transition: opacity 200ms ease; }
+  .tag { display: none; align-self: flex-start; margin-top: 4px; color: var(--sub); }
+  .a.editing .reply { opacity: 0.35; }
+  .a.editing .tag { display: block; }
+  .b.editing .reply { display: none; }
+  .hint { margin-top: 4px; color: var(--sub); }
+  .composer { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; transition: border-color 200ms ease; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-radius: 8px; padding: 4px 8px; margin-bottom: 6px; color: var(--sub); }
+  .bar button { border: 0; padding: 2px 6px; }
+  .text { padding: 4px 8px 20px; min-height: 22px; }
+  .send { display: flex; justify-content: flex-end; }
+  /* Sebelum mode edit: tanpa bar, teks kosong. */
+  .pane .bar, .pane .hint { display: none; }
+  .editing .bar { display: flex; }
+  .editing .hint { display: block; }
+  /* Opsi A: bubble asli diredupkan, composer ditandai sebagai tempat edit. */
+  .a.editing .bubble { opacity: 0.45; border: 1px dashed var(--brand); background: transparent; }
+  .a.editing .composer { border-color: var(--brand); }
+  .a.editing .bar, .b.editing .bar { background: var(--accent); color: var(--fg); animation: rise 200ms var(--ease-out); }
+  .a.editing .hint { color: var(--brand); }
+  /* Opsi B: bubble diganti satu baris, teks hanya ada di composer. */
+  .b.editing .bubble { display: none; }
+  .b.editing .hint { border: 1px dashed var(--brand); border-radius: 10px; padding: 6px 12px; color: var(--brand); animation: fade 200ms ease; }
+  .b.editing .composer { border-color: var(--brand); }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes fade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .editing .bar { animation: fade 200ms ease !important; } }
+</style>
+
+<h1>Batalkan &amp; edit: teks ganda</h1>
+<p>Klik “Batalkan &amp; edit” untuk melihat ketiga kondisi sekaligus.</p>
+<button id="toggle">Batalkan &amp; edit</button>
+<button id="theme">Ganti tema</button>
+
+<div class="grid"></div>
+
+<script>
+  const msg = "Tolong rapikan fungsi login dan tambahkan penanganan error.";
+  const reply = "Baik. Saya baca dulu fungsi login-nya. Ada dua hal yang perlu dibenahi: pertama, kegagalan jaringan belum…";
+  const panes = [
+    ["now", "Sekarang", "Dua teks identik, penanda samar.", "✎ Editing below", "✎ Editing your last message"],
+    ["a", "Opsi A (disarankan)", "Pesan lama redup dan putus-putus, composer menyala.", "✎ Sedang diedit di kotak chat ↓", "✎ Mengedit pesan — kirim untuk mengganti pesan di atas"],
+    ["b", "Opsi B", "Pesan lama disembunyikan selama diedit.", "✎ Pesanmu dipindah ke kotak chat untuk diedit ↓", "✎ Mengedit pesan terakhir"],
+  ];
+  document.querySelector(".grid").innerHTML = panes
+    .map(([cls, title, note, hint, bar]) => `
+      <section class="pane ${cls}">
+        <h2>${title}</h2><p>${note}</p>
+        <div class="chat"><div class="bubble">${msg}</div><div class="hint">${hint}</div><div class="reply">${reply}</div><div class="tag">Jawaban ini akan diganti saat kamu kirim. Batal = tetap ada.</div></div>
+        <div class="composer">
+          <div class="bar"><span>${bar}</span><button data-cancel>Batal</button></div>
+          <div class="text"></div>
+          <div class="send"><button>↑</button></div>
+        </div>
+      </section>`)
+    .join("");
+  let editing = false;
+  const set = (on) => {
+    editing = on;
+    document.querySelectorAll(".pane").forEach((pane) => {
+      pane.classList.toggle("editing", on);
+      pane.querySelector(".text").textContent = on ? msg : "";
+    });
+  };
+  document.getElementById("toggle").onclick = () => set(!editing);
+  document.querySelectorAll("[data-cancel]").forEach((el) => (el.onclick = () => set(false)));
+  document.getElementById("theme").onclick = () => document.body.parentElement.classList.toggle("dark");
+</script>
+</html>

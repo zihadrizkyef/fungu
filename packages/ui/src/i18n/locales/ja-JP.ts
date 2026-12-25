@@ -6433,6 +6433,9 @@ const jaJP: Record<string, string> = {
   "chat.composerEdit.invalid.editLockLost":
     "別のデバイスで編集が解除されました。送信すると新しいメッセージになります。",
   "chat.composerEdit.inComposerHint": "下で編集中",
+  "chat.composerEdit.replyNote": "送信するとこの回答は置き換えられます。キャンセルすると残ります。",
+  "chat.composerEdit.replyNoteFiles":
+    "送信するとこの回答は置き換えられます。キャンセルすると残ります。変更されたファイルは「{action}」を使わない限り元に戻りません。",
   "chat.composerEdit.busy": "現在の送信またはアップロードが完了してから編集してください。",
   "chat.composerEdit.switchTitle": "現在の編集を破棄しますか？",
   "chat.composerEdit.switchDescription":

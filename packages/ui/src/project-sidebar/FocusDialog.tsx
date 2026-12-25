@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
+import { Presence } from "@/motion-presence/index.js";
 import { SettingsSearchInput } from "@/settings/SettingsSearchInput.js";
 import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar/contract.js";
 import { taskFocusKey, type ProjectFocusState } from "@/project-sidebar/focus.js";
@@ -28,8 +29,7 @@ const badgeClass =
 const bulkRowLabelClass =
   "shrink-0 text-ui-xs font-medium uppercase tracking-wide text-foreground-subtlest";
 
-const bulkButtonClass =
-  "h-6 shrink-0 px-2 text-ui-xs text-foreground-subtle hover:text-foreground";
+const bulkButtonClass = "h-6 shrink-0 px-2 text-ui-xs text-foreground-subtle hover:text-foreground";
 
 /**
  * Fungu: dialog Fokus berupa satu daftar accordion (docs/project-focus.md).
@@ -40,7 +40,7 @@ const bulkButtonClass =
  * dicentang bila project-nya tercentang; bila project dilepas, kotak centang chat nonaktif
  * dan centang yang sudah ada tetap tersimpan (preferensi chat tidak diubah).
  * Centang langsung menulis ke pemilik preferensi, tanpa draf/tombol simpan.
- * Tanpa animasi tambahan: dialog ini dibuka berulang kali sepanjang hari.
+ * Animasi hanya pada buka/tutup isi grup supaya daftar tidak melompat (docs/fungu/animasi.md).
  * Header punya tombol Add project yang menutup dialog ini lalu membuka dialog Buat project.
  */
 export function FocusDialog({
@@ -301,16 +301,9 @@ export function FocusDialog({
             {allGroupsOpen ? (
               <ChevronsUp className="size-3.5" aria-hidden="true" />
             ) : (
-              <ChevronsDown
-                className="fungu-focus-accent-icon size-3.5"
-                aria-hidden="true"
-              />
+              <ChevronsDown className="fungu-focus-accent-icon size-3.5" aria-hidden="true" />
             )}
-            {msg(
-              allGroupsOpen
-                ? "project.focusDialogCollapseAll"
-                : "project.focusDialogExpandAll",
-            )}
+            {msg(allGroupsOpen ? "project.focusDialogCollapseAll" : "project.focusDialogExpandAll")}
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1">
@@ -382,13 +375,9 @@ export function FocusDialog({
                         <span className="w-8 shrink-0" aria-hidden="true" />
                       )}
                     </div>
-                    <div
-                      id={bodyId}
-                      hidden={!open}
-                      className="flex flex-col gap-0.5 pb-1 pl-6"
-                    >
-                      {open ? (
-                        <>
+                    <div id={bodyId}>
+                      <Presence show={open} variant="collapse">
+                        <div className="flex flex-col gap-0.5 pb-1 pl-6">
                           {locked ? (
                             <p className="fungu-focus-note mr-1 my-0.5 flex items-start gap-1.5 rounded-md px-2 py-1.5 text-ui-sm text-foreground-subtle">
                               <Lock
@@ -419,8 +408,8 @@ export function FocusDialog({
                               {msg("project.focusDialogNoChats")}
                             </p>
                           )}
-                        </>
-                      ) : null}
+                        </div>
+                      </Presence>
                     </div>
                   </li>
                 );
@@ -455,9 +444,7 @@ function ChatRow({
   // tapi data-state tetap mencerminkan preferensi tersimpan (centang lama tetap tampil).
   const rowClass = cn(
     "flex h-8 min-w-0 items-center gap-2 rounded-md px-2 transition-[background-color,transform] duration-150 ease-out",
-    disabled
-      ? "cursor-not-allowed"
-      : "cursor-pointer hover:bg-surface-hover active:scale-[0.99]",
+    disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-surface-hover active:scale-[0.99]",
   );
   const content = (
     <>

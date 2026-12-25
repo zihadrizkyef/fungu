@@ -6817,6 +6817,9 @@ const enUS: Record<string, string> = {
   "chat.composerEdit.invalid.editLockLost":
     "Editing was released from another device. Sending will create a new message.",
   "chat.composerEdit.inComposerHint": "Editing below",
+  "chat.composerEdit.replyNote": "The reply will be replaced when you send. Cancel to keep it.",
+  "chat.composerEdit.replyNoteFiles":
+    'The reply will be replaced when you send. Cancel to keep it. Changed files aren\'t reverted unless you use "{action}".',
   "chat.composerEdit.busy": "Wait for the current send or upload to finish before editing.",
   "chat.composerEdit.switchTitle": "Discard current edits?",
   "chat.composerEdit.switchDescription":

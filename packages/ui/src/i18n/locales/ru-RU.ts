@@ -6413,6 +6413,9 @@ const ruRU: Record<string, string> = {
   "chat.composerEdit.invalid.editLockLost":
     "Редактирование снято с другого устройства. При отправке будет создано новое сообщение.",
   "chat.composerEdit.inComposerHint": "Редактируется ниже",
+  "chat.composerEdit.replyNote": "При отправке ответ будет заменён. Отмена сохранит его.",
+  "chat.composerEdit.replyNoteFiles":
+    "При отправке ответ будет заменён. Отмена сохранит его. Изменённые файлы не восстанавливаются, если не использовать «{action}».",
   "chat.composerEdit.busy":
     "Дождитесь завершения текущей отправки или загрузки, прежде чем редактировать.",
   "chat.composerEdit.switchTitle": "Отменить текущие правки?",

@@ -64,6 +64,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Esc in the canvas chat panel: pressing `Esc` stops the AI, holding `Esc` for 0.6 s closes the panel (the AI keeps running) with a progress ring on the X button; menus and dialogs still close first | [docs/fungu/esc-panel-chat.md](docs/fungu/esc-panel-chat.md) | Desktop |
 | New sessions from a prompt: chats created by the agent (`CreateSession`) appear in the sidebar and canvas without being opened, and inherit the parent permission level, model, and effort (adjustable from the prompt) | [docs/fungu/sesi-baru-ikut-induk.md](docs/fungu/sesi-baru-ikut-induk.md) | Desktop |
 | Medium as default effort: newly picked models and subagents without a level suffix use `medium` (models without `medium` keep their highest level); saved choices are unchanged | [docs/fungu/effort-default.md](docs/fungu/effort-default.md) | Desktop, Web, CLI |
+| Composer and canvas motion: banners, queue, attachments, Send/Stop, and canvas nodes and bars animate in and out; edit mode dims the edited turn and highlights the composer, and "Cancel & edit" also appears for stopped turns with a partial reply | [docs/fungu/animasi.md](docs/fungu/animasi.md) | Desktop and Web; not yet checked in a real window |
 
 ### Syncing with upstream
 

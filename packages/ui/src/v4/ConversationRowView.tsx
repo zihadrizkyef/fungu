@@ -79,6 +79,7 @@ import {
 } from "@/components/ai-elements/reasoning.js";
 import { cn } from "@/components/lib/utils.js";
 import { composerEditSessionKey, useComposerEditStore } from "@/composer-edit-mode/index.js";
+import { Presence } from "@/motion-presence/index.js";
 import { WorkflowToolSummary } from "@/v4/WorkflowToolSummary.js";
 import {
   readWorkflowName,
@@ -1131,7 +1132,13 @@ const SingleUserInputRowView = memo(function SingleUserInputRowView({
   }, [onEdit, row.entityId, row.rowId]);
 
   return (
-    <RowShell rowId={row.rowId} className="group/user-row flex flex-col items-end">
+    <RowShell
+      rowId={row.rowId}
+      className={cn(
+        "group/user-row flex flex-col items-end",
+        editingInComposer && row.actions?.canEdit === true && "fungu-edit-target",
+      )}
+    >
       {isScheduledAutomationPrompt ? (
         <div
           data-v4-user-input-automation-origin="schedule"
@@ -1288,17 +1295,34 @@ const SingleUserInputRowView = memo(function SingleUserInputRowView({
           </MessageAction>
         ) : null}
       </MessageActions>
-      {editingInComposer ? (
+      {/* Fungu: keterangan mode edit membuka tinggi dengan halus (docs/fungu/animasi.md). */}
+      <Presence show={editingInComposer} variant="collapse" className="flex flex-col items-end">
         <button
           type="button"
           data-testid={testId(TID_V4_EDIT_IN_COMPOSER_HINT, String(row.rowId))}
-          className="mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-ui-sm text-foreground-subtle hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+          className="mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-ui-sm text-brand hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
           onClick={handleFocusComposerEdit}
         >
           <PencilIcon className="size-3.5" aria-hidden />
           {intl.formatMessage({ id: "chat.composerEdit.inComposerHint" })}
         </button>
-      ) : null}
+        {row.actions?.canEdit === true ? (
+          <p className="max-w-xl px-1.5 text-right text-ui-sm text-foreground-subtle">
+            {intl.formatMessage(
+              {
+                // "noFiles"/"reverted" berarti giliran ini tidak meninggalkan perubahan file.
+                id:
+                  editWorkspaceRewindAvailability &&
+                  editWorkspaceRewindAvailability.reason !== "noFiles" &&
+                  editWorkspaceRewindAvailability.reason !== "reverted"
+                    ? "chat.composerEdit.replyNoteFiles"
+                    : "chat.composerEdit.replyNote",
+              },
+              { action: intl.formatMessage({ id: "chat.edit.resetConversationAndFiles" }) },
+            )}
+          </p>
+        ) : null}
+      </Presence>
     </RowShell>
   );
 });

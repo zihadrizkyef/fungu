@@ -1,0 +1,191 @@
+/**
+ * Fungu: transisi masuk/keluar/geser di kanvas (docs/fungu/animasi.md §Kanvas).
+ *
+ * Lapisan Web Animations di atas DOM, sama seperti canvas-branch-transition.ts: tidak ada state
+ * React tambahan dan tidak ada `transition: transform` di node, jadi seret, pan, dan zoom tidak
+ * tertunda. Node diposisikan lewat `transform`, maka geraknya memakai properti `translate`/`scale`
+ * yang terpisah.
+ */
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import type { CanvasModel, CanvasPoint } from "@/project-sidebar/canvas/canvas-model.js";
+
+const ENTER_MS = 200;
+const EXIT_MS = 150;
+const EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
+const NODE_ATTR = "data-canvas-node-key";
+const EDGE_ATTR = "data-canvas-edge-key";
+
+/**
+ * Lapisan mengambang yang muncul/hilang karena aksi. Bilah cabang tidak termasuk (sudah diurus
+ * transisi cabang); kotak seleksi dan label pointer tidak termasuk (mengikuti pointer).
+ */
+const CHROME_SELECTOR = [
+  ".fungu-canvas-menu",
+  ".fungu-canvas-readcard",
+  ".fungu-canvas-zones",
+  ".fungu-canvas-pick-bar",
+  ".fungu-canvas-dock-area",
+  ".fungu-canvas-outside",
+  ".fungu-canvas-empty",
+  ".fungu-canvas-error",
+].join(",");
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function animateIn(element: Element, hidden: Keyframe): void {
+  // Tanpa keyframe akhir: tujuan mengikuti gaya elemen (redup, Nanti, draf).
+  element.animate([{ ...(prefersReducedMotion() ? {} : hidden), opacity: 0, offset: 0 }], {
+    duration: ENTER_MS,
+    easing: EASING,
+  });
+}
+
+/** Elemen yang sudah dilepas React ditempel lagi sebagai salinan mati, memudar, lalu dibuang. */
+function animateOut(element: HTMLElement | SVGElement, host: Node): void {
+  // Salinan tidak boleh ditemukan sebagai node/menu asli oleh klik, fokus, atau pengujian.
+  for (const target of [element, ...element.querySelectorAll("*")]) {
+    for (const name of ["data-testid", "data-canvas-menu", NODE_ATTR, EDGE_ATTR, "id"]) {
+      target.removeAttribute(name);
+    }
+  }
+  element.setAttribute("inert", "");
+  element.style.pointerEvents = "none";
+  host.appendChild(element);
+  const fade = element.animate([{ opacity: 0 }], {
+    duration: EXIT_MS,
+    easing: EASING,
+    fill: "forwards",
+  });
+  fade.onfinish = () => element.remove();
+  fade.oncancel = () => element.remove();
+}
+
+function elementsByKey(root: Element, attribute: string): Map<string, HTMLElement | SVGElement> {
+  const found = new Map<string, HTMLElement | SVGElement>();
+  for (const element of root.querySelectorAll<HTMLElement | SVGElement>(`[${attribute}]`)) {
+    found.set(element.getAttribute(attribute) ?? "", element);
+  }
+  return found;
+}
+
+interface Shown {
+  branch: string | null;
+  nodes: Map<string, HTMLElement | SVGElement>;
+  edges: Map<string, HTMLElement | SVGElement>;
+  positions: Map<string, CanvasPoint>;
+  /** Sedang seret/resize: posisi mengikuti pointer dan tidak boleh dianimasikan. */
+  held: boolean;
+}
+
+/**
+ * Node dan garis: hanya yang baru dibuat/dihapus setelah isi pertama tampil. Membuka kanvas
+ * (termasuk mount ulang) dan berpindah cabang hanya mencatat keadaan.
+ */
+function useCanvasNodeMotion(
+  containerRef: RefObject<HTMLDivElement | null>,
+  model: CanvasModel,
+  loading: boolean,
+  held: boolean,
+): void {
+  const shownRef = useRef<Shown | null>(null);
+  const readyRef = useRef(false);
+
+  useLayoutEffect(() => {
+    // Anak langsung: salinan cabang lama di wadah ghost memakai kelas yang sama.
+    const scene = containerRef.current?.querySelector(":scope > .fungu-canvas-scene");
+    if (!scene) return;
+    const next: Shown = {
+      branch: model.branch,
+      nodes: elementsByKey(scene, NODE_ATTR),
+      edges: elementsByKey(scene, EDGE_ATTR),
+      positions: new Map(model.nodes.map((node) => [node.key, { x: node.x, y: node.y }])),
+      held,
+    };
+    const previous = shownRef.current;
+    shownRef.current = next;
+    const ready = readyRef.current;
+    readyRef.current = ready || !loading;
+    // Dari kosong ke banyak node = data baru tiba, bukan aksi user; satu node = buatan user.
+    if (!previous || !ready || previous.branch !== next.branch) return;
+    if (previous.nodes.size === 0 && next.nodes.size > 1) return;
+
+    const nodeHost = scene.querySelector(":scope > .fungu-canvas-leaving");
+    const edgeHost = scene.querySelector(".fungu-canvas-edges-leaving");
+    for (const [key, element] of previous.nodes) {
+      if (!next.nodes.has(key) && nodeHost) animateOut(element, nodeHost);
+    }
+    for (const [key, element] of previous.edges) {
+      if (!next.edges.has(key) && edgeHost) animateOut(element, edgeHost);
+    }
+
+    const moved = new Set<string>();
+    for (const [key, element] of next.nodes) {
+      if (!previous.nodes.has(key)) {
+        animateIn(element, { translate: "0px 4px" });
+        continue;
+      }
+      const before = previous.positions.get(key);
+      const after = next.positions.get(key);
+      if (held || previous.held || !before || !after || prefersReducedMotion()) continue;
+      const dx = before.x - after.x;
+      const dy = before.y - after.y;
+      if (Math.hypot(dx, dy) < 0.5) continue;
+      moved.add(key);
+      element.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
+        duration: ENTER_MS,
+        easing: EASING,
+      });
+    }
+    for (const [key, element] of next.edges) {
+      const parent = model.tree.parentOf.get(key) ?? null;
+      const shifted = moved.has(key) || (parent !== null && moved.has(parent));
+      if (shifted || !previous.edges.has(key)) animateIn(element, {});
+    }
+  }, [containerRef, held, loading, model]);
+}
+
+/** Menu, kartu baca, bar, dan pesan: diamati dari DOM karena pemiliknya tersebar. */
+function useCanvasChromeMotion(containerRef: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    // Menempel ulang salinan memicu pengamat ini lagi; salinan tidak dianimasikan dua kali.
+    const ghosts = new WeakSet<Node>();
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.removedNodes) {
+          if (!(node instanceof HTMLElement) || ghosts.has(node)) continue;
+          if (!node.matches(CHROME_SELECTOR) || node.isConnected) continue;
+          if (!record.target.isConnected) continue;
+          ghosts.add(node);
+          animateOut(node, record.target);
+        }
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement) || ghosts.has(node)) continue;
+          if (!node.matches(CHROME_SELECTOR) || !node.isConnected) continue;
+          if (node.matches(".fungu-canvas-menu")) animateIn(node, { scale: "0.95" });
+          else animateIn(node, { translate: "0px 4px" });
+        }
+      }
+    });
+    observer.observe(container, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [containerRef]);
+}
+
+export function useCanvasMotion({
+  containerRef,
+  model,
+  loading,
+  held,
+}: {
+  containerRef: RefObject<HTMLDivElement | null>;
+  model: CanvasModel;
+  loading: boolean;
+  held: boolean;
+}): void {
+  useCanvasNodeMotion(containerRef, model, loading, held);
+  useCanvasChromeMotion(containerRef);
+}

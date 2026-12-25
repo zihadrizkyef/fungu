@@ -363,6 +363,8 @@ export function CanvasScene({
           </marker>
         </defs>
         {model.nodes.map(renderEdge)}
+        {/* Kosong milik React; diisi canvas-motion.ts dengan garis yang sedang memudar. */}
+        <g className="fungu-canvas-edges-leaving" />
       </svg>
 
       {model.nodes.map((node) => (
@@ -381,6 +383,8 @@ export function CanvasScene({
           }}
         />
       ) : null}
+      {/* Kosong milik React; diisi canvas-motion.ts dengan node yang sedang memudar. */}
+      <div className="fungu-canvas-leaving" />
     </div>
   );
 }

@@ -443,7 +443,7 @@ export function ChatPromptEditor({
 
         {topContent ? (
           // 单行布局下附件等内容单独占输入行上方一整行。
-          <div className={isInline ? "basis-full" : "contents"}>{topContent}</div>
+          <div className={isInline ? "basis-full empty:hidden" : "contents"}>{topContent}</div>
         ) : null}
         {/* 单行布局把「+」放到输入区左侧；只有菜单按钮换位置重新挂载，编辑器位置不变。 */}
         {isInline ? actionMenuNode : null}

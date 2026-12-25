@@ -256,6 +256,7 @@ import {
 import { createConversationSharePreflightResponseHandlers } from "@/conversation-share-interaction/conversationSharePreflightResponse.js";
 import { scheduleConversationSharePreflightRequest } from "@/conversation-share-interaction/conversationSharePreflightRequest.js";
 import { ConversationBottomDockTransition } from "@/v4/ConversationBottomDockTransition.js";
+import { Presence } from "@/motion-presence/index.js";
 import {
   ensureConversationShareAttempt,
   retainConversationShareAttemptAfterFailure,
@@ -6055,9 +6056,7 @@ export function SessionPane({
       "sendText",
       {
         text,
-        ...(row.attachments && row.attachments.length > 0
-          ? { attachments: row.attachments }
-          : {}),
+        ...(row.attachments && row.attachments.length > 0 ? { attachments: row.attachments } : {}),
         requestedDelivery: "startNow",
         // Pakai seleksi asli baris input; jatuh ke konfigurasi sesi bila baris lama tanpa intent.
         modelSelection:
@@ -6513,6 +6512,17 @@ export function SessionPane({
 
   // subagent 右侧 child tab 是观察视图；复用普通 SessionPane 时
   // 若仍创建 composer，会让用户误以为可以直接向 child session 继续输入。
+  // Fungu: sesi yang pernah terlihat tanpa interaksi pemblokir; hanya dialog yang muncul
+  // sesudah itu yang di-fade, bukan yang sudah menunggu saat sesi dibuka.
+  const [calmSessionId, setCalmSessionId] = useState<string | null>(null);
+  if (
+    !blockingInteractionId &&
+    effectiveSessionId &&
+    snapshot?.sessionId === effectiveSessionId &&
+    calmSessionId !== effectiveSessionId
+  ) {
+    setCalmSessionId(effectiveSessionId);
+  }
   const showQuotaBanner =
     quotaBanner.state.visible &&
     !quotaBanner.dismissed &&
@@ -6829,7 +6839,8 @@ export function SessionPane({
     </>
   ) : (
     <>
-      {showQuotaBanner ? (
+      {/* Fungu: banner masuk/keluar halus, di-key per sesi (docs/fungu/animasi.md). */}
+      <Presence key={`quota:${sessionId}`} show={showQuotaBanner} variant="collapse">
         <ConversationQuotaBanner
           state={quotaBanner.state}
           onShown={quotaBanner.markShown}
@@ -6843,44 +6854,68 @@ export function SessionPane({
           }
           onDismiss={quotaBanner.dismiss}
         />
-      ) : null}
+      </Presence>
       {/* Fungu: kuota langganan Claude + opsi lanjut otomatis (docs/fungu/claude-quota-continue.md). */}
-      {claudeQuotaContinue.visible && claudeQuotaContinue.entry ? (
-        <ClaudeQuotaContinueBanner
-          entry={claudeQuotaContinue.entry}
-          exhausted={claudeQuotaContinue.exhausted}
-          onEnabledChange={claudeQuotaContinue.setEnabled}
-          onRetryNow={claudeQuotaContinue.retryNow}
-          onDismiss={claudeQuotaContinue.dismiss}
-        />
-      ) : null}
-      {runtimeExitBanner}
-      {recoverableCommand ? (
-        <PendingCommandRecoveryBanner
-          entry={recoverableCommand}
-          onResend={
-            recoverableCommand.replay.kind === "input" ? handleResendPendingCommand : undefined
-          }
-          onDismiss={handleDismissPendingRecovery}
-        />
-      ) : null}
+      <Presence
+        key={`claude-quota:${sessionId}`}
+        show={Boolean(claudeQuotaContinue.visible && claudeQuotaContinue.entry)}
+        variant="collapse"
+      >
+        {claudeQuotaContinue.entry ? (
+          <ClaudeQuotaContinueBanner
+            entry={claudeQuotaContinue.entry}
+            exhausted={claudeQuotaContinue.exhausted}
+            onEnabledChange={claudeQuotaContinue.setEnabled}
+            onRetryNow={claudeQuotaContinue.retryNow}
+            onDismiss={claudeQuotaContinue.dismiss}
+          />
+        ) : null}
+      </Presence>
+      <Presence
+        key={`runtime-exit:${sessionId}`}
+        show={runtimeExitBanner !== null}
+        variant="collapse"
+      >
+        {runtimeExitBanner}
+      </Presence>
+      <Presence key={`recovery:${sessionId}`} show={Boolean(recoverableCommand)} variant="collapse">
+        {recoverableCommand ? (
+          <PendingCommandRecoveryBanner
+            entry={recoverableCommand}
+            onResend={
+              recoverableCommand.replay.kind === "input" ? handleResendPendingCommand : undefined
+            }
+            onDismiss={handleDismissPendingRecovery}
+          />
+        ) : null}
+      </Presence>
       {/* Bugfix: v4 权限/问答等待态只是 runtime 的阻塞交互，必须和 composer
           共享 timeline bottom dock；渲染在 SessionPane 外层会脱离主列宽度并挤占下半屏。 */}
       {effectiveSessionId && snapshot?.sessionId === effectiveSessionId ? (
-        <V4InteractionDialogs
+        // Fungu: fade masuk dialog izin/pertanyaan tanpa me-remount dialog maupun composer
+        // (docs/fungu/animasi.md). Sesi yang dibuka dalam keadaan menunggu tidak dianimasikan.
+        <div
           key="conversation-interactions"
-          resolveRecentScope={resolveRecentScope}
-          sessionId={effectiveSessionId}
-          workspacePath={workspacePath}
-          workspaceIdentity={workspaceIdentity}
-          remoteSessionId={remoteSessionId ?? undefined}
-          isWebRemoteControl={compactForRemoteControl}
-          provider={provider}
-          snapshot={snapshot}
-          onPlanInteractionAccepted={
-            compactForRemoteControl ? handleMobilePlanInteractionAccepted : undefined
-          }
-        />
+          className={cn(
+            blockingInteractionId &&
+              calmSessionId === effectiveSessionId &&
+              "animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:slide-in-from-bottom-0",
+          )}
+        >
+          <V4InteractionDialogs
+            resolveRecentScope={resolveRecentScope}
+            sessionId={effectiveSessionId}
+            workspacePath={workspacePath}
+            workspaceIdentity={workspaceIdentity}
+            remoteSessionId={remoteSessionId ?? undefined}
+            isWebRemoteControl={compactForRemoteControl}
+            provider={provider}
+            snapshot={snapshot}
+            onPlanInteractionAccepted={
+              compactForRemoteControl ? handleMobilePlanInteractionAccepted : undefined
+            }
+          />
+        </div>
       ) : null}
       {/* 阻塞交互只隐藏编辑器；队列是已接纳输入，必须仍可管理。
           独立展示时抵消队列衔接输入框的负边距，不改变原命令或数据归属。 */}

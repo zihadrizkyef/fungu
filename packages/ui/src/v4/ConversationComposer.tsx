@@ -1,4 +1,6 @@
 import { ComposerStatusRow } from "@/v4/ConversationStatusPanel.js";
+import { AnimatePresence, motion } from "motion/react";
+import { Presence, PresenceItem, PresenceList } from "@/motion-presence/index.js";
 import type { SessionLifecycleSnapshot } from "@zcode/shared";
 import {
   WorkspaceHookPendingIndicator,
@@ -2363,263 +2365,278 @@ function ConversationComposerImpl({
             className="flex max-w-full flex-wrap gap-2"
             data-composer-file-attachments-row="true"
           >
-            {orderedComposerAttachments.map((attachment) => {
-              const isClipboardTextAttachment = attachment.sourceKind === "clipboard-text";
-              const isMediaAttachment = isMediaChatComposerAttachment(attachment);
-              const isVideoAttachment = isVideoChatComposerAttachment(attachment);
-              const isPdfAttachment = isPdfChatComposerAttachment(attachment);
-              const mediaType = attachment.objectUrl
-                ? attachment.mimeType
-                : attachment.mimeType.startsWith("image/")
-                  ? "application/octet-stream"
-                  : attachment.mimeType;
-              const canPreviewImageAttachment =
-                Boolean(attachment.objectUrl) && isImageChatComposerAttachment(attachment);
-              const canPreviewVideoAttachment = Boolean(attachment.objectUrl) && isVideoAttachment;
-              const canPreviewPdfAttachment = Boolean(attachment.objectUrl) && isPdfAttachment;
-              const fileDisplayDescriptor = resolveFileDisplayDescriptor(
-                attachment.localPath ?? attachment.filename,
-              );
-              const uploadStatusLabel =
-                attachment.uploadStatus === "uploading"
-                  ? intl.formatMessage(
-                      { id: "chat.attachments.upload.uploading" },
-                      { progress: String(attachment.uploadProgress) },
-                    )
-                  : attachment.uploadStatus === "failed"
+            <PresenceList>
+              {orderedComposerAttachments.map((attachment) => {
+                const isClipboardTextAttachment = attachment.sourceKind === "clipboard-text";
+                const isMediaAttachment = isMediaChatComposerAttachment(attachment);
+                const isVideoAttachment = isVideoChatComposerAttachment(attachment);
+                const isPdfAttachment = isPdfChatComposerAttachment(attachment);
+                const mediaType = attachment.objectUrl
+                  ? attachment.mimeType
+                  : attachment.mimeType.startsWith("image/")
+                    ? "application/octet-stream"
+                    : attachment.mimeType;
+                const canPreviewImageAttachment =
+                  Boolean(attachment.objectUrl) && isImageChatComposerAttachment(attachment);
+                const canPreviewVideoAttachment =
+                  Boolean(attachment.objectUrl) && isVideoAttachment;
+                const canPreviewPdfAttachment = Boolean(attachment.objectUrl) && isPdfAttachment;
+                const fileDisplayDescriptor = resolveFileDisplayDescriptor(
+                  attachment.localPath ?? attachment.filename,
+                );
+                const uploadStatusLabel =
+                  attachment.uploadStatus === "uploading"
                     ? intl.formatMessage(
-                        { id: "chat.attachments.upload.failed" },
-                        { message: attachment.uploadError ?? "unknown" },
+                        { id: "chat.attachments.upload.uploading" },
+                        { progress: String(attachment.uploadProgress) },
                       )
-                    : intl.formatMessage({
-                        id: `chat.attachments.upload.${attachment.uploadStatus}`,
-                      });
-              const showUploadStatus =
-                !attachment.localZeroCopy &&
-                (attachment.uploadStatus !== "ready" || attachment.showComplete);
-              return (
-                <Attachment
-                  key={attachment.id}
-                  variant={isMediaAttachment ? "grid" : "inline"}
-                  data-composer-attachment-kind={
-                    isVideoAttachment
-                      ? "video"
-                      : isMediaAttachment
-                        ? "image"
-                        : isPdfAttachment
-                          ? "pdf"
-                          : "file"
-                  }
-                  data-testid={testId(TID_V4_ATTACHMENT, attachment.id)}
-                  data-upload-status={attachment.uploadStatus}
-                  className={cn(
-                    isMediaAttachment
-                      ? "relative size-12 overflow-hidden rounded-lg bg-surface after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:border after:border-border after:content-['']"
-                      : "h-12 w-fit max-w-full min-w-0 gap-2 rounded-lg border border-border bg-surface p-1.5 pr-6 [--attachment-bg:var(--color-surface)] hover:bg-surface-hover",
-                    isHiddenWebElementScreenshot(attachment) && "hidden",
-                  )}
-                  data={{
-                    id: attachment.id,
-                    type: "file",
-                    filename: attachment.filename,
-                    ...(isClipboardTextAttachment
-                      ? {
-                          description: intl.formatMessage(
-                            {
-                              id: "chat.attachments.clipboardText.description",
-                            },
-                            {
-                              lineCount: formatAttachmentLineCount(attachment, locale),
-                            },
-                          ),
-                          displayName: intl.formatMessage({
-                            id: "chat.attachments.clipboardText",
-                          }),
-                          sourceKind: "clipboard-text" as const,
-                        }
-                      : {}),
-                    mediaType,
-                    url: attachment.objectUrl ?? "",
-                  }}
-                  onRemove={() => attachmentsApi.removeAttachment(attachment.id)}
-                  // 附件支持非图片格式，PDF 走独立 PdfViewer，
-                  // 其他文件展示类型图标和文件名，避免 doc 等普通文件被当成图片渲染失败。
-                  // 图片与视频统一按添加顺序进入发送前 gallery，
-                  // 保证同一组媒体可以连续导航。
-                  onOpen={
-                    canPreviewImageAttachment || canPreviewVideoAttachment
-                      ? () => {
-                          const previewIndex = composerMediaPreviewItems.findIndex(
-                            (item) => item.src === attachment.objectUrl,
-                          );
-                          if (previewIndex < 0) return;
-                          setAttachmentPreviewIndex(previewIndex);
-                          setAttachmentPreviewOpen(true);
-                        }
-                      : canPreviewPdfAttachment
-                        ? () => {
-                            setPdfAttachmentPreview({
-                              filename: attachment.filename,
-                              mediaType: "application/pdf",
-                              url: attachment.objectUrl,
-                            });
-                            setPdfAttachmentPreviewOpen(true);
-                          }
-                        : undefined
-                  }
-                  openLabel={
-                    canPreviewVideoAttachment
-                      ? videoAttachmentPreviewTitle
-                      : canPreviewImageAttachment
-                        ? attachmentPreviewTitle
-                        : canPreviewPdfAttachment
-                          ? intl.formatMessage({ id: "chat.attachments.preview.openPdf" })
-                          : undefined
-                  }
-                >
-                  <div
-                    className={cn(
-                      "relative shrink-0",
-                      isMediaAttachment ? "size-full" : "size-9 rounded-md bg-background",
-                    )}
-                  >
-                    <AttachmentPreview
-                      className={cn(
-                        isMediaAttachment ? "size-full rounded-none" : "size-9 rounded-md",
-                      )}
-                      fallbackIcon={
-                        isClipboardTextAttachment ? (
-                          <ClipboardPenLineIcon className="size-3.5 text-muted-foreground" />
-                        ) : (
-                          <FileDisplayIcon
-                            src={fileDisplayDescriptor.fileIconSrc}
-                            size={16}
-                            className="size-4 shrink-0"
-                          />
+                    : attachment.uploadStatus === "failed"
+                      ? intl.formatMessage(
+                          { id: "chat.attachments.upload.failed" },
+                          { message: attachment.uploadError ?? "unknown" },
                         )
-                      }
-                    />
-                    {showUploadStatus && isMediaAttachment ? (
-                      <span
-                        data-testid={testId(TID_V4_ATTACHMENT_UPLOAD_PROGRESS, attachment.id)}
-                        role={attachment.uploadStatus === "failed" ? "alert" : "status"}
-                        aria-label={uploadStatusLabel}
-                        className="absolute inset-0 grid place-items-center rounded-lg bg-background/85 text-[7px] font-semibold text-foreground"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          className="absolute inset-0 size-full -rotate-90 text-brand"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="stroke-border"
-                            cx="12"
-                            cy="12"
-                            fill="none"
-                            pathLength="100"
-                            r="9"
-                            strokeWidth="2"
-                          />
-                          <circle
-                            className={
-                              attachment.uploadStatus === "failed"
-                                ? "stroke-destructive"
-                                : "stroke-current"
-                            }
-                            cx="12"
-                            cy="12"
-                            fill="none"
-                            pathLength="100"
-                            r="9"
-                            strokeDasharray={`${attachment.uploadProgress} 100`}
-                            strokeLinecap="round"
-                            strokeWidth="2"
-                          />
-                        </svg>
-                        <span className="relative">
-                          {attachment.uploadStatus === "failed"
-                            ? "!"
-                            : `${attachment.uploadProgress}%`}
-                        </span>
-                      </span>
-                    ) : null}
-                  </div>
-                  {!isMediaAttachment ? (
-                    isClipboardTextAttachment ? (
-                      <AttachmentInfo className="max-w-48 text-ui-base text-foreground" />
-                    ) : (
-                      <div className="min-w-0 max-w-40 flex-1">
-                        <span
-                          className="block truncate text-ui-base font-medium text-foreground"
-                          title={attachment.filename}
-                        >
-                          {attachment.sourceKind === "topic-history"
-                            ? intl.formatMessage(
-                                { id: "chat.attachments.topicHistory" },
-                                { count: attachment.messageCount ?? 0 },
-                              )
-                            : attachment.filename}
-                        </span>
-                        <span className="block truncate text-ui-sm font-normal text-foreground-subtle">
-                          {getComposerAttachmentTypeLabel(attachment.filename, attachment.mimeType)}
-                        </span>
-                      </div>
-                    )
-                  ) : null}
-                  {showUploadStatus && !isMediaAttachment ? (
-                    <span
-                      data-testid={testId(TID_V4_ATTACHMENT_UPLOAD_PROGRESS, attachment.id)}
-                      role={attachment.uploadStatus === "failed" ? "alert" : "status"}
-                      title={uploadStatusLabel}
-                      className={cn(
-                        "max-w-28 truncate text-ui-sm font-normal text-foreground-subtle",
-                        attachment.uploadStatus === "failed" && "text-destructive",
-                      )}
-                    >
-                      {attachment.uploadStatus === "uploading"
-                        ? `${attachment.uploadProgress}%`
-                        : uploadStatusLabel}
-                    </span>
-                  ) : null}
-                  {attachment.uploadStatus === "failed" ? (
-                    <button
-                      type="button"
-                      data-testid={testId(TID_V4_ATTACHMENT_UPLOAD_RETRY, attachment.id)}
-                      aria-label={intl.formatMessage({
-                        id: "chat.attachments.upload.retry",
-                      })}
-                      title={uploadStatusLabel}
-                      className="grid size-5 shrink-0 place-items-center rounded-md text-destructive hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        attachmentsApi.retryAttachment(attachment.id);
-                      }}
-                    >
-                      <RotateCcwIcon className="size-3" />
-                    </button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    data-composer-attachment-remove={attachment.id}
-                    aria-label={intl.formatMessage({
-                      id: "chat.attachments.remove",
-                    })}
-                    className="absolute right-0.5 top-0.5 z-20 size-3.5 rounded-full bg-primary p-0 text-primary-foreground opacity-0 transition-opacity hover:bg-primary/80 hover:text-primary-foreground group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      attachmentsApi.removeAttachment(attachment.id);
-                    }}
+                      : intl.formatMessage({
+                          id: `chat.attachments.upload.${attachment.uploadStatus}`,
+                        });
+                const showUploadStatus =
+                  !attachment.localZeroCopy &&
+                  (attachment.uploadStatus !== "ready" || attachment.showComplete);
+                return (
+                  <PresenceItem
+                    key={attachment.id}
+                    // Screenshot tersembunyi tidak boleh meninggalkan celah flex.
+                    className={
+                      isHiddenWebElementScreenshot(attachment)
+                        ? "hidden"
+                        : "flex min-w-0 max-w-full"
+                    }
                   >
-                    <XIcon className="size-2.5" />
-                  </Button>
-                </Attachment>
-              );
-            })}
+                    <Attachment
+                      variant={isMediaAttachment ? "grid" : "inline"}
+                      data-composer-attachment-kind={
+                        isVideoAttachment
+                          ? "video"
+                          : isMediaAttachment
+                            ? "image"
+                            : isPdfAttachment
+                              ? "pdf"
+                              : "file"
+                      }
+                      data-testid={testId(TID_V4_ATTACHMENT, attachment.id)}
+                      data-upload-status={attachment.uploadStatus}
+                      className={cn(
+                        isMediaAttachment
+                          ? "relative size-12 overflow-hidden rounded-lg bg-surface after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:border after:border-border after:content-['']"
+                          : "h-12 w-fit max-w-full min-w-0 gap-2 rounded-lg border border-border bg-surface p-1.5 pr-6 [--attachment-bg:var(--color-surface)] hover:bg-surface-hover",
+                        isHiddenWebElementScreenshot(attachment) && "hidden",
+                      )}
+                      data={{
+                        id: attachment.id,
+                        type: "file",
+                        filename: attachment.filename,
+                        ...(isClipboardTextAttachment
+                          ? {
+                              description: intl.formatMessage(
+                                {
+                                  id: "chat.attachments.clipboardText.description",
+                                },
+                                {
+                                  lineCount: formatAttachmentLineCount(attachment, locale),
+                                },
+                              ),
+                              displayName: intl.formatMessage({
+                                id: "chat.attachments.clipboardText",
+                              }),
+                              sourceKind: "clipboard-text" as const,
+                            }
+                          : {}),
+                        mediaType,
+                        url: attachment.objectUrl ?? "",
+                      }}
+                      onRemove={() => attachmentsApi.removeAttachment(attachment.id)}
+                      // 附件支持非图片格式，PDF 走独立 PdfViewer，
+                      // 其他文件展示类型图标和文件名，避免 doc 等普通文件被当成图片渲染失败。
+                      // 图片与视频统一按添加顺序进入发送前 gallery，
+                      // 保证同一组媒体可以连续导航。
+                      onOpen={
+                        canPreviewImageAttachment || canPreviewVideoAttachment
+                          ? () => {
+                              const previewIndex = composerMediaPreviewItems.findIndex(
+                                (item) => item.src === attachment.objectUrl,
+                              );
+                              if (previewIndex < 0) return;
+                              setAttachmentPreviewIndex(previewIndex);
+                              setAttachmentPreviewOpen(true);
+                            }
+                          : canPreviewPdfAttachment
+                            ? () => {
+                                setPdfAttachmentPreview({
+                                  filename: attachment.filename,
+                                  mediaType: "application/pdf",
+                                  url: attachment.objectUrl,
+                                });
+                                setPdfAttachmentPreviewOpen(true);
+                              }
+                            : undefined
+                      }
+                      openLabel={
+                        canPreviewVideoAttachment
+                          ? videoAttachmentPreviewTitle
+                          : canPreviewImageAttachment
+                            ? attachmentPreviewTitle
+                            : canPreviewPdfAttachment
+                              ? intl.formatMessage({ id: "chat.attachments.preview.openPdf" })
+                              : undefined
+                      }
+                    >
+                      <div
+                        className={cn(
+                          "relative shrink-0",
+                          isMediaAttachment ? "size-full" : "size-9 rounded-md bg-background",
+                        )}
+                      >
+                        <AttachmentPreview
+                          className={cn(
+                            isMediaAttachment ? "size-full rounded-none" : "size-9 rounded-md",
+                          )}
+                          fallbackIcon={
+                            isClipboardTextAttachment ? (
+                              <ClipboardPenLineIcon className="size-3.5 text-muted-foreground" />
+                            ) : (
+                              <FileDisplayIcon
+                                src={fileDisplayDescriptor.fileIconSrc}
+                                size={16}
+                                className="size-4 shrink-0"
+                              />
+                            )
+                          }
+                        />
+                        {showUploadStatus && isMediaAttachment ? (
+                          <span
+                            data-testid={testId(TID_V4_ATTACHMENT_UPLOAD_PROGRESS, attachment.id)}
+                            role={attachment.uploadStatus === "failed" ? "alert" : "status"}
+                            aria-label={uploadStatusLabel}
+                            className="absolute inset-0 grid place-items-center rounded-lg bg-background/85 text-[7px] font-semibold text-foreground"
+                          >
+                            <svg
+                              aria-hidden="true"
+                              className="absolute inset-0 size-full -rotate-90 text-brand"
+                              viewBox="0 0 24 24"
+                            >
+                              <circle
+                                className="stroke-border"
+                                cx="12"
+                                cy="12"
+                                fill="none"
+                                pathLength="100"
+                                r="9"
+                                strokeWidth="2"
+                              />
+                              <circle
+                                className={
+                                  attachment.uploadStatus === "failed"
+                                    ? "stroke-destructive"
+                                    : "stroke-current"
+                                }
+                                cx="12"
+                                cy="12"
+                                fill="none"
+                                pathLength="100"
+                                r="9"
+                                strokeDasharray={`${attachment.uploadProgress} 100`}
+                                strokeLinecap="round"
+                                strokeWidth="2"
+                              />
+                            </svg>
+                            <span className="relative">
+                              {attachment.uploadStatus === "failed"
+                                ? "!"
+                                : `${attachment.uploadProgress}%`}
+                            </span>
+                          </span>
+                        ) : null}
+                      </div>
+                      {!isMediaAttachment ? (
+                        isClipboardTextAttachment ? (
+                          <AttachmentInfo className="max-w-48 text-ui-base text-foreground" />
+                        ) : (
+                          <div className="min-w-0 max-w-40 flex-1">
+                            <span
+                              className="block truncate text-ui-base font-medium text-foreground"
+                              title={attachment.filename}
+                            >
+                              {attachment.sourceKind === "topic-history"
+                                ? intl.formatMessage(
+                                    { id: "chat.attachments.topicHistory" },
+                                    { count: attachment.messageCount ?? 0 },
+                                  )
+                                : attachment.filename}
+                            </span>
+                            <span className="block truncate text-ui-sm font-normal text-foreground-subtle">
+                              {getComposerAttachmentTypeLabel(
+                                attachment.filename,
+                                attachment.mimeType,
+                              )}
+                            </span>
+                          </div>
+                        )
+                      ) : null}
+                      {showUploadStatus && !isMediaAttachment ? (
+                        <span
+                          data-testid={testId(TID_V4_ATTACHMENT_UPLOAD_PROGRESS, attachment.id)}
+                          role={attachment.uploadStatus === "failed" ? "alert" : "status"}
+                          title={uploadStatusLabel}
+                          className={cn(
+                            "max-w-28 truncate text-ui-sm font-normal text-foreground-subtle",
+                            attachment.uploadStatus === "failed" && "text-destructive",
+                          )}
+                        >
+                          {attachment.uploadStatus === "uploading"
+                            ? `${attachment.uploadProgress}%`
+                            : uploadStatusLabel}
+                        </span>
+                      ) : null}
+                      {attachment.uploadStatus === "failed" ? (
+                        <button
+                          type="button"
+                          data-testid={testId(TID_V4_ATTACHMENT_UPLOAD_RETRY, attachment.id)}
+                          aria-label={intl.formatMessage({
+                            id: "chat.attachments.upload.retry",
+                          })}
+                          title={uploadStatusLabel}
+                          className="grid size-5 shrink-0 place-items-center rounded-md text-destructive hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            attachmentsApi.retryAttachment(attachment.id);
+                          }}
+                        >
+                          <RotateCcwIcon className="size-3" />
+                        </button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        data-composer-attachment-remove={attachment.id}
+                        aria-label={intl.formatMessage({
+                          id: "chat.attachments.remove",
+                        })}
+                        className="absolute right-0.5 top-0.5 z-20 size-3.5 rounded-full bg-primary p-0 text-primary-foreground opacity-0 transition-opacity hover:bg-primary/80 hover:text-primary-foreground group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          attachmentsApi.removeAttachment(attachment.id);
+                        }}
+                      >
+                        <XIcon className="size-2.5" />
+                      </Button>
+                    </Attachment>
+                  </PresenceItem>
+                );
+              })}
+            </PresenceList>
           </Attachments>
         ) : null}
         {codeCommentContexts.length > 0 ||
@@ -2631,51 +2648,61 @@ function ConversationComposerImpl({
             className="flex max-w-full flex-wrap items-center gap-2"
             data-composer-context-attachments-row="true"
           >
-            <CodeCommentAttachmentChip
-              comments={codeCommentContexts}
-              onRemove={removeCodeCommentContext}
-              onRemoveAll={clearCodeCommentContexts}
-            />
-            <WebElementContextAttachmentChip
-              contexts={pillWebElementContexts}
-              onRemove={removeWebElementContextByUser}
-              onRemoveAll={clearWebElementContextsByUser}
-            />
-            <PluginUiModelContextChip
-              contexts={pluginUiContexts}
-              onRemove={removePluginUiContext}
-              onRemoveAll={clearPluginUiContexts}
-            />
-            <PptxElementReferenceChip
-              references={pptxElementReferences}
-              onOpen={onOpenCodeViewer ? openPptxElementReference : undefined}
-              onRemove={removePptxElementReference}
-              onRemoveAll={clearPptxElementReferences}
-            />
-            <ConversationSelectionReferenceChip
-              references={conversationSelectionReferences}
-              // 正文编号对应主 composer scope；编辑态（edit scope）的列表不编号，避免与正文错位。
-              numbered={!draftScopeIdProp}
-              onRemove={(id) => {
-                deleteConversationAnnotationWithUndo({
-                  sessionId: draftScopeIdProp ?? sessionId,
-                  workspaceKey,
-                  draftScopeKey: rootDraftScopeKey,
-                  id,
-                  formatMessage: (messageId) => intl.formatMessage({ id: messageId }),
-                });
-                // 存储里已删除；这里只同步清掉 hook 内的超限提示。
-                removeConversationSelectionReference(id);
-              }}
-              onEdit={
-                // 编号对应主时间线正文；编辑态（edit scope）的引用不在主时间线上画标记。
-                selectionCommentEnabled && sessionId && !draftScopeIdProp
-                  ? (id, fallback) =>
-                      dispatchConversationSelectionEdit({ sessionId, workspaceKey, id, fallback })
-                  : undefined
-              }
-              onRemoveAll={clearConversationSelectionReferences}
-            />
+            <Presence show={codeCommentContexts.length > 0} variant="pop">
+              <CodeCommentAttachmentChip
+                comments={codeCommentContexts}
+                onRemove={removeCodeCommentContext}
+                onRemoveAll={clearCodeCommentContexts}
+              />
+            </Presence>
+            <Presence show={pillWebElementContexts.length > 0} variant="pop">
+              <WebElementContextAttachmentChip
+                contexts={pillWebElementContexts}
+                onRemove={removeWebElementContextByUser}
+                onRemoveAll={clearWebElementContextsByUser}
+              />
+            </Presence>
+            <Presence show={pluginUiContexts.length > 0} variant="pop">
+              <PluginUiModelContextChip
+                contexts={pluginUiContexts}
+                onRemove={removePluginUiContext}
+                onRemoveAll={clearPluginUiContexts}
+              />
+            </Presence>
+            <Presence show={pptxElementReferences.length > 0} variant="pop">
+              <PptxElementReferenceChip
+                references={pptxElementReferences}
+                onOpen={onOpenCodeViewer ? openPptxElementReference : undefined}
+                onRemove={removePptxElementReference}
+                onRemoveAll={clearPptxElementReferences}
+              />
+            </Presence>
+            <Presence show={conversationSelectionReferences.length > 0} variant="pop">
+              <ConversationSelectionReferenceChip
+                references={conversationSelectionReferences}
+                // 正文编号对应主 composer scope；编辑态（edit scope）的列表不编号，避免与正文错位。
+                numbered={!draftScopeIdProp}
+                onRemove={(id) => {
+                  deleteConversationAnnotationWithUndo({
+                    sessionId: draftScopeIdProp ?? sessionId,
+                    workspaceKey,
+                    draftScopeKey: rootDraftScopeKey,
+                    id,
+                    formatMessage: (messageId) => intl.formatMessage({ id: messageId }),
+                  });
+                  // 存储里已删除；这里只同步清掉 hook 内的超限提示。
+                  removeConversationSelectionReference(id);
+                }}
+                onEdit={
+                  // 编号对应主时间线正文；编辑态（edit scope）的引用不在主时间线上画标记。
+                  selectionCommentEnabled && sessionId && !draftScopeIdProp
+                    ? (id, fallback) =>
+                        dispatchConversationSelectionEdit({ sessionId, workspaceKey, id, fallback })
+                    : undefined
+                }
+                onRemoveAll={clearConversationSelectionReferences}
+              />
+            </Presence>
           </div>
         ) : null}
       </div>
@@ -2718,14 +2745,32 @@ function ConversationComposerImpl({
   // 进入 edit scope 时等正文载入后再显示顶部内容，使高度变化只发生一次。
   const editPresentationReady =
     !isComposerEditScopeId(draftScopeId) || appliedDraftScopeId === draftScopeId;
-  const topContentNode = !editPresentationReady ? null : editBar && attachmentsTopContentNode ? (
-    <div className="flex w-full max-w-full flex-col gap-2">
-      {editBar}
-      {attachmentsTopContentNode}
-    </div>
-  ) : (
-    (editBar ?? attachmentsTopContentNode)
+  // Fungu: kedua Presence selalu terpasang supaya keluarnya bisa dianimasikan; saat tidak ada isi
+  // keduanya tidak merender DOM apa pun (docs/fungu/animasi.md). Area lampiran di-key per scope
+  // agar membuka sesi/draf lain tidak memutar animasi untuk lampiran yang sudah ada.
+  const topContentNode = (
+    <>
+      <Presence
+        key={`edit-bar:${sessionId}`}
+        show={editPresentationReady && Boolean(editBar)}
+        variant="rise"
+        exitVariant="collapse"
+        className={cn("w-full", attachmentsTopContentNode && "-mb-1")}
+      >
+        {editBar}
+      </Presence>
+      <Presence
+        key={draftScopeId}
+        show={editPresentationReady && attachmentsTopContentNode !== null}
+        variant="collapse"
+        className="w-full"
+      >
+        {attachmentsTopContentNode}
+      </Presence>
+    </>
   );
+  // Fungu: banner dan antrean di-key per sesi agar pindah sesi tidak memutar animasi.
+  const presenceScopeKey = JSON.stringify([workspaceIdentity, workspacePath, sessionId]);
 
   // 发送/停止控制簇（对齐旧 ChatViewComposer.submitControlNode 结构：
   // 左侧 model/thought/usage 簇 + 右侧 stop 或 send）。
@@ -2836,42 +2881,56 @@ function ConversationComposerImpl({
             </Button>
           </ControlHintTooltip>
         ) : null}
-        {showStopControl ? (
-          <ControlHintTooltip title={stopTooltipTitle} shortcut="Esc">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-md"
-              onClick={handleStopClick}
-              data-testid={TID_V4_STOP}
-              className="rounded-full"
-              aria-label={stopTooltipTitle}
+        {/* Fungu: crossfade Stop <-> Kirim 120ms (docs/fungu/animasi.md). */}
+        <span className="relative inline-flex">
+          <AnimatePresence initial={false} mode="popLayout">
+            <motion.span
+              key={showStopControl ? "stop" : "send"}
+              className="inline-flex"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, pointerEvents: "none" }}
+              transition={{ duration: 0.12 }}
             >
-              <SquareIcon className="size-4 fill-current" />
-              <span className="sr-only">{stopTooltipTitle}</span>
-            </Button>
-          </ControlHintTooltip>
-        ) : (
-          <ControlHintTooltip
-            title={resolvedSendTooltipTitle}
-            shortcut={resolvedSendTooltipShortcut}
-            open={Boolean(modifierTooltip) || sendTooltipOpen}
-            onOpenChange={setSendTooltipOpen}
-          >
-            <Button
-              type="submit"
-              size="icon-md"
-              disabled={!canSend}
-              onClick={handleSendButtonClick}
-              data-testid={TID_V4_COMPOSER_SEND}
-              aria-label={resolvedSendTooltipTitle}
-              className="cursor-pointer gap-1 rounded-full bg-brand text-ui-base text-foreground-inverse hover:bg-brand/80"
-            >
-              {pending ? <Spinner className="size-4" /> : <ArrowUpIcon className="size-4" />}
-              <span className="sr-only">{resolvedSendTooltipTitle}</span>
-            </Button>
-          </ControlHintTooltip>
-        )}
+              {showStopControl ? (
+                <ControlHintTooltip title={stopTooltipTitle} shortcut="Esc">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon-md"
+                    onClick={handleStopClick}
+                    data-testid={TID_V4_STOP}
+                    className="rounded-full"
+                    aria-label={stopTooltipTitle}
+                  >
+                    <SquareIcon className="size-4 fill-current" />
+                    <span className="sr-only">{stopTooltipTitle}</span>
+                  </Button>
+                </ControlHintTooltip>
+              ) : (
+                <ControlHintTooltip
+                  title={resolvedSendTooltipTitle}
+                  shortcut={resolvedSendTooltipShortcut}
+                  open={Boolean(modifierTooltip) || sendTooltipOpen}
+                  onOpenChange={setSendTooltipOpen}
+                >
+                  <Button
+                    type="submit"
+                    size="icon-md"
+                    disabled={!canSend}
+                    onClick={handleSendButtonClick}
+                    data-testid={TID_V4_COMPOSER_SEND}
+                    aria-label={resolvedSendTooltipTitle}
+                    className="cursor-pointer gap-1 rounded-full bg-brand text-ui-base text-foreground-inverse transition-[color,background-color,opacity] duration-150 hover:bg-brand/80"
+                  >
+                    {pending ? <Spinner className="size-4" /> : <ArrowUpIcon className="size-4" />}
+                    <span className="sr-only">{resolvedSendTooltipTitle}</span>
+                  </Button>
+                </ControlHintTooltip>
+              )}
+            </motion.span>
+          </AnimatePresence>
+        </span>
       </div>
     ),
     [
@@ -3039,79 +3098,104 @@ function ConversationComposerImpl({
       />
       {/* Fungu: hitung mundur auto retry, di luar kondisi banner agar tidak ikut unmount saat
           bentuk banner berubah (docs/fungu/auto-retry-error.md). */}
-      {errorNotice ? <div className="mb-2 w-full shrink-0">{errorNotice}</div> : null}
-      {visibleError ? (
-        // 仅展示附件错误会漏掉会话级 lastError，任务失败后也应在输入框上方显示原因。
-        // 这里复用旧 ChatErrorBanner 壳，只接收 SessionPane 已归一化后的当前错误。
-        // 错误横幅独立于输入 surface，并先于桌面和手机共用的 contextHeader。
-        <div className="mb-6 w-full shrink-0">
-          <ChatErrorBanner
-            error={visibleError}
-            remoteKind={
-              remoteKind?.kind === "workspace" ? remoteKind.remoteTarget?.kind : undefined
-            }
-            onReconnect={
-              reconnectProject || remoteController
-                ? () => {
-                    const request = reconnectProject
-                      ? reconnectProject(workspaceKey)
-                      : remoteController?.dispatch({ type: "reconnect-workspace", workspaceKey });
-                    void request?.catch((error: unknown) =>
-                      logger.warn("[v4-composer] 项目重连失败", { error }),
-                    );
-                  }
-                : undefined
-            }
-            onRetry={onRetryError}
-            onDismiss={onDismissError}
-            onOpenModelSettings={onOpenModelSettings}
-            onOpenUpgrade={onOpenModelUpgrade}
-            modelConfigTarget={modelConfigTarget}
-            extraAction={
-              // Fungu: login Claude langsung dari banner error, tanpa membuka terminal.
-              // Setelah login host bisa langsung melanjutkan giliran yang gagal.
-              visibleError.code === CLAUDE_LOGIN_REQUIRED_ERROR_CODE ? (
-                <ClaudeLoginErrorAction onLoggedIn={onClaudeLoggedIn ?? onDismissError} />
-              ) : undefined
-            }
-          />
-        </div>
-      ) : null}
-      {initialization?.status === "failed" ? (
-        // 初始化中只限制执行，不额外显示提示；失败时才显示错误和重试。
-        // 与会话错误共用视觉规格，初始化失败仍独立保留原重试回调。
-        <div
-          data-testid="v4-session-initialization"
-          role="alert"
-          className="mb-2 flex w-full flex-wrap items-center gap-2 rounded-xl border-[0.5px] border-border bg-surface backdrop-blur-md py-2 pl-3 pr-2 text-ui-base text-foreground"
-        >
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
-            <span className="min-w-0 truncate font-medium">
-              {intl.formatMessage({ id: "chat.initialization.failed" })}
-            </span>
+      <Presence
+        key={`notice:${presenceScopeKey}`}
+        show={Boolean(errorNotice)}
+        variant="collapse"
+        className="w-full shrink-0"
+      >
+        <div className="mb-2">{errorNotice}</div>
+      </Presence>
+      <Presence
+        key={`error:${presenceScopeKey}`}
+        show={Boolean(visibleError)}
+        variant="collapse"
+        className="w-full shrink-0"
+      >
+        {visibleError ? (
+          // 仅展示附件错误会漏掉会话级 lastError，任务失败后也应在输入框上方显示原因。
+          // 这里复用旧 ChatErrorBanner 壳，只接收 SessionPane 已归一化后的当前错误。
+          // 错误横幅独立于输入 surface，并先于桌面和手机共用的 contextHeader。
+          <div className="mb-6 w-full shrink-0">
+            <ChatErrorBanner
+              error={visibleError}
+              remoteKind={
+                remoteKind?.kind === "workspace" ? remoteKind.remoteTarget?.kind : undefined
+              }
+              onReconnect={
+                reconnectProject || remoteController
+                  ? () => {
+                      const request = reconnectProject
+                        ? reconnectProject(workspaceKey)
+                        : remoteController?.dispatch({ type: "reconnect-workspace", workspaceKey });
+                      void request?.catch((error: unknown) =>
+                        logger.warn("[v4-composer] 项目重连失败", { error }),
+                      );
+                    }
+                  : undefined
+              }
+              onRetry={onRetryError}
+              onDismiss={onDismissError}
+              onOpenModelSettings={onOpenModelSettings}
+              onOpenUpgrade={onOpenModelUpgrade}
+              modelConfigTarget={modelConfigTarget}
+              extraAction={
+                // Fungu: login Claude langsung dari banner error, tanpa membuka terminal.
+                // Setelah login host bisa langsung melanjutkan giliran yang gagal.
+                visibleError.code === CLAUDE_LOGIN_REQUIRED_ERROR_CODE ? (
+                  <ClaudeLoginErrorAction onLoggedIn={onClaudeLoggedIn ?? onDismissError} />
+                ) : undefined
+              }
+            />
           </div>
-          {onRetryInitialization ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              data-testid="v4-session-initialization-retry"
-              onClick={onRetryInitialization}
-            >
-              {intl.formatMessage({ id: "chat.initialization.retry" })}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+      </Presence>
+      <Presence
+        key={`init:${presenceScopeKey}`}
+        show={initialization?.status === "failed"}
+        variant="collapse"
+        className="w-full"
+      >
+        {initialization?.status === "failed" ? (
+          // 初始化中只限制执行，不额外显示提示；失败时才显示错误和重试。
+          // 与会话错误共用视觉规格，初始化失败仍独立保留原重试回调。
+          <div
+            data-testid="v4-session-initialization"
+            role="alert"
+            className="mb-2 flex w-full flex-wrap items-center gap-2 rounded-xl border-[0.5px] border-border bg-surface backdrop-blur-md py-2 pl-3 pr-2 text-ui-base text-foreground"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
+              <span className="min-w-0 truncate font-medium">
+                {intl.formatMessage({ id: "chat.initialization.failed" })}
+              </span>
+            </div>
+            {onRetryInitialization ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                data-testid="v4-session-initialization-retry"
+                onClick={onRetryInitialization}
+              >
+                {intl.formatMessage({ id: "chat.initialization.retry" })}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </Presence>
       {/* 与横幅实际渲染条件一致，仅隐藏入口，不清除任务状态。 */}
-      {!visibleError && initialization?.status !== "failed" ? (
-        <ComposerStatusRow key={JSON.stringify([workspaceIdentity, workspacePath, sessionId])}>
-          {statusContent}
-        </ComposerStatusRow>
-      ) : null}
+      <Presence
+        key={`status:${presenceScopeKey}`}
+        show={!visibleError && initialization?.status !== "failed"}
+        variant="fade"
+      >
+        <ComposerStatusRow key={presenceScopeKey}>{statusContent}</ComposerStatusRow>
+      </Presence>
       {/* 队列的负下边距用于衔接输入框；必须紧邻输入框，避免遮挡状态胶囊。 */}
-      {queueContent}
+      <Presence key={`queue:${presenceScopeKey}`} show={Boolean(queueContent)} variant="rise">
+        {queueContent}
+      </Presence>
 
       <div
         data-composer-element-screenshots={hiddenElementScreenshotsMarker || undefined}
@@ -3207,7 +3291,10 @@ function ConversationComposerImpl({
           shellClassName={
             highspeedCard
               ? "relative z-10 !rounded-none !border-0 !bg-transparent !transition-none hover:!border-transparent focus-within:!border-transparent focus-within:!bg-transparent"
-              : undefined
+              : // Fungu: composer menyala selama mode edit (docs/fungu/animasi.md).
+                editBar
+                ? "!border-brand hover:!border-brand focus-within:!border-brand"
+                : undefined
           }
           onChange={handleEditorChange}
           onUserInputClear={handleUserInputClear}
