@@ -237,6 +237,9 @@ function useComposerEditProjection({
   // 失效只依据投影：最后一条消息不再可编辑、队列项已不存在、或锁已不属于本编辑器。
   const invalidReason = useMemo<ComposerEditInvalidReason | null>(() => {
     if (!editSession || !snapshot || snapshot.sessionId !== sessionId) return null;
+    // Bug: editUserQuery mengganti baris target sebelum mode edit ditutup, sehingga bar sempat
+    // berkedip "bukan pesan terakhir". Selama pengiriman, penggantian itu memang diharapkan.
+    if (editSession.submitting) return null;
     const target = editSession.target;
     if (target.kind === "userQuery") {
       const row = snapshot.rows.window.find((candidate) => candidate.rowId === target.rowId);

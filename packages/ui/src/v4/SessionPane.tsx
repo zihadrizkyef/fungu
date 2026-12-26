@@ -4777,7 +4777,21 @@ export function SessionPane({
         ? getComposerEditSession(composerEditSessionKey(workspaceKey, sessionId))
         : undefined;
       if (editSession && composerEditInvalidReasonRef.current === null) {
-        return submitComposerEdit(editSession, text, options);
+        const editKey = composerEditSessionKey(workspaceKey, sessionId!);
+        const setSubmitting = (submitting: boolean) =>
+          useComposerEditStore.getState().update(editKey, { submitting });
+        setSubmitting(true);
+        // Gagal atau diblokir: mode edit tetap terbuka, jadi pemeriksaan invalid hidup lagi.
+        return submitComposerEdit(editSession, text, options).then(
+          (result) => {
+            if (result !== "sent") setSubmitting(false);
+            return result;
+          },
+          (error: unknown) => {
+            setSubmitting(false);
+            throw error;
+          },
+        );
       }
       // 失效态的发送是普通新消息；结算后同样由 onSubmissionSettled 退出编辑态并恢复原草稿。
       return sendComposerText(text, options);

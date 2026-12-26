@@ -34,6 +34,8 @@ export interface ComposerEditSession {
   loadedText: string;
   /** 投影已显示本编辑器的锁；之前锁缺失只是 delta 未到，不能判为被解除。 */
   lockConfirmed: boolean;
+  /** 提交进行中：此时投影替换目标行是预期结果，不能判为失效。 */
+  submitting?: boolean;
   /** 目标 user 行上报的「对话 + 文件重置」可用性；状态条按它渲染。 */
   workspaceRewind?: ComposerEditWorkspaceRewind;
   /** 「对话 + 文件重置」遇到文件冲突时的预览，状态条打开冲突对话框。 */
