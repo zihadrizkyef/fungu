@@ -1,5 +1,8 @@
 # Tema warna Fungu: palet hangat amber-krem pengganti identitas warna ZCode
 
+> 2026-12-27: kolom **Dark** di dokumen ini digantikan palet Hutan di [gaya-racikan.md](gaya-racikan.md),
+> termasuk `--color-primary` yang kini memakai warna brand di tema gelap. Tema terang tetap berlaku.
+
 ## Tujuan
 
 - Fungu tidak lagi tampil dengan warna khas ZCode (abu-abu dingin + brand sky, atau hitam/putih monokrom). Identitas warnanya kini hangat: amber, krem, dan coklat gelap, diambil langsung dari ikon jamur Fungu (`design/ikon/fungu-ikon.svg`).

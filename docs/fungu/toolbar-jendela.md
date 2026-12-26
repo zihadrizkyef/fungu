@@ -46,7 +46,8 @@ supaya perubahan berikutnya tidak menambah ukuran atau gaya yang berbeda-beda.
    ikonnya ikut berganti.
 3. Area toolbar selain brand/aksi/breadcrumb dapat dipakai menyeret jendela.
 4. Breadcrumb menampilkan "Proyek / judul sesi" di tengah pada jendela ≥ 1024 px, dan
-   hilang pada jendela sempit tanpa menggeser brand atau tombol jendela.
+   hilang pada jendela sempit tanpa menggeser brand atau tombol jendela. Chat tanpa proyek hanya
+   menampilkan judulnya, atau "Chat baru" bila belum berjudul; nama folder `draft-<id>` tidak tampil.
 5. Light dan dark theme sama-sama terbaca; tidak ada tombol yang menempel ke tepi kiri
    atau bertumpuk dengan tombol jendela.
 

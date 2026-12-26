@@ -212,10 +212,9 @@ export function ThoughtLevelCycleControl({
       >
         <span
           className={cn(
-            "absolute bottom-0 left-0 w-full rounded-full bg-success transition-[height] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-            progressPercent > 0 ? "min-h-1" : undefined,
+            "absolute inset-0 origin-bottom rounded-full bg-success transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
           )}
-          style={{ height: `${progressPercent}%` }}
+          style={{ transform: `scaleY(${progressPercent / 100})` }}
         />
       </span>
       <span

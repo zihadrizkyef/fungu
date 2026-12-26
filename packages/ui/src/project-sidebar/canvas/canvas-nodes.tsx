@@ -40,6 +40,7 @@ export function canvasNodeStyle(node: CanvasNode): CSSProperties {
     height: node.height,
     transform: `translate(${node.x}px, ${node.y}px)`,
     "--fungu-canvas-title-lines": canvasTitleLineClamp(node.height),
+    "--fungu-project-hue": "hue" in node ? node.hue : undefined,
   } as CSSProperties;
 }
 

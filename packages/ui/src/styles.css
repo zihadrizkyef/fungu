@@ -7,6 +7,7 @@
 @import "./highspeed/highspeed-activation.css";
 @import "./highspeed/highspeed-share.css";
 @import "./nativeMediaControls.css";
+@import "./fungu-material.css";
 @source "../../../node_modules/streamdown/dist/*.js"; /* 感觉这行也是不好使呢*/
 
 @plugin "@tailwindcss/typography";
@@ -205,32 +206,28 @@ body {
   font-family: "ZCode Han JP";
   font-weight: 400;
   src: local("HiraginoSans-W3"), local("Hiragino Sans W3");
-  unicode-range:
-    U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 @font-face {
   font-family: "ZCode Han JP";
   font-weight: 700;
   src: local("HiraginoSans-W6"), local("Hiragino Sans W6");
-  unicode-range:
-    U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 @font-face {
   font-family: "ZCode Han SC";
   font-weight: 400;
   src: local("HiraginoSansGB-W3"), local("Hiragino Sans GB W3");
-  unicode-range:
-    U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 @font-face {
   font-family: "ZCode Han SC";
   font-weight: 700;
   src: local("HiraginoSansGB-W6"), local("Hiragino Sans GB W6");
-  unicode-range:
-    U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  unicode-range: U+2E80-2FDF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 :root:lang(ja) {
@@ -265,6 +262,11 @@ body {
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
     "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
   /* 设置页直接恢复通用大字号会绕过 UI 字号体系；专用 token 保留默认 24px / 30px，并跟随界面字号缩放。 */
+  /* Fungu (docs/fungu/gaya-racikan.md): huruf ramah; lnum karena angka bawaan Candara naik-turun. */
+  --font-sans:
+    Candara, "Trebuchet MS", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --default-font-feature-settings: "lnum";
   --text-ui-settings-title: calc(var(--ui-font-size) + 10px);
   --text-ui-settings-title--line-height: calc(4 / 3);
   --text-ui-settings-title-lg: calc(var(--ui-font-size) + 16px);
@@ -824,12 +826,14 @@ body {
 .theme-zai-dark {
   --animated-gradient-text-strong: rgba(255, 255, 255, 1);
   --animated-gradient-text-soft: rgba(255, 255, 255, 0.22);
-  /* Fungu: tema gelap pakai coklat hangat (#2b2620 = warna badge ikon) dan amber terang.
+  /* Fungu: palet Hutan (docs/fungu/gaya-racikan.md): hijau hutan gelap dengan brand madu.
    * Trajectory/chart tetap palet data biru, karena itu warna fungsional bukan brand. */
-  --color-background: #1e1a16;
-  --color-background-win-alt: #2b2620;
+  --color-background: #0f1a14;
+  --color-background-win-alt: #18261e;
   --color-background-alt: color-mix(in oklab, var(--color-background-win-alt) 60%, transparent);
-  --color-brand: #e59a2e;
+  --color-brand: #f2b544;
+  --color-resize-handle: #f2b544;
+  --color-workspace-admission-unread: #f2b544;
   --color-trajectory-user: #60a5fa;
   --color-trajectory-assistant: #2dd4bf;
   --color-trajectory-reasoning: #a78bfa;
@@ -838,27 +842,27 @@ body {
   --color-workflow-rule: rgba(255, 255, 255, 0.065);
   --color-workflow-trace: rgba(255, 255, 255, 0.35);
   --color-workflow-trace-strong: rgba(255, 255, 255, 0.6);
-  --color-accent: #2e2414;
+  --color-accent: #2c4a38;
   --color-find-highlight: #542500;
   --color-find-highlight-active: #ff8a30;
-  --color-border: rgba(255, 255, 255, 0.1);
-  --color-border-hover: rgba(255, 255, 255, 0.15);
-  --color-hover: rgba(255, 255, 255, 0.05);
-  --color-selected: rgba(255, 255, 255, 0.1);
-  --color-header: #241f1a;
-  --color-panel: #241f1a;
-  --color-sidebar: #1e1a16;
-  --color-surface: rgba(255, 255, 255, 0.05);
-  --color-user-message-bubble: rgba(255, 255, 255, 0.08);
-  --color-surface-hover: rgba(255, 255, 255, 0.1);
-  --color-card: #2b2620;
+  --color-border: rgba(237, 245, 236, 0.12);
+  --color-border-hover: rgba(237, 245, 236, 0.2);
+  --color-hover: rgba(237, 245, 236, 0.08);
+  --color-selected: rgba(237, 245, 236, 0.12);
+  --color-header: #18261e;
+  --color-panel: #18261e;
+  --color-sidebar: #0f1a14;
+  --color-surface: rgba(237, 245, 236, 0.05);
+  --color-user-message-bubble: #2c4a38;
+  --color-surface-hover: rgba(237, 245, 236, 0.1);
+  --color-card: #213329;
   --color-card-selected: var(--color-input);
   --color-card-border: var(--color-border);
-  --color-popover: #2b2620;
+  --color-popover: #213329;
   --color-popover-foreground: var(--color-foreground);
-  --color-popover-header: #241f1a;
+  --color-popover-header: #18261e;
   --color-popover-border: var(--color-border);
-  --color-input: #2b2620;
+  --color-input: #213329;
   --color-input-focused: var(--color-input);
   --color-input-border: var(--color-border);
   --color-input-border-hover: var(--color-border-hover);
@@ -866,8 +870,8 @@ body {
   --color-terminal-bg: var(--color-background);
   --color-terminal-fg: var(--color-foreground);
   --color-terminal-cursor: #f8f8f8;
-  --color-terminal-cursor-accent: #1e1a16;
-  --color-terminal-selection: rgba(229, 154, 46, 0.26);
+  --color-terminal-cursor-accent: #0f1a14;
+  --color-terminal-selection: rgba(242, 181, 68, 0.26);
   --color-terminal-selection-inactive: rgba(255, 255, 255, 0.1);
   --color-terminal-black: #363636;
   --color-terminal-red: #ff5c5c;
@@ -903,30 +907,30 @@ body {
   --color-usage-heatmap-2: color-mix(in oklab, #4099ff 42%, var(--color-surface));
   --color-usage-heatmap-3: color-mix(in oklab, #4099ff 62%, var(--color-surface));
   --color-usage-heatmap-4: color-mix(in oklab, #80beff 78%, var(--color-surface));
-  --color-tab: #241f1a;
-  --color-tab-active: #1e1a16;
+  --color-tab: #18261e;
+  --color-tab-active: #0f1a14;
   --color-tab-border: var(--color-border);
-  --color-menu: #2b2620;
-  --color-menu-hover: #352e26;
-  --color-primary: #ffffff;
-  --color-primary-foreground: #000000;
-  --color-secondary: #352e26;
+  --color-menu: #213329;
+  --color-menu-hover: #2d4236;
+  --color-primary: #f2b544;
+  --color-primary-foreground: #231803;
+  --color-secondary: #2d4236;
   --color-interaction-ask-surface: #001d3d;
   --color-interaction-ask-foreground: #80beff;
   --color-interaction-ask-fill: rgba(70, 191, 114, 0.24);
   --color-interaction-confirmation-surface: rgba(70, 191, 114, 0.16);
-  --color-interaction-confirmation-foreground: #87d9a4;
+  --color-interaction-confirmation-foreground: #92d69a;
   --color-success-surface: rgba(70, 191, 114, 0.16);
-  --color-success-surface-foreground: #87d9a4;
+  --color-success-surface-foreground: #92d69a;
   --color-progress-surface: rgba(70, 130, 240, 0.16);
   --color-progress-surface-foreground: var(--color-blue-300);
-  --color-foreground: var(--color-neutral-100);
-  --color-foreground-subtle: color-mix(in oklab, var(--color-neutral-300) 60%, transparent);
-  --color-remote-foreground-muted: #b3b3b3;
-  --color-foreground-subtlest: color-mix(in oklab, var(--color-neutral-300) 30%, transparent);
-  --lucide-subtlest-opacity: 0.3;
-  --color-foreground-inverse: #000000;
-  --color-success: #46bf72;
+  --color-foreground: #edf5ec;
+  --color-foreground-subtle: color-mix(in oklab, #edf5ec 66%, transparent);
+  --color-remote-foreground-muted: #a3b8a8;
+  --color-foreground-subtlest: color-mix(in oklab, #edf5ec 45%, transparent);
+  --lucide-subtlest-opacity: 0.45;
+  --color-foreground-inverse: #231803;
+  --color-success: #92d69a;
   --color-success-foreground: #000000;
   --color-idle-task: #7b5ce5;
   --color-idle-task-surface: #160d38;
@@ -939,7 +943,7 @@ body {
   --color-warning-surface: color-mix(in srgb, var(--color-warning) 16%, transparent);
   --color-warning-surface-foreground: #ffa159;
   --color-destructive-surface: color-mix(in srgb, var(--color-destructive) 16%, transparent);
-  --color-destructive-surface-foreground: #ff8585;
+  --color-destructive-surface-foreground: #ff9d8a;
   --color-diff-added: #46bf72;
   --color-diff-added-foreground: #000000;
   --color-diff-removed: #ff5c5c;
@@ -952,12 +956,12 @@ body {
   --color-git-untracked: #46bf72;
   --color-git-ignored: var(--color-foreground-subtlest);
   --color-git-descendant: #ff8a30;
-  --color-toast: #2b2620;
-  --color-tooltip: #2b2620;
-  --color-tooltip-foreground: #f8f8f8;
-  --color-tooltip-tag: #352e26;
-  --color-tooltip-tag-foreground: #adadad;
-  --color-tag: #352e26;
+  --color-toast: #213329;
+  --color-tooltip: #2d4236;
+  --color-tooltip-foreground: #edf5ec;
+  --color-tooltip-tag: #3b5446;
+  --color-tooltip-tag-foreground: #cfdccf;
+  --color-tag: #2d4236;
   --color-remote-ssh-surface: rgba(64, 153, 255, 0.16);
   --color-remote-ssh-foreground: #8fc0ff;
   --color-remote-ssh-border: rgba(64, 153, 255, 0.42);

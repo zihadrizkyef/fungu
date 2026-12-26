@@ -6338,6 +6338,7 @@ const jaJP: Record<string, string> = {
   "chat.attachments.dragHint": "ドロップして添付ファイルを追加",
   "chat.composer.workspaceFileDragHint": "ドロップしてこのファイルまたはフォルダをメンション",
   "chat.send": "送信",
+  "chat.send.needsModel": "送信する前にモデルを選択してください",
   "chat.scrollToBottom": "一番下へスクロール",
   "chat.message.edit": "編集",
   "chat.message.sentByScheduledTask": "スケジュールタスクによって送信",

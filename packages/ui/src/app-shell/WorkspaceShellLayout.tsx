@@ -3017,7 +3017,15 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         {/* Fungu 2026-12-06 (redesign toolbar): konteks proyek/sesi mengisi ruang tengah
             bar supaya tidak terasa kosong. Desktop-only; web memakai header biasa. */}
         {isDesktop ? (
-          <FunguTitleBarBreadcrumb projectName={projectName} taskTitle={activeTaskTitle} />
+          // Chat tanpa proyek berjalan di folder `draft-<id>`; nama folder itu bukan nama proyek.
+          <FunguTitleBarBreadcrumb
+            projectName={activeWorkspacePurpose === "conversation" ? "" : projectName}
+            taskTitle={
+              activeWorkspacePurpose === "conversation"
+                ? activeTaskTitle?.trim() || intl.formatMessage({ id: "project.canvasNewChat" })
+                : activeTaskTitle
+            }
+          />
         ) : null}
         {/* Fungu: toolbar app untuk aksi header. Kartu chat tidak lagi memuat help/terminal/
             side pane atau tombol jendela, jadi area itu tetap bersih (docs/fungu/kanvas.md). */}

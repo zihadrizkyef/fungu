@@ -1,6 +1,7 @@
 # Animasi composer dan kanvas
 
 Status: 2026-12-26 disetujui user (mode edit opsi A, semua animasi harus halus, tanpa kedipan).
+2026-12-27: geraknya diganti menjadi **Lentur** ([gaya-racikan.md](gaya-racikan.md)).
 
 ## Masalah
 
@@ -10,7 +11,9 @@ Banyak bagian composer dan kanvas muncul atau hilang seketika sehingga terasa ka
 ## Aturan gerak
 
 1. Hanya `opacity` dan `transform` (tinggi hanya untuk area yang sebelumnya membuat layout melompat).
-2. Masuk 200ms, keluar 150ms, kurva `cubic-bezier(0.23, 1, 0.32, 1)`. Tidak ada pegas atau pantulan.
+2. Masuk berpegas 480ms: naik 10px atau skala dari 0.9, lewat sekitar 16% lalu diam (`--fungu-spring`;
+   di `motion/react`: stiffness 840, damping 29). Opacity 200ms dan tinggi 240ms memakai
+   `cubic-bezier(0.23, 1, 0.32, 1)` dan tidak ikut memantul. Keluar 160ms dengan kurva yang sama.
 3. Tidak dianimasikan: aksi keyboard berfrekuensi tinggi (panel `/` dan `@`, navigasi baris, tinggi
    textarea saat mengetik, teks hilang setelah kirim atau pulih dari draf), serta gerak yang
    mengikuti pointer (seret, pan, zoom, resize).
@@ -49,12 +52,12 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 
 | Bagian | Gerak | Status |
 | --- | --- | --- |
-| Node baru / dihapus (chat, draf, catatan, project, kelompok, lipat/buka, Urungkan) | Masuk fade + naik 4px 200ms; keluar fade 150ms di tempatnya | Selesai |
-| Node bergeser karena susunan berubah (Rapikan, lipat, pindah lewat menu, data baru) | Geser `translate` 200ms | Selesai; tidak berlaku selama seret/resize, termasuk saat dilepas |
+| Node baru / dihapus (chat, draf, catatan, project, kelompok, lipat/buka, Urungkan) | Masuk fade + naik 10px berpegas; keluar fade 160ms di tempatnya | Selesai |
+| Node bergeser karena susunan berubah (Rapikan, lipat, pindah lewat menu, data baru) | Geser `translate` berpegas 480ms | Selesai; tidak berlaku selama seret/resize, termasuk saat dilepas |
 | Garis baru, hilang, atau berpindah | Fade | Selesai |
-| Menu klik kanan, daftar "Pindahkan ke", daftar chat luar cabang | Masuk fade + skala 0.95; keluar fade | Selesai |
-| Kartu baca draf, zona lepas, bar pilihan, petunjuk alat, bar bawah | Masuk fade + naik 4px; keluar fade | Selesai |
-| Tombol "chat luar cabang", pesan kanvas kosong, pesan galat | Masuk fade + naik 4px; keluar fade | Selesai |
+| Menu klik kanan, daftar "Pindahkan ke", daftar chat luar cabang | Masuk fade + skala 0.9 berpegas; keluar fade | Selesai |
+| Kartu baca draf, zona lepas, bar pilihan, petunjuk alat, bar bawah | Masuk fade + naik 10px; keluar fade | Selesai |
+| Tombol "chat luar cabang", pesan kanvas kosong, pesan galat | Masuk fade + naik 10px; keluar fade | Selesai |
 | Centang pilih node | Fade 150ms | Selesai |
 | Isi grup di dialog Fokus | `Presence` `collapse` | Selesai |
 | Pindah cabang dan bilah cabang | Transisi cabang yang sudah ada | Sudah ada |
@@ -79,9 +82,11 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 | Banner: error, auto retry, gagal inisialisasi, kuota, kuota Claude, runtime keluar, pemulihan | `collapse`, di-key per sesi | Selesai |
 | Area lampiran | `collapse` | Selesai |
 | Chip lampiran dan konteks | `pop` | Selesai |
-| Dialog izin/pertanyaan pengganti composer | Fade + naik 4px saat muncul; composer tetap terpasang | Selesai; keluarnya tidak dianimasikan karena composer harus langsung kembali |
+| Dialog izin/pertanyaan pengganti composer | Fade + naik 10px saat muncul; composer tetap terpasang | Selesai; keluarnya tidak dianimasikan karena composer harus langsung kembali |
 | Tombol Kirim <-> Stop, status nonaktif tombol Kirim | Crossfade 120ms; transisi opacity | Selesai |
 | Baris kapsul status | Fade saat baris muncul/hilang karena banner | Selesai; kapsul satuan dilewati karena wrapper mengganggu pengukuran lebar dan akan berputar saat sesi dibuka |
 | `ConversationBottomDockTransition` | - | Tidak diubah: `mode` sengaja selalu `chat`, karena berganti mode me-remount lapisan beserta composer dan draf |
 | Panel `/` dan `@`, tinggi textarea, teks hilang/pulih | - | Dilewati: aturan 3 |
-| Peringatan batas pilihan dan galat lampiran di dalam composer | - | Dilewati: pesan validasi sesaat |
+| Galat lampiran di dalam composer | `collapse`, bisa ditutup | Selesai |
+| Tombol Kirim ditekan | Turun 3px, skala 0.94 | Selesai |
+| Peringatan batas pilihan di dalam composer | - | Dilewati: pesan validasi sesaat |

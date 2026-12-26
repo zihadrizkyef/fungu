@@ -504,7 +504,7 @@ function ConversationQueuePanelImpl({
         onDragEnd={handleDragEnd}
       >
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
-          <ul className="space-y-0.5">
+          <ul className="max-h-[min(16rem,35dvh)] space-y-0.5 overflow-y-auto">
             <PresenceList>
               {queue.items.map((item, index) => (
                 <QueueRow

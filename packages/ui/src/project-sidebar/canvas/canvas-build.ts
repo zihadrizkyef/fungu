@@ -12,6 +12,7 @@ import {
   CANVAS_SIZES,
   CANVAS_UNASSIGNED_KEY,
   canvasDraftGroupKey,
+  canvasProjectHue,
   canvasHolderWidth,
   canvasTaskStatus,
   clampCanvasNodeSize,
@@ -128,7 +129,18 @@ function collectNodes(input: CanvasModelInput): {
   const projectNames = new Map(tree.projects.map((project) => [projectKey(project), project.name]));
   for (const project of projects) {
     const key = projectKey(project);
-    add({ kind: "project", key, name: project.name, project, ...holderBase() }, true, null);
+    add(
+      {
+        kind: "project",
+        key,
+        name: project.name,
+        project,
+        hue: canvasProjectHue(key),
+        ...holderBase(),
+      },
+      true,
+      null,
+    );
   }
 
   const rows: Array<{ node: CanvasNode; defaultParent: string }> = [];
@@ -145,6 +157,7 @@ function collectNodes(input: CanvasModelInput): {
         status: canvasTaskStatus(task),
         unread: Boolean(task.unreadAt),
         ownerName: owner ? (projectNames.get(owner) ?? null) : null,
+        hue: owner ? canvasProjectHue(owner) : undefined,
         ...rowBase(),
       },
       // Chat fokus yang baris project-nya sudah hilang tetap terjangkau di Tanpa proyek.
@@ -156,7 +169,13 @@ function collectNodes(input: CanvasModelInput): {
     // Draf untuk project yang tidak ada di kanvas (tidak difokuskan) tidak ditampilkan.
     if (owner !== CANVAS_UNASSIGNED_KEY && !projectKeys.has(owner)) continue;
     rows.push({
-      node: { kind: "draft", key: `draft:${draft.id}`, draft, ...rowBase() },
+      node: {
+        kind: "draft",
+        key: `draft:${draft.id}`,
+        draft,
+        hue: owner === CANVAS_UNASSIGNED_KEY ? undefined : canvasProjectHue(owner),
+        ...rowBase(),
+      },
       defaultParent: owner,
     });
   }

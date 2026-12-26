@@ -6316,6 +6316,7 @@ const ruRU: Record<string, string> = {
   "chat.attachments.dragHint": "Отпустите, чтобы добавить вложения",
   "chat.composer.workspaceFileDragHint": "Отпустите, чтобы упомянуть этот файл или папку",
   "chat.send": "Отправить",
+  "chat.send.needsModel": "Выберите модель перед отправкой",
   "chat.scrollToBottom": "Прокрутить вниз",
   "chat.message.edit": "Изменить",
   "chat.message.sentByScheduledTask": "Отправлено запланированной задачей",

@@ -6191,6 +6191,7 @@ const koKR: Record<string, string> = {
   "chat.attachments.dragHint": "놓아서 첨부 파일 추가",
   "chat.composer.workspaceFileDragHint": "놓아서 이 파일 또는 폴더 언급",
   "chat.send": "보내기",
+  "chat.send.needsModel": "보내기 전에 모델을 선택하세요",
   "chat.scrollToBottom": "맨 아래로 스크롤",
   "chat.message.edit": "편집",
   "chat.message.sentByScheduledTask": "예약된 작업이 보냄",

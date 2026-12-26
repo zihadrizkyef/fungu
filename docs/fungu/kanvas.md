@@ -136,6 +136,9 @@ Rencana pencarian langsung dari kanvas (Ctrl+K untuk project dan chat, mengetik 
 
 ## Tampilan
 
+> 2026-12-27: warna, sudut, dan gaya node terpilih di bagian ini digantikan
+> [gaya-racikan.md](gaya-racikan.md#kanvas).
+
 - Latar kanvas: `#191510` (gelap) / `#f4efe6` (terang) dengan titik 22 px yang ikut pan/zoom.
 - Node: sudut 7 px, border 2 px warna jenis, isi 12–16% warna yang sama.
   Ukuran awal: project 170-300×40 mengikuti nama (chip project kosong tinggi 26, lihat

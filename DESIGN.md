@@ -1,8 +1,8 @@
 # Fungu Design System
 
-Inherited unchanged from the upstream ZCode design system; Fungu features follow the same rules.
-
-Portable design system for AI-assisted UI work in this repository.
+Fungu is a personal app with its own look and feel. This is Fungu's design system, not ZCode's: when an
+upstream component disagrees with this file, change the component. The visual language is **Racikan**
+(spec, palette, and approved mockup: [docs/fungu/gaya-racikan.md](docs/fungu/gaya-racikan.md)).
 
 This document is the single source of truth for design rules and token intent.
 Theme values are defined in [styles.css](packages/ui/src/styles.css), including the
@@ -27,12 +27,25 @@ Treat violations of this section as design-system defects, not stylistic prefere
 
 ## Product Character
 
-ZCode is a desktop-first and web-compatible AI workspace. The interface should feel calm, dense, and operational rather than decorative.
+Fungu is a desktop-first and web-compatible AI workspace. It should feel cheerful, soft, and tactile, and it
+must always be obvious what is waiting for the user.
+
+Each style has exactly one job:
+
+- **Tactile** (`--fungu-lit`, `--fungu-shade`): things you can touch, such as the composer, primary buttons,
+  bubbles, cards, and nodes. Lighter top, darker bottom, one light source from above.
+- **Aurora**: faint, static background atmosphere only.
+- **Glass**: only bars floating over the canvas, never on each node.
+- **Glow** (`--fungu-glow`): only things waiting for the user, meaning a "needs answer" node, an open question or
+  permission card, and Send when a message is ready. It goes out once answered. Any other glow is a defect.
+
+Attention order: needs answer (glows) → working (raised, moving) → done and draft (flatter, dimmer).
+Selected without waiting is a border, not a glow.
 
 Design for:
 
 - long sessions
-- high information density
+- balanced density: 32px composer controls, 10px gaps
 - readable chat and tool output
 - keyboard-driven workflows
 - desktop and web parity
@@ -43,7 +56,8 @@ Design for:
 Avoid:
 
 - oversized marketing-style spacing
-- playful gradients as the default UI language
+- purple-blue "AI" gradients, and gradients that do not follow the tactile light source
+- blur, glass, or animated gradients on repeated elements such as canvas nodes
 - bright full-surface brand fills
 - ambiguous hierarchy between background, card, and popover surfaces
 
@@ -68,20 +82,17 @@ User-facing theme choices are:
 
 Default light and dark CSS variables still exist as fallback foundations, but new UI should be validated against Zai Light and Zai Dark as the active light/dark experiences.
 
-Fungu identity: the neutral scale is overridden with warm gray (Tailwind stone) in
-`packages/ui/src/styles.css`, and the brand color is amber from the Fungu mushroom icon
-(`#b86f0c` in light themes, `#e59a2e` in dark themes). Backgrounds are warm — cream
-`#faf7f2` in light themes, warm dark `#1e1a16` in dark themes. See
-[docs/fungu/tema-warna.md](docs/fungu/tema-warna.md) for the palette and its boundaries.
-Functional colors (terminal ANSI, git/diff, status surfaces, categorical node colors) keep
-their original hues.
+Fungu identity: the dark theme uses the Hutan palette (forest green with honey brand `#f2b544`); the light
+theme uses cream `#faf7f2` with amber `#b86f0c`. Values live in `packages/ui/src/styles.css`; see
+[docs/fungu/gaya-racikan.md](docs/fungu/gaya-racikan.md) and [docs/fungu/tema-warna.md](docs/fungu/tema-warna.md).
+Functional colors (terminal ANSI, git/diff, categorical node colors) keep their own hues.
 
 ## Color Palette
 
 ### Core semantic colors
 
 - **Brand**: `--color-brand`
-  Use for key emphasis, important links, active indicators, and brand-accented actions. Never use as a full-page background. Fungu brand is amber: `#b86f0c` in light themes and `#e59a2e` in dark themes (from the Fungu icon), replacing the sky and monochrome black/white of upstream ZCode.
+  Use for key emphasis, important links, active indicators, and brand-accented actions. Never use as a full-page background. Fungu brand is `#b86f0c` in light themes and `#f2b544` in the dark theme.
 - **Icon Blue**: `--color-icon-blue`
   Use for browser-style links and blue icon emphasis that follows the Figma `icon/blue` role. Keep file-type icons on their own descriptor colors.
 - **Icon Purple**: `--color-icon-purple`
@@ -130,7 +141,7 @@ their original hues.
 
 ### Border colors
 
-- **Desktop Resize Handle**: `--color-resize-handle` uses amber `#b86f0c` in light themes and amber `#e59a2e` in dark themes (Fungu brand). Use only for desktop workspace resize indicators; retain the existing geometry and interaction states.
+- **Desktop Resize Handle**: `--color-resize-handle` uses the brand color. Use only for desktop workspace resize indicators; retain the existing geometry and interaction states.
 
 - **Voice Input Recording**: `--color-voice-input-surface` (sky-100 `#e0f2fe` in light themes, sky-950 `#082f49` in dark themes) and `--color-voice-input-wave` (sky-600 `#0284c7` light, sky-300 `#7dd3fc` dark). The tokens hold these hex values directly, because Tailwind 4's oklch sky palette renders slightly different colors. Use only for the composer voice input recording pill: the surface fills the pill, the wave colors the level bars and the stop square.
 
@@ -147,7 +158,7 @@ their original hues.
 ### Semantic feedback colors
 
 - **Workspace Admission Unread**: `--color-workspace-admission-unread`
-  Use for the Hook and MCP pending-review unread dots: amber `#b86f0c` in light themes and amber `#e59a2e` in dark themes, matching the Fungu brand amber that is now stable across themes.
+  Use for the Hook and MCP pending-review unread dots; it matches the brand color.
 - **Success**: `--color-success` with `--color-success-foreground`
 - **Warning**: `--color-warning` with `--color-warning-foreground`
 - **Destructive**: `--color-destructive` with `--color-destructive-foreground`
@@ -274,7 +285,7 @@ currently mapped to `--color-tag`.
 
 ### Font families
 
-- **UI Sans**: use the app's default `font-sans` stack for almost all interface text.
+- **UI Sans**: use the app's default `font-sans` stack (Candara, then Trebuchet MS, then system fonts) for almost all interface text. Lining figures are on globally.
 - **UI Mono**: use `font-mono` for paths, commands, code, identifiers, shortcuts, commit hashes, model IDs, and terminal-like data.
 
 ### UI font tokens
@@ -397,9 +408,11 @@ Radius follows the nesting of visible rounded containers, not component importan
 
 The following explicit exceptions may retain `rounded-2xl`; do not extend them to other components based only on size or importance:
 
-- **Main chat input shell**: the actual `ChatPromptEditor` input shell may use `rounded-2xl`. Its drag overlay matches the shell because it covers the same surface, rather than introducing a nested container.
+- **Main chat input shell**: the actual `ChatPromptEditor` input shell is 30px (`fungu-material.css`); its controls are pills. Its drag overlay matches the shell because it covers the same surface, rather than introducing a nested container.
 - **Conversation status floating panel**: the shared shell may retain `rounded-2xl` across collapsed and expanded presentations.
 - **Side Pane full-view floating composer**: in Side Pane full view the main chat input shell floats on its own (no outer frame); the drawer that slides out from behind it and the answer bubble shown above it use `rounded-2xl` to match the shell; the minimized state and the answer bubble's close button are deliberate circles (`rounded-full`).
+- **Question and permission cards**: `fungu-ask-card`, 26px.
+- **User bubble**: `22px 22px 6px 22px`. **Send**: `26px 26px 12px 12px`, the mushroom cap.
 - **Toast**: the independent notification shell may retain `rounded-2xl`.
 - **Brand icon backplates**: welcome-screen brand art and plugin-detail icons may retain `rounded-2xl` as part of their icon shape. This is not a general exception for icon buttons or content cards.
 
@@ -502,7 +515,7 @@ Button rules:
 
 Input rules:
 
-- Inputs should feel calm and integrated, not glowing by default.
+- Inputs do not glow; glow is reserved for things waiting for the user.
 - Use semantic error state styling only for real validation problems.
 - Do not style ordinary inputs like cards.
 
@@ -583,7 +596,7 @@ Extension slots are shell-owned positions where extensions supply data only (spe
 
 ## Elevation and Depth
 
-ZCode should use restrained depth. Layer primarily through background contrast, borders, and radius before relying on heavy shadows.
+Depth is tactile: touchable surfaces use the shared material in `packages/ui/src/fungu-material.css`. Everything else layers through background contrast, borders, and radius.
 
 Recommended elevation levels:
 
@@ -601,10 +614,13 @@ Depth rules:
 
 ## Motion
 
-- Keep transitions fast and low-drama.
-- Favor subtle fade, zoom, and directional slide for overlays.
-- Motion should clarify state change, not decorate the screen.
-- Avoid long, springy, or playful animations in the main workspace.
+Fungu motion is **Lentur**: things arrive with a small spring and leave quickly. Values and exceptions are in
+[docs/fungu/animasi.md](docs/fungu/animasi.md); reuse `packages/ui/src/motion-presence/` and `--fungu-spring`.
+
+- Position and scale spring; opacity and height never do.
+- Keyboard-triggered, high-frequency, and pointer-following changes are not animated.
+- Opening a session or the canvas does not animate existing content.
+- Reduced motion means fade only.
 
 ## Workspace layout
 
@@ -643,7 +659,7 @@ adding breakpoint overrides.
 ## Accessibility and Internationalization
 
 - Support keyboard navigation as a first-class interaction path.
-- Preserve the repo's established component focus styling. Do not add a shared `!important` outline to dialog descendants, remote controls, or settings navigation. Composite inputs use their existing outer border or ring without an additional inner outline. This also applies in forced-colors mode; test IDs are not styling contracts.
+- Preserve the repo's established component focus styling. Do not add a shared `!important` outline to dialog descendants, remote controls, or settings navigation. Composite inputs use their existing outer border or ring without an additional inner outline. The composer is the exception: its buttons show a 2px brand outline on `:focus-visible` (`fungu-material.css`). This also applies in forced-colors mode; test IDs are not styling contracts.
 - Ensure contrast remains safe in light, dark, and Zai modes.
 - Write layouts that tolerate longer translations.
 - Avoid icon-only meaning when a text label is practical.
@@ -655,7 +671,7 @@ adding breakpoint overrides.
 - Reuse component primitives in `packages/ui/src/components/ui/` before inventing one-off variants.
 - Match current density and component proportions already established in the repo.
 - If a new UI need appears, first decide whether it belongs to structure, surface, interaction, or state. Then choose tokens accordingly.
-- When in doubt, prefer quieter UI and stronger information hierarchy.
+- When in doubt, keep glow and brand color for what needs the user, and let finished things recede.
 
 ## Do
 

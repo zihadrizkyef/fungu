@@ -327,6 +327,9 @@ export function CanvasScene({
           later && "is-later",
           dim && "is-dim",
         )}
+        style={
+          { "--fungu-project-hue": "hue" in node ? node.hue : undefined } as React.CSSProperties
+        }
         d={canvasEdgePath(parent, node)}
         markerEnd={`url(#${markerId})`}
       />

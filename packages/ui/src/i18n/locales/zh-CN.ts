@@ -6271,6 +6271,7 @@ const zhCN: Record<string, string> = {
   "chat.attachments.dragHint": "松开以添加附件",
   "chat.composer.workspaceFileDragHint": "松开以引用此文件或目录",
   "chat.send": "发送",
+  "chat.send.needsModel": "发送前请先选择模型",
   "chat.scrollToBottom": "滚动到底部",
   "chat.message.edit": "编辑",
   "chat.message.sentByScheduledTask": "由定时任务发送",

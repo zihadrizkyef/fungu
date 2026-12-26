@@ -6913,7 +6913,7 @@ export function SessionPane({
           className={cn(
             blockingInteractionId &&
               calmSessionId === effectiveSessionId &&
-              "animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:slide-in-from-bottom-0",
+              "animate-in fade-in-0 slide-in-from-bottom-2.5 duration-[480ms] ease-(--fungu-spring) motion-reduce:slide-in-from-bottom-0",
           )}
         >
           <V4InteractionDialogs

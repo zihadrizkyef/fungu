@@ -1373,6 +1373,23 @@ function V4ComposerModelControlsImpl({
   // 模型留空是正常的待选择状态，包括已有会话；不能因为没有已选模型隐藏重选入口。
   // 有可选组时正常显示；无组但有「管理模型」入口时也显示，避免用户零模型入口。
   const modelMenuVisible = modelSelectGroups.length > 0 || showManageModelsAction;
+  const modelCatalogEmpty =
+    modelMenuVisible &&
+    !providerSourcesLoading &&
+    planGroups.length === 0 &&
+    !connectionSwitch.pending;
+  // Fungu: permintaan membuka menu model (tombol Kirim, pintasan) saat belum ada katalog tidak punya
+  // menu untuk dibuka; arahkan ke pengaturan penyedia (docs/fungu/gaya-racikan.md).
+  useEffect(() => {
+    if (!modelCatalogEmpty || activeConfigPicker !== "model") return;
+    onConfigPickerOpenChange("model", false);
+    handleOpenModelProviderSettings();
+  }, [
+    activeConfigPicker,
+    handleOpenModelProviderSettings,
+    modelCatalogEmpty,
+    onConfigPickerOpenChange,
+  ]);
   // 配置恢复不是用户改选：未知时不显示“选择模型”，首次恢复不播放新旧标签滚动。
   const sessionConfigPending = sessionId !== null && draftConfig?.mode === undefined;
   // Bug 根因：手机端固定宽度的二级菜单没有消费 Radix 测得的当前方向可用宽度，
@@ -1492,10 +1509,7 @@ function V4ComposerModelControlsImpl({
                 : "chat.toolbar.model.targetMissing",
           })}
         </span>
-      ) : modelMenuVisible &&
-        !providerSourcesLoading &&
-        planGroups.length === 0 &&
-        !connectionSwitch.pending ? (
+      ) : modelCatalogEmpty ? (
         // 空配置是正常状态；直接复用 Provider 设置入口，不展开无名称、无模型的菜单。
         <Button
           type="button"

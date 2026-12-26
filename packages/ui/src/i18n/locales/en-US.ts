@@ -6722,6 +6722,7 @@ const enUS: Record<string, string> = {
   "chat.attachments.dragHint": "Drop to add attachments",
   "chat.composer.workspaceFileDragHint": "Drop to mention this file or folder",
   "chat.send": "Send",
+  "chat.send.needsModel": "Choose a model before sending",
   "chat.scrollToBottom": "Scroll to bottom",
   "chat.message.edit": "Edit",
   "chat.message.sentByScheduledTask": "Sent by scheduled task",

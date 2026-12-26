@@ -893,7 +893,7 @@ export function PermissionDialog({
     <div ref={rootRef} className="w-full shrink-0 relative z-1">
       <div
         className={cn(
-          "w-full rounded-2xl border border-border bg-popover shadow-xs",
+          "fungu-ask-card w-full bg-popover",
           bounded
             ? "max-h-[min(72dvh,42rem)] overflow-y-auto overscroll-contain [@media(min-height:36rem)]:flex [@media(min-height:36rem)]:flex-col [@media(min-height:36rem)]:overflow-hidden"
             : "overflow-hidden",

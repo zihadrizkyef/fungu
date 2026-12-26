@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="id" data-dir="a" data-theme="light" data-motion="halus" data-density="seimbang">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rasa Fungu: empat arah desain</title>
+<style>
+  /* ---------- Gerak: empat kepribadian, satu set variabel ---------- */
+  :root {
+    --slow: 1;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+  }
+  [data-motion="halus"] { --in: 200ms; --out: 150ms; --ease: var(--ease-out); --y: 4px; --s: 0.95; --blur: 0px; --press: 0.97; }
+  [data-motion="lentur"] { --in: 480ms; --out: 160ms; --ease: var(--spring); --y: 10px; --s: 0.9; --blur: 0px; --press: 0.94; }
+  [data-motion="sinematik"] { --in: 360ms; --out: 240ms; --ease: var(--ease-drawer); --y: 8px; --s: 0.98; --blur: 4px; --press: 0.985; }
+  [data-motion="minim"] { --in: 90ms; --out: 60ms; --ease: var(--ease-out); --y: 0px; --s: 1; --blur: 0px; --press: 1; }
+
+  /* ---------- Kepadatan ---------- */
+  [data-density="padat"] { --ctl: 28px; --gap: 8px; --fs: 13px; --turn: 18px; }
+  [data-density="seimbang"] { --ctl: 32px; --gap: 10px; --fs: 14px; --turn: 26px; }
+  [data-density="lega"] { --ctl: 36px; --gap: 14px; --fs: 15px; --turn: 36px; }
+
+  /* ---------- A. Hangat ---------- */
+  [data-dir="a"] {
+    --ui: "Segoe UI Variable Text", "Segoe UI", sans-serif; --read: "Sitka Text", "Sitka", Georgia, serif;
+    --r: 18px; --r-ctl: 10px; --bg: #f1ebe1; --panel: #fcf9f4; --box: #ffffff; --ink: #2b2620; --sub: #6b5f52;
+    --line: #2b26201f; --hover: #2b262012; --brand: #a86208; --on-brand: #ffffff; --tint: #f6e8cd; --bad: #a83220;
+  }
+  [data-dir="a"][data-theme="dark"] {
+    --bg: #17130f; --panel: #1f1a15; --box: #2a241d; --ink: #f3ebdf; --sub: #b5a998; --line: #f3ebdf1f; --hover: #f3ebdf14;
+    --brand: #e59a2e; --on-brand: #1e1a16; --tint: #3a2c17; --bad: #f0907c;
+  }
+  /* ---------- B. Tajam ---------- */
+  [data-dir="b"] {
+    --ui: Bahnschrift, "DIN Alternate", sans-serif; --read: Bahnschrift, "DIN Alternate", sans-serif;
+    --r: 0px; --r-ctl: 2px; --bg: #fbfaf7; --panel: #fbfaf7; --box: #fbfaf7; --ink: #14110d; --sub: #5e574d;
+    --line: #14110d38; --hover: #14110d12; --brand: #a35c00; --on-brand: #ffffff; --tint: #f3e6cf; --bad: #a32715;
+  }
+  [data-dir="b"][data-theme="dark"] {
+    --bg: #0e0c0a; --panel: #0e0c0a; --box: #0e0c0a; --ink: #faf6ee; --sub: #aba194; --line: #faf6ee38; --hover: #faf6ee1a;
+    --brand: #ffab2e; --on-brand: #14110d; --tint: #2e210c; --bad: #ff8d75;
+  }
+  /* ---------- C. Ceria ---------- */
+  [data-dir="c"] {
+    --ui: Candara, "Trebuchet MS", sans-serif; --read: Candara, "Trebuchet MS", sans-serif;
+    --r: 30px; --r-ctl: 999px; --bg: #dfe6c8; --panel: #fffaf0; --box: #ffffff; --ink: #33251c; --sub: #6d5a4a;
+    --line: #33251c1f; --hover: #33251c12; --brand: #c23f27; --on-brand: #ffffff; --tint: #fbdcae; --bad: #a82a14;
+  }
+  [data-dir="c"][data-theme="dark"] {
+    --bg: #1d2417; --panel: #2a211b; --box: #382c24; --ink: #fdf1e0; --sub: #c9b5a0; --line: #fdf1e01f; --hover: #fdf1e014;
+    --brand: #f0785c; --on-brand: #2a130c; --tint: #5a3a16; --bad: #ff9d86;
+  }
+  /* ---------- D. Sunyi ---------- */
+  [data-dir="d"] {
+    --ui: "Segoe UI Variable Text", "Segoe UI", sans-serif; --read: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    --r: 0px; --r-ctl: 8px; --bg: #faf7f2; --panel: #faf7f2; --box: transparent; --ink: #2f2a24; --sub: #71675b;
+    --line: #2f2a2424; --hover: #2f2a240d; --brand: #a86208; --on-brand: #ffffff; --tint: #f1eadf; --bad: #a83220;
+  }
+  [data-dir="d"][data-theme="dark"] {
+    --bg: #1a1713; --panel: #1a1713; --ink: #ebe4d9; --sub: #a99e90; --line: #ebe4d924; --hover: #ebe4d90f;
+    --brand: #e59a2e; --on-brand: #1e1a16; --tint: #26211b; --bad: #f0907c;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--ink); font: var(--fs)/1.5 var(--ui); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Bilah pilihan (di luar desain) ---------- */
+  .tweaks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 8px 14px; background: #26221d; color: #f3ebdf; font: 13px/1.4 "Segoe UI", sans-serif; }
+  .tweaks fieldset { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 2px; }
+  .tweaks legend { float: left; padding: 0 8px 0 0; color: #b5a998; }
+  .tweaks button { padding: 5px 10px; border-radius: 6px; transition: background-color 120ms ease; }
+  .tweaks button[aria-pressed="true"] { background: #f3ebdf; color: #26221d; }
+  .tweaks :focus-visible { outline-color: #e59a2e; }
+  .tweaks .copy { margin-left: auto; background: #e59a2e; color: #1e1a16; font-weight: 600; }
+
+  /* ---------- Rangka ---------- */
+  .app { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .map { min-width: 0; overflow: auto; padding: 28px; }
+  .chat { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--panel); }
+  .chat header { display: flex; align-items: center; gap: var(--gap); padding: 12px 18px; }
+  .chat h1 { margin: 0; line-height: var(--ctl); font-size: calc(var(--fs) + 1px); font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log { overflow-y: auto; padding: 12px 22px 24px; }
+  .col, .dock > * { width: 100%; max-width: 720px; margin-inline: auto; }
+  .dock { position: relative; padding: 0 18px 18px; }
+
+  /* ---------- Tombol ---------- */
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: var(--ctl); padding: 0 10px; border-radius: var(--r-ctl); white-space: nowrap; transition: transform 140ms var(--ease-out), background-color 120ms ease, color 120ms ease; }
+  .btn.sq { width: var(--ctl); padding: 0; justify-content: center; }
+  .btn:active, .send:active, .node:active { transform: scale(var(--press)); }
+  .btn:focus-visible { background: var(--hover); }
+  .btn.solid { background: var(--brand); color: var(--on-brand); font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:not(.solid):hover, .menu button:hover { background: var(--hover); }
+    .node:hover { border-color: var(--brand); }
+  }
+
+  /* ---------- Peta chat ---------- */
+  .brandrow { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+  .brandrow > svg { flex: none; width: 30px; height: 30px; }
+  .brandrow b { font-size: calc(var(--fs) + 3px); flex: 1; }
+  .proj { font-weight: 600; display: inline-block; }
+  .nodes { list-style: none; margin: 0; padding: 0; }
+  .nodes li { position: relative; }
+  .node { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid transparent; transition: transform 140ms var(--ease-out), border-color 120ms ease, background-color 120ms ease; }
+  .node span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node small { margin-left: auto; color: var(--sub); font-size: calc(var(--fs) - 2px); }
+
+  /* ---------- Pesan ---------- */
+  .turn { margin-top: var(--turn); }
+  .turn:first-child { margin-top: 0; }
+  .me { display: flex; flex-direction: column; align-items: flex-end; }
+  .bubble { max-width: 82%; padding: 9px 14px; background: var(--tint); border-radius: calc(var(--r) * 0.8); border: 1px solid transparent; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .me .act { height: 26px; margin-top: 2px; color: var(--sub); font-size: calc(var(--fs) - 1px); }
+  .ai { margin-top: 14px; font-family: var(--read); line-height: 1.65; text-wrap: pretty; min-height: 1.65em; }
+  .bubble, .ai { transition: opacity 200ms ease, border-color 200ms ease; }
+  .editing .ai { opacity: 0.4; }
+  .editing .bubble { opacity: 0.55; border: 1px dashed var(--brand); }
+  .word { transition: opacity calc(var(--in) * var(--slow)) ease; }
+  .halt { display: block; margin-top: 6px; color: var(--sub); font: calc(var(--fs) - 1px) var(--ui); }
+  .empty { display: grid; align-content: end; height: 100%; padding-bottom: 14px; }
+  .empty h2 { margin: 0 0 4px; font: 600 calc(var(--fs) + 12px)/1.2 var(--read); }
+  .empty p { margin: 0; color: var(--sub); }
+
+  /* ---------- Masuk dan keluar (dipakai semua elemen) ---------- */
+  .pop { transition: opacity calc(var(--in) * var(--slow)) var(--ease-out), transform calc(var(--in) * var(--slow)) var(--ease), filter calc(var(--in) * var(--slow)) var(--ease-out); }
+  @starting-style { .pop { opacity: 0; transform: translateY(var(--y)) scale(var(--s)); filter: blur(var(--blur)); } .word { opacity: 0; } }
+  .pop.out { opacity: 0; transform: translateY(var(--y)) scale(var(--s)); filter: blur(var(--blur)); pointer-events: none; transition-duration: calc(var(--out) * var(--slow)); transition-timing-function: var(--ease-out); }
+  /* Lipatan: satu-satunya tempat tinggi dianimasikan, supaya kotak chat tidak melompat. */
+  .fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows calc(var(--out) * var(--slow)) var(--ease-out), opacity calc(var(--out) * var(--slow)) var(--ease-out), visibility 0s calc(var(--out) * var(--slow)); }
+  .fold.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-duration: calc(min(var(--in), 260ms) * var(--slow)), calc(min(var(--in), 260ms) * var(--slow)), 0s; transition-delay: 0s; }
+  .fold > * { min-height: 0; overflow: hidden; }
+  .still .pop, .still .word, .still .fold { transition: none; }
+
+  /* ---------- Composer ---------- */
+  .composer { position: relative; background: var(--box); border: 1px solid var(--line); border-radius: var(--r); padding: var(--gap); transition: border-color 150ms ease; }
+  .composer:focus-within { border-color: color-mix(in oklab, var(--brand) 65%, var(--line)); }
+  .composer.edit { border-color: var(--brand); }
+  textarea { display: block; width: 100%; resize: none; border: 0; outline: 0; background: none; color: inherit; font: inherit; line-height: 1.55; padding: 4px 6px 8px; field-sizing: content; min-height: 3.4em; max-height: 38vh; caret-color: var(--brand); }
+  textarea:focus-visible { outline: 0; }
+  textarea::placeholder { color: var(--sub); opacity: 1; }
+  .tools { display: flex; align-items: center; gap: 4px; }
+  .tools .push { margin-left: auto; }
+  .send { position: relative; width: var(--ctl); height: var(--ctl); border-radius: var(--r-ctl); background: var(--brand); color: var(--on-brand); display: grid; place-items: center; flex: none; transition: transform 140ms var(--ease-out), background-color 150ms ease, color 150ms ease; }
+  .send[data-state="idle"] { background: var(--hover); color: var(--sub); }
+  .send svg { grid-area: 1/1; transition: opacity 150ms ease, transform calc(var(--in) * var(--slow)) var(--ease), filter 150ms ease; }
+  .send .stop { fill: currentColor; stroke: none; }
+  .send:not([data-state="stop"]) .stop, .send[data-state="stop"] .up { opacity: 0; transform: scale(0.8); filter: blur(2px); }
+  .editbar { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 8px; margin-bottom: 6px; background: var(--tint); border-radius: calc(var(--r-ctl) * 0.8); }
+  [data-dir="c"] .editbar { border-radius: 16px; }
+  .editbar span { flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 2px 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: calc(var(--ctl) - 2px); padding: 0 3px 0 10px; background: var(--hover); border-radius: var(--r-ctl); }
+  .chip button, .qi button { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-ctl); }
+  .hint { color: var(--bad); padding: 0 6px 6px; }
+
+  .queue { max-height: 26vh; overflow-y: auto; padding: 4px 6px; }
+  .qi > div { display: flex; align-items: center; gap: 8px; padding-left: 8px; }
+  .qi span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qi em { font-style: normal; color: var(--sub); font-size: calc(var(--fs) - 2px); }
+
+  .menu { position: absolute; right: 0; bottom: calc(var(--ctl) + 18px); z-index: 5; width: 250px; padding: 5px; background: var(--panel); border: 1px solid var(--line); border-radius: min(calc(var(--r) * 0.8), 20px); box-shadow: 0 10px 30px #0000002e; transform-origin: 75% 100%; }
+  .menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: var(--ctl); padding: 0 10px; border-radius: min(var(--r-ctl), 14px); text-align: left; }
+  .menu button:focus-visible { outline-offset: -2px; background: var(--hover); }
+  .menu.instant { transition: none; }
+  .toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--ink); color: var(--bg); border-radius: max(var(--r-ctl), 4px); z-index: 9; }
+
+  /* ========== A: panel mengambang di atas kanvas ========== */
+  [data-dir="a"] .chat { margin: 12px 12px 12px 0; border-radius: 20px; border: 1px solid var(--line); overflow: clip; }
+  [data-dir="a"] .map { background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 22px 22px; }
+  [data-dir="a"] .nodes, [data-dir="c"] .nodes { margin: 0 0 0 22px; padding: 10px 0 0 26px; max-width: 360px; }
+  [data-dir="a"] .nodes li, [data-dir="c"] .nodes li { padding-top: 10px; }
+  [data-dir="a"] .nodes li::before, [data-dir="c"] .nodes li::before { content: ""; position: absolute; left: -26px; top: -14px; width: 26px; height: calc(24px + var(--ctl) / 2); border: solid var(--branch, color-mix(in oklab, var(--sub) 50%, var(--bg))); border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 12px; }
+  [data-dir="a"] .nodes li:not(:last-child)::after, [data-dir="c"] .nodes li:not(:last-child)::after { content: ""; position: absolute; left: -26px; top: -10px; height: 100%; border-left: 1.5px solid var(--branch, color-mix(in oklab, var(--sub) 50%, var(--bg))); }
+  [data-dir="a"] .proj { background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 12px; }
+  [data-dir="a"] .node { height: calc(var(--ctl) + 10px); padding: 0 14px; background: var(--panel); border-color: var(--line); border-radius: 12px; }
+  [data-dir="a"] .node[aria-current] { background: var(--tint); border-color: var(--brand); }
+  [data-dir="a"] .composer { box-shadow: 0 6px 22px #2b262014; }
+
+  /* ========== B: daftar rapat, log tanpa gelembung, composer menempel ========== */
+  [data-dir="b"] .app { grid-template-columns: 320px minmax(0, 1fr); }
+  [data-dir="b"] .map { padding: 0; border-right: 1px solid var(--line); }
+  [data-dir="b"] .brandrow { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  [data-dir="b"] .proj { display: block; padding: 12px 14px 6px; color: var(--sub); }
+  [data-dir="b"] .node { height: calc(var(--ctl) + 4px); padding: 0 14px; border: 0; border-bottom: 1px solid var(--line); }
+  [data-dir="b"] .node[aria-current] { background: var(--ink); color: var(--bg); }
+  [data-dir="b"] .node[aria-current] small { color: inherit; }
+  [data-dir="b"] .node:focus-visible { outline-offset: -3px; }
+  [data-dir="b"] .chat header { border-bottom: 1px solid var(--line); }
+  [data-dir="b"] .col { max-width: 860px; margin-inline: 0; }
+  [data-dir="b"] .turn { display: grid; border-top: 1px solid var(--line); padding-top: 12px; margin-top: calc(var(--turn) * 0.7); }
+  [data-dir="b"] .turn:first-child { border-top: 0; }
+  [data-dir="b"] .me, [data-dir="b"] .ai { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: start; }
+  [data-dir="b"] .ai { display: block; padding-left: 76px; position: relative; }
+  [data-dir="b"] .me::before { content: "Anda"; color: var(--brand); }
+  [data-dir="b"] .ai::before { content: "Fungu"; color: var(--sub); position: absolute; left: 0; }
+  [data-dir="b"] .bubble { background: none; padding: 0; max-width: none; font-weight: 600; border: 0; border-radius: 0; }
+  [data-dir="b"] .editing .bubble { text-decoration: underline dashed var(--brand); text-underline-offset: 4px; }
+  [data-dir="b"] .me .act { grid-column: 2; justify-self: start; padding-left: 0; }
+  [data-dir="b"] .dock { padding: 0; }
+  [data-dir="b"] .dock > * { max-width: none; }
+  [data-dir="b"] .composer { border-width: 1px 0 0; padding: 12px 18px; }
+  [data-dir="b"] .composer:focus-within { box-shadow: inset 0 2px 0 var(--brand); }
+  [data-dir="b"] .queue { padding: 0 10px; border-top: 1px solid var(--line); }
+  [data-dir="b"] .menu { right: 18px; box-shadow: 4px 4px 0 var(--line); border-color: var(--ink); }
+
+  /* ========== C: koloni jamur, bentuk membulat, dok terlepas ========== */
+  [data-dir="c"] .app { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  [data-dir="c"] .app { gap: 0; direction: rtl; }
+  [data-dir="c"] .app > * { direction: ltr; }
+  [data-dir="c"] .chat { background: none; padding: 14px 0 14px 14px; gap: 10px; }
+  [data-dir="c"] .chat header { background: var(--panel); border-radius: 999px; padding: 6px 8px 6px 20px; }
+  [data-dir="c"] .log { background: var(--panel); border-radius: var(--r); padding: 22px; }
+  [data-dir="c"] .dock { padding: 0; }
+  [data-dir="c"] .dock > * { max-width: none; }
+  [data-dir="c"] .composer { border: 2px solid transparent; background: var(--box); padding: 14px; }
+  [data-dir="c"] .composer:focus-within, [data-dir="c"] .composer.edit { border-color: var(--brand); }
+  [data-dir="c"] .bubble { border-radius: 22px 22px 6px 22px; }
+  [data-dir="c"] .proj { background: var(--brand); color: var(--on-brand); padding: 14px 26px 10px; border-radius: 40px 40px 14px 14px; font-size: calc(var(--fs) + 2px); }
+  [data-dir="c"] .nodes li::before, [data-dir="c"] .nodes li::after { --branch: #7f9a58; border-width: 0 0 3px 3px; }
+  [data-dir="c"] .nodes li:not(:last-child)::after { border-width: 0 0 0 3px; }
+  [data-dir="c"] .node { height: calc(var(--ctl) + 12px); padding: 0 18px; background: var(--panel); border: 2px solid transparent; border-radius: 26px 26px 12px 12px; }
+  [data-dir="c"] .node[aria-current] { background: var(--tint); border-color: var(--brand); }
+  [data-dir="c"] .send { width: calc(var(--ctl) + 12px); height: calc(var(--ctl) + 6px); border-radius: 26px 26px 12px 12px; }
+  [data-dir="c"] .queue { padding: 6px 12px; }
+
+  /* ========== D: satu kolom, tanpa bingkai ========== */
+  [data-dir="d"] .app { grid-template-columns: 250px minmax(0, 1fr) 250px; }
+  [data-dir="d"] .map { padding: 22px; }
+  [data-dir="d"] .brandrow b { font-weight: 400; }
+  [data-dir="d"] #new { background: none; color: var(--ink); font-weight: 400; }
+  [data-dir="d"] .proj { color: var(--sub); font-weight: 400; margin: 0 0 6px 8px; }
+  [data-dir="d"] .node { height: var(--ctl); padding: 0 8px; border: 0; border-radius: 8px; color: var(--sub); }
+  [data-dir="d"] .node small { display: none; }
+  [data-dir="d"] .node[aria-current] { color: var(--ink); }
+  [data-dir="d"] .node[aria-current]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+  [data-dir="d"] .chat header h1 { visibility: hidden; }
+  [data-dir="d"] .col, [data-dir="d"] .dock > * { max-width: 640px; }
+  [data-dir="d"] .bubble { background: none; padding: 0; color: var(--sub); }
+  [data-dir="d"] .me { align-items: flex-start; }
+  [data-dir="d"] .me .act { padding-left: 0; }
+  [data-dir="d"] .composer { border-width: 1px 0 0; padding: 12px 0; }
+  [data-dir="d"] .tools .btn { color: var(--sub); }
+  [data-dir="d"] .tools .btn:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--ink); }
+
+  @media (max-width: 860px) {
+    [data-dir] .app { grid-template-columns: minmax(0, 1fr); direction: ltr; }
+    .map { display: none; }
+    [data-dir="a"] .chat { margin: 8px; }
+    [data-dir="c"] .chat { padding: 8px; }
+    .tools .lbl { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-motion] { --in: 160ms; --out: 120ms; --y: 0px; --s: 1; --blur: 0px; --press: 1; --ease: var(--ease-out); }
+    .fold, .fold.open { transition: opacity 160ms ease; }
+    .send svg { transition: opacity 150ms ease; }
+  }
+</style>
+
+<svg hidden>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" /></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" /></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 01-7-7l8.5-8.5a3.3 3.3 0 014.7 4.7L9.7 17.2a1.7 1.7 0 01-2.4-2.4L15 7" /></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z" /></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" /></symbol>
+</svg>
+
+<div class="tweaks" role="toolbar" aria-label="Pilihan mockup">
+  <fieldset data-set="dir"><legend>Karakter</legend><button value="a">Hangat</button><button value="b">Tajam</button><button value="c">Ceria</button><button value="d">Sunyi</button></fieldset>
+  <fieldset data-set="motion"><legend>Gerak</legend><button value="halus">Halus</button><button value="lentur">Lentur</button><button value="sinematik">Sinematik</button><button value="minim">Minim</button></fieldset>
+  <fieldset data-set="density"><legend>Kepadatan</legend><button value="padat">Padat</button><button value="seimbang">Seimbang</button><button value="lega">Lega</button></fieldset>
+  <fieldset data-set="theme"><legend>Tema</legend><button value="light">Terang</button><button value="dark">Gelap</button></fieldset>
+  <button id="slow" aria-pressed="false">Gerak lambat 5×</button>
+  <button class="copy" id="copy">Salin pilihan saya</button>
+</div>
+
+<div class="app">
+  <nav class="map" aria-label="Daftar chat">
+    <div class="brandrow">
+      <svg viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="232" fill="#2b2620"/><g transform="translate(0,-14)"><path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/><path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/><g stroke="#b86f0c" stroke-width="20" fill="none"><path d="M512 372L352 492"/><path d="M512 372L690 470"/></g><g fill="#faf7f2"><circle cx="512" cy="372" r="62"/><circle cx="352" cy="492" r="44"/><circle cx="690" cy="470" r="48"/></g></g></svg>
+      <b>Fungu</b>
+      <button class="btn solid" id="new"><svg class="i"><use href="#plus" /></svg>Chat baru</button>
+    </div>
+    <div class="proj">SipilOne</div>
+    <ul class="nodes"></ul>
+  </nav>
+
+  <section class="chat">
+    <header><h1></h1><button class="btn" id="edit-last">Edit pesan terakhir</button></header>
+    <div class="log" tabindex="0" aria-label="Isi chat"><div class="col"></div></div>
+    <div class="dock">
+      <div class="fold" id="qfold"><div><div class="queue" aria-label="Antrean"></div></div></div>
+      <form class="composer">
+        <div class="fold" id="efold"><div><div class="editbar"><span>Mengedit pesan terakhir. Jawabannya diganti saat dikirim.</span><button type="button" class="btn" id="cancel">Batal</button></div></div></div>
+        <div class="fold" id="cfold"><div><div class="chips"></div></div></div>
+        <textarea rows="1" aria-label="Pesan"></textarea>
+        <div class="fold" id="hfold"><div><div class="hint" role="alert"></div></div></div>
+        <div class="tools">
+          <button type="button" class="btn sq" id="attach" aria-label="Tambah lampiran" title="Tambah lampiran"><svg class="i"><use href="#clip" /></svg></button>
+          <button type="button" class="btn sq" id="save" aria-label="Simpan draf" title="Simpan draf"><svg class="i"><use href="#save" /></svg></button>
+          <button type="button" class="btn push" id="model" aria-haspopup="menu" aria-expanded="false"><span></span><svg class="i"><use href="#down" /></svg></button>
+          <button class="send" aria-label="Kirim"><svg class="i up"><use href="#up" /></svg><svg class="i stop"><use href="#stop" /></svg></button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script>
+  const $ = (s, r = document) => r.querySelector(s);
+  const root = document.documentElement;
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const icon = (id) => `<svg class="i"><use href="#${id}" /></svg>`;
+
+  /* ---------- Pilihan mockup ---------- */
+  const names = { a: "Hangat", b: "Tajam", c: "Ceria", d: "Sunyi" };
+  // Gerak bawaan tiap karakter; tetap bisa dicampur setelahnya.
+  const nativeMotion = { a: "halus", b: "minim", c: "lentur", d: "sinematik" };
+  function setOpt(key, value) {
+    root.dataset[key] = value;
+    if (key === "dir") { root.dataset.motion = nativeMotion[value]; history.replaceState(null, "", "#" + value); }
+    document.querySelectorAll("[data-set]").forEach((f) => f.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", root.dataset[f.dataset.set] === b.value)));
+  }
+  $(".tweaks").addEventListener("click", (e) => { const f = e.target.closest("[data-set]"); if (f && e.target.value) setOpt(f.dataset.set, e.target.value); });
+  $("#slow").onclick = (e) => { const on = e.target.getAttribute("aria-pressed") !== "true"; e.target.setAttribute("aria-pressed", on); root.style.setProperty("--slow", on ? 5 : 1); };
+  $("#copy").onclick = async () => {
+    const d = root.dataset;
+    const text = `Pilihan Fungu: karakter ${names[d.dir]}, gerak ${d.motion}, kepadatan ${d.density}, tema ${d.theme === "dark" ? "gelap" : "terang"}`;
+    try { await navigator.clipboard.writeText(text); toast("Tersalin. Tempel di chat Fungu."); } catch { prompt("Salin teks ini:", text); }
+  };
+
+  /* ---------- Keluar dengan animasi ---------- */
+  const outMs = () => parseFloat(getComputedStyle(root).getPropertyValue("--out")) * (+root.style.getPropertyValue("--slow") || 1);
+  function leave(node, done) { node.classList.add("out"); setTimeout(() => { node.remove(); done?.(); }, outMs()); }
+  const fold = (id, on) => $(id).classList.toggle("open", on);
+
+  /* ---------- Data contoh ---------- */
+  const chats = [
+    { title: "Impor RAB dengan bantuan AI", model: "Opus", turns: [["Bagaimana cara mengimpor RAB dari Excel ke SipilOne?", "Mulai dari kolom yang pasti ada: uraian, volume, satuan, dan harga satuan. Fungu membaca berkasnya, menebak pasangan kolom, lalu menunjukkan hasilnya untuk Anda periksa sebelum disimpan."], ["Kalau ada baris yang kosong?", "Baris kosong dilewati. Baris yang punya uraian tetapi tanpa volume ditandai, bukan dibuang, supaya Anda yang memutuskan."]] },
+    { title: "Menjalankan SipilOne di localhost", model: "Sonnet", turns: [["Jalankan SipilOne di localhost", "Server sudah berjalan. Buka halaman masuk untuk mulai mencoba."]] },
+    { title: "Desain ulang landing page", model: "Opus", turns: [["Rapikan bagian atas landing page", "Saya sarankan satu judul, satu tombol utama, dan satu gambar proyek. Bagian lain turun ke bawah."]] },
+    { title: "Pembayaran QRIS otomatis", model: "Haiku", turns: [["Pecah pekerjaan QRIS jadi beberapa kartu", "Ada tiga kartu: membuat kode bayar, menerima notifikasi, dan mencocokkan tagihan."]] },
+  ];
+  const replies = [
+    "Baik, saya kerjakan. Saya mulai dari berkas yang paling berpengaruh, lalu memeriksa hasilnya sebelum lanjut ke bagian berikutnya.",
+    "Sudah saya cek. Ada satu hal yang perlu Anda putuskan: apakah data lama ikut diperbarui, atau hanya data yang baru.",
+    "Selesai. Perubahannya kecil dan bisa dibatalkan kapan saja. Coba buka halamannya dan lihat apakah sudah terasa pas.",
+  ];
+  let replyIndex = 0, current = 0, busy = null, editing = null, queue = [], chips = [];
+  const input = $("textarea"), log = $(".log"), col = $(".col"), send = $(".send");
+  const chat = () => chats[current];
+
+  /* ---------- Render ---------- */
+  function renderMap() {
+    $(".nodes").replaceChildren(...chats.map((c, i) => {
+      const li = el("li"), b = el("button", "node");
+      b.append(el("span", "", c.title), el("small", "", c.model ?? "draf"));
+      if (i === current) b.setAttribute("aria-current", "true");
+      b.onclick = () => open(i);
+      li.append(b); return li;
+    }));
+  }
+  function turnNode(q, a) {
+    const t = el("article", "turn"), me = el("div", "me");
+    me.append(el("div", "bubble pop", q));
+    const ai = el("div", "ai", a);
+    t.append(me, ai); return t;
+  }
+  function open(i) {
+    stop(); if (editing) endEdit(false);
+    current = i; queue = []; $(".queue").replaceChildren(); fold("#qfold", false);
+    // Isi lama tidak memutar animasi saat chat dibuka.
+    root.classList.add("still");
+    const c = chat();
+    if (c.turns.length) col.replaceChildren(...c.turns.map(([q, a]) => turnNode(q, a)));
+    else { const e = el("div", "empty"); e.append(el("h2", "", "Mau mengerjakan apa?"), el("p", "", "Pilih model, lalu tulis tugasnya di bawah.")); col.replaceChildren(e); }
+    col.style.height = c.turns.length ? "" : "100%";
+    log.scrollTop = log.scrollHeight;
+    renderMap(); sync();
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("still")));
+  }
+  function sync() {
+    const has = input.value.trim() || chips.length;
+    send.dataset.state = busy && !has ? "stop" : has ? "send" : "idle";
+    const label = send.dataset.state === "stop" ? "Hentikan (Esc)" : busy ? "Masukkan ke antrean" : "Kirim";
+    send.setAttribute("aria-label", label); send.title = label;
+    $("h1").textContent = chat().title;
+    $("#model span").textContent = chat().model ?? "Pilih model";
+    $("#edit-last").hidden = !chat().turns.length || !!editing || !!busy;
+    input.placeholder = busy ? "Ketik untuk menambah antrean" : chat().turns.length ? "Minta perubahan lanjutan" : "Tulis tugas untuk Fungu";
+  }
+
+  /* ---------- Kirim, antre, berhenti ---------- */
+  function submit() {
+    const text = input.value.trim();
+    if (busy && !text && !chips.length) return stop(true);
+    if (!text && !chips.length) return input.focus();
+    if (!chat().model) { $(".hint").textContent = "Pilih model dulu supaya pesan bisa dikirim."; fold("#hfold", true); return openMenu(false); }
+    const full = [text, ...chips.map((c) => "Lampiran: " + c)].filter(Boolean).join("\n");
+    input.value = ""; clearChips();
+    if (editing) { const t = editing; endEdit(false); chat().turns.pop(); t.remove(); }
+    if (busy) enqueue(full); else ask(full);
+    sync(); input.focus();
+  }
+  function ask(text) {
+    if (!chat().turns.length) { col.replaceChildren(); col.style.height = ""; chat().title = text.split("\n")[0].slice(0, 40); renderMap(); }
+    const t = turnNode(text, ""), ai = $(".ai", t);
+    const record = [text, ""]; chat().turns.push(record);
+    col.append(t); log.scrollTop = log.scrollHeight;
+    const words = replies[replyIndex++ % replies.length].split(" ");
+    let i = 0;
+    busy = { ai, timer: setInterval(() => {
+      const near = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+      const w = words[i++]; record[1] += w + " ";
+      ai.append(el("span", "word", w + " "));
+      if (near) log.scrollTop = log.scrollHeight;
+      if (i >= words.length) { clearInterval(busy.timer); busy = null; next(); }
+    }, 110) };
+    sync();
+  }
+  function stop(mark) {
+    if (!busy) return;
+    clearInterval(busy.timer);
+    if (mark) busy.ai.append(el("span", "halt", "Dihentikan. Anda bisa mengedit pesan terakhir."));
+    busy = null; sync();
+  }
+  function enqueue(text) {
+    const item = el("div", "qi fold"), inner = el("div");
+    inner.append(el("span", "", text), el("em", "", "antre"));
+    const x = el("button"); x.innerHTML = icon("x"); x.setAttribute("aria-label", "Hapus dari antrean"); x.type = "button";
+    inner.append(x); item.append(inner);
+    const entry = { text, item }; queue.push(entry);
+    x.onclick = () => dequeue(entry);
+    $(".queue").append(item); fold("#qfold", true);
+    item.offsetHeight; item.classList.add("open");
+  }
+  function dequeue(entry) {
+    queue = queue.filter((q) => q !== entry);
+    entry.item.classList.remove("open");
+    if (!queue.length) fold("#qfold", false);
+    setTimeout(() => entry.item.remove(), outMs());
+  }
+  function next() { const q = queue[0]; if (q) { dequeue(q); ask(q.text); } sync(); }
+
+  /* ---------- Edit pesan terakhir ---------- */
+  let editText = "";
+  $("#edit-last").onclick = () => {
+    editing = col.lastElementChild; editing.classList.add("editing");
+    editText = input.value = chat().turns.at(-1)[0];
+    $(".composer").classList.add("edit"); fold("#efold", true); sync(); input.focus();
+  };
+  function endEdit(clear = true) { editing?.classList.remove("editing"); editing = null; $(".composer").classList.remove("edit"); fold("#efold", false); if (clear) input.value = ""; sync(); }
+  $("#cancel").onclick = () => { endEdit(); input.focus(); };
+
+  /* ---------- Lampiran ---------- */
+  const files = ["RAB-gudang.xlsx", "denah-lantai-1.pdf", "foto-lokasi.jpg"];
+  $("#attach").onclick = () => {
+    const name = files.find((f) => !chips.includes(f)); if (!name) return toast("Tiga berkas contoh sudah terpasang.");
+    chips.push(name);
+    const c = el("span", "chip pop", name), x = el("button"); x.type = "button"; x.innerHTML = icon("x"); x.setAttribute("aria-label", "Hapus " + name);
+    x.onclick = () => {
+      chips = chips.filter((f) => f !== name); sync();
+      if (!chips.length) fold("#cfold", false);
+      const rest = [...c.parentElement.children].filter((n) => n !== c), before = rest.map((n) => n.getBoundingClientRect());
+      leave(c, () => rest.forEach((n, i) => {
+        // Chip tersisa meluncur ke tempat baru, bukan melompat.
+        const now = n.getBoundingClientRect(), dx = before[i].left - now.left, dy = before[i].top - now.top;
+        if ((dx || dy) && !matchMedia("(prefers-reduced-motion: reduce)").matches && root.dataset.motion !== "minim")
+          n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+      }));
+    };
+    c.append(x); $(".chips").append(c); fold("#cfold", true); sync();
+  };
+  function clearChips() { chips = []; fold("#cfold", false); const old = [...$(".chips").children]; setTimeout(() => old.forEach((n) => n.remove()), outMs()); }
+
+  /* ---------- Menu model ---------- */
+  let menu = null;
+  function openMenu(viaKeyboard) {
+    if (menu) return closeMenu();
+    menu = el("div", "menu pop" + (viaKeyboard ? " instant" : "")); menu.setAttribute("role", "menu");
+    [["Opus", "paling teliti"], ["Sonnet", "seimbang"], ["Haiku", "paling cepat"]].forEach(([name, note]) => {
+      const b = el("button", "", name); b.type = "button"; b.setAttribute("role", "menuitem"); b.append(el("small", "", note));
+      b.onclick = () => { chat().model = name; fold("#hfold", false); renderMap(); sync(); closeMenu(); input.focus(); };
+      menu.append(b);
+    });
+    $(".composer").append(menu); $("#model").setAttribute("aria-expanded", "true"); menu.firstChild.focus();
+  }
+  function closeMenu() { if (!menu) return; const m = menu; menu = null; $("#model").setAttribute("aria-expanded", "false"); m.classList.contains("instant") ? m.remove() : leave(m); }
+  // detail 0 = dipicu keyboard: menu tampil langsung tanpa animasi.
+  $("#model").onclick = (e) => openMenu(e.detail === 0);
+  document.addEventListener("pointerdown", (e) => { if (menu && !e.target.closest(".menu, #model, .send")) closeMenu(); });
+
+  /* ---------- Draf dan toast ---------- */
+  let toastNode = null, toastTimer;
+  function toast(text, undo) {
+    clearTimeout(toastTimer); toastNode?.remove();
+    const t = (toastNode = el("div", "toast pop", text)); t.setAttribute("role", "status");
+    const b = el("button", "btn", undo ? "Urungkan" : "Tutup"); b.onclick = () => { undo?.(); leave(t); }; t.append(b);
+    document.body.append(t); toastTimer = setTimeout(() => leave(t), 5000);
+  }
+  $("#save").onclick = () => { const v = input.value; if (!v.trim()) return toast("Tulis sesuatu dulu untuk disimpan."); input.value = ""; sync(); toast("Draf disimpan.", () => { input.value = v; sync(); input.focus(); }); };
+
+  /* ---------- Masukan ---------- */
+  $("#new").onclick = () => { if (chats[0].title !== "Chat baru") chats.unshift({ title: "Chat baru", model: null, turns: [] }); open(0); input.focus(); };
+  input.oninput = () => { fold("#hfold", false); sync(); };
+  input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (input.value.trim() || chips.length) submit(); } };
+  $(".composer").onsubmit = (e) => { e.preventDefault(); submit(); };
+  document.addEventListener("keydown", (e) => {
+    if (menu && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); const l = [...menu.children], i = l.indexOf(document.activeElement); l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length].focus(); }
+    if (e.key !== "Escape") return;
+    if (menu) { closeMenu(); $("#model").focus(); }
+    // Esc membatalkan edit hanya bila teks belum diubah, supaya editan tidak hilang.
+    else if (editing) { if (input.value === editText) endEdit(); }
+    else stop(true);
+  });
+
+  const start = location.hash.slice(1);
+  setOpt("dir", names[start] ? start : "a");
+  open(0);
+</script>
+</html>

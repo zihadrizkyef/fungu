@@ -1512,12 +1512,25 @@ function ConversationComposerImpl({
     !pending &&
     hasDraftToSubmit &&
     (canReload || (routingAllowsSend && attachmentsReady && submissionReady && !runtimeBlocked));
+  // Fungu: tanpa model, tombol Kirim membuka menu model alih-alih mati tanpa alasan
+  // (docs/fungu/gaya-racikan.md). Tanpa katalog sama sekali, toolbar membuka pengaturan penyedia.
+  const needsModel =
+    !canSend &&
+    !connectionPending &&
+    !disabled &&
+    !pending &&
+    !modelSelectionPending &&
+    hasDraftToSubmit &&
+    routingAllowsSend &&
+    !runtimeBlocked &&
+    modelSelectionState.status === "ready" &&
+    !draftConfig?.model;
   // 旧 UI 状态机：streaming + 空草稿 → Stop；有草稿 → 发送键（入队）。
   const showStopControl = canStop && !hasDraftToSubmit;
 
   useEffect(() => {
-    if (!canSend) setSendTooltipOpen(false);
-  }, [canSend]);
+    if (!canSend && !needsModel) setSendTooltipOpen(false);
+  }, [canSend, needsModel]);
 
   const submit: ComposerSubmit = useCallback(
     async (
@@ -2194,6 +2207,11 @@ function ConversationComposerImpl({
   // submit，故这里只置标记，由 submit() 读取并复位。
   const handleSendButtonClick = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
+      if (needsModel) {
+        event.preventDefault();
+        handleConfigPickerOpenChange("model", true);
+        return;
+      }
       sendTriggerRef.current = "button";
       reversePointerDeliveryRef.current = shouldReverseFollowupDeliveryForPointer({
         enabled: modifiedEnterReversesDelivery,
@@ -2202,7 +2220,12 @@ function ConversationComposerImpl({
         isApplePlatform: appleKeyboardPlatform,
       });
     },
-    [appleKeyboardPlatform, modifiedEnterReversesDelivery],
+    [
+      appleKeyboardPlatform,
+      handleConfigPickerOpenChange,
+      modifiedEnterReversesDelivery,
+      needsModel,
+    ],
   );
 
   // ── 「加入对话」全局事件（workspace file tree 右键/按钮）→ mention 插入 ──
@@ -2263,8 +2286,12 @@ function ConversationComposerImpl({
   });
   const resolvedSendTooltipTitle = modifierTooltip
     ? intl.formatMessage({ id: modifierTooltip.titleId })
-    : sendTooltipTitle;
-  const resolvedSendTooltipShortcut = modifierTooltip?.shortcut ?? sendShortcut;
+    : needsModel
+      ? intl.formatMessage({ id: "chat.send.needsModel" })
+      : sendTooltipTitle;
+  const resolvedSendTooltipShortcut = needsModel
+    ? undefined
+    : (modifierTooltip?.shortcut ?? sendShortcut);
   const stopTooltipTitle = intl.formatMessage({ id: "chat.stop" });
   const visibleError = error && !shouldSuppressChatErrorBanner(error) ? error : null;
 
@@ -2427,7 +2454,7 @@ function ConversationComposerImpl({
                       className={cn(
                         isMediaAttachment
                           ? "relative size-12 overflow-hidden rounded-lg bg-surface after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:border after:border-border after:content-['']"
-                          : "h-12 w-fit max-w-full min-w-0 gap-2 rounded-lg border border-border bg-surface p-1.5 pr-6 [--attachment-bg:var(--color-surface)] hover:bg-surface-hover",
+                          : "h-12 w-fit max-w-full min-w-0 gap-2 rounded-lg border border-border bg-surface p-1.5 pr-7 [--attachment-bg:var(--color-surface)] hover:bg-surface-hover",
                         isHiddenWebElementScreenshot(attachment) && "hidden",
                       )}
                       data={{
@@ -2516,7 +2543,7 @@ function ConversationComposerImpl({
                             data-testid={testId(TID_V4_ATTACHMENT_UPLOAD_PROGRESS, attachment.id)}
                             role={attachment.uploadStatus === "failed" ? "alert" : "status"}
                             aria-label={uploadStatusLabel}
-                            className="absolute inset-0 grid place-items-center rounded-lg bg-background/85 text-[7px] font-semibold text-foreground"
+                            className="absolute inset-0 grid place-items-center rounded-lg bg-background/85 text-ui-xs font-semibold text-foreground"
                           >
                             <svg
                               aria-hidden="true"
@@ -2622,7 +2649,7 @@ function ConversationComposerImpl({
                         aria-label={intl.formatMessage({
                           id: "chat.attachments.remove",
                         })}
-                        className="absolute right-0.5 top-0.5 z-20 size-3.5 rounded-full bg-primary p-0 text-primary-foreground opacity-0 transition-opacity hover:bg-primary/80 hover:text-primary-foreground group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                        className="absolute right-0.5 top-0.5 z-20 size-5 rounded-full bg-primary p-0 text-primary-foreground opacity-0 transition-opacity hover:bg-primary/80 hover:text-primary-foreground group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                         onPointerDown={(event) => event.stopPropagation()}
                         onClick={(event) => {
                           event.preventDefault();
@@ -2630,7 +2657,7 @@ function ConversationComposerImpl({
                           attachmentsApi.removeAttachment(attachment.id);
                         }}
                       >
-                        <XIcon className="size-2.5" />
+                        <XIcon className="size-3" />
                       </Button>
                     </Attachment>
                   </PresenceItem>
@@ -2917,11 +2944,12 @@ function ConversationComposerImpl({
                   <Button
                     type="submit"
                     size="icon-md"
-                    disabled={!canSend}
+                    disabled={!canSend && !needsModel}
+                    data-needs-model={needsModel || undefined}
                     onClick={handleSendButtonClick}
                     data-testid={TID_V4_COMPOSER_SEND}
                     aria-label={resolvedSendTooltipTitle}
-                    className="cursor-pointer gap-1 rounded-full bg-brand text-ui-base text-foreground-inverse transition-[color,background-color,opacity] duration-150 hover:bg-brand/80"
+                    className="fungu-send cursor-pointer gap-1 text-ui-base"
                   >
                     {pending ? <Spinner className="size-4" /> : <ArrowUpIcon className="size-4" />}
                     <span className="sr-only">{resolvedSendTooltipTitle}</span>
@@ -2935,6 +2963,7 @@ function ConversationComposerImpl({
     ),
     [
       canSend,
+      needsModel,
       activeConfigPicker,
       composerPhase,
       voiceInput.available,
@@ -3203,7 +3232,7 @@ function ConversationComposerImpl({
         data-highspeed-entrance={highspeedCard ? highspeedEntrance : undefined}
         className={cn(
           "chat-composer-input-surface relative w-full",
-          contextHeader && "rounded-2xl bg-surface shadow-xl/5",
+          contextHeader && "rounded-[30px] bg-surface shadow-xl/5",
           highspeedCard && "highspeed-composer-surface",
           highspeedPresented && "highspeed-placeholder-presented",
         )}
@@ -3217,7 +3246,7 @@ function ConversationComposerImpl({
         ) : null}
         {contextHeader ? (
           // 旧 ChatViewComposer contextHeaderContent 同款包装（workspace 菜单 + Git 分支）。
-          <div className="relative z-10 p-1.5 flex min-w-0 flex-wrap items-center gap-0">
+          <div className="relative z-10 px-4 py-1.5 flex min-w-0 flex-wrap items-center gap-0">
             <ComposerSubmissionPendingContext.Provider value={updateTargetSelectionPending}>
               {contextHeader}
             </ComposerSubmissionPendingContext.Provider>
@@ -3305,12 +3334,25 @@ function ConversationComposerImpl({
           onWhiteboardMentionSelected={attachmentsApi.handleWhiteboardMentionSelected}
           onPaste={attachmentsApi.handlePaste}
         />
-        {attachmentsApi.attachmentError ? (
-          <p className="flex items-start gap-2 p-3 text-ui-base text-warning">
+        <Presence
+          key={`attachment-error:${presenceScopeKey}`}
+          show={attachmentsApi.attachmentError !== null}
+          variant="collapse"
+        >
+          <div role="alert" className="flex items-start gap-2 p-3 text-ui-base text-warning">
             <InfoIcon className="mt-0.5 size-4 shrink-0" />
-            <span>{attachmentsApi.attachmentError}</span>
-          </p>
-        ) : null}
+            <span className="min-w-0 flex-1">{attachmentsApi.attachmentError}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={intl.formatMessage({ id: "common.close" })}
+              onClick={() => attachmentsApi.setAttachmentError(null)}
+            >
+              <XIcon className="size-4" />
+            </Button>
+          </div>
+        </Presence>
       </div>
       <ImagePreviewDialog
         initialIndex={attachmentPreviewIndex}
@@ -3357,7 +3399,7 @@ function ConversationComposerImpl({
             </Button>
           </DialogClose>
           <DialogHeader className="gap-3 pr-8">
-            <DialogTitle className="text-xl font-semibold sm:text-2xl">
+            <DialogTitle className="text-ui-xl font-semibold">
               {intl.formatMessage({ id: "chat.queue.sendConfirm.title" })}
             </DialogTitle>
             <DialogDescription className="text-ui-base sm:text-ui-lg">

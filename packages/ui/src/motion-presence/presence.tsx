@@ -5,25 +5,31 @@ import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition } f
  * Fungu: transisi masuk/keluar bersama (docs/fungu/animasi.md).
  *
  * - `fade`: hanya opacity.
- * - `rise`: opacity + naik 4px (banner, bar, panel).
- * - `pop`: opacity + skala 0.95 (chip, kartu kecil).
+ * - `rise`: opacity + naik 10px berpegas (banner, bar, panel).
+ * - `pop`: opacity + skala 0.9 berpegas (chip, kartu kecil).
  * - `collapse`: opacity + tinggi, untuk area yang tidak boleh membuat layout melompat.
  */
 export type PresenceVariant = "fade" | "rise" | "pop" | "collapse";
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const ENTER_SECONDS = 0.2;
-const EXIT_SECONDS = 0.15;
+/** Lentur: puncak lewat ~16% lalu diam dalam ~480ms; opacity dan tinggi tidak ikut memantul. */
+const SPRING = { type: "spring", stiffness: 840, damping: 29 } as const;
+const ENTER_TRANSITION = {
+  default: { duration: 0.2, ease: EASE_OUT },
+  height: { duration: 0.24, ease: EASE_OUT },
+  transform: SPRING,
+} as const;
+const EXIT_SECONDS = 0.16;
 
 const STATES: Record<PresenceVariant, { hidden: TargetAndTransition; shown: TargetAndTransition }> =
   {
     fade: { hidden: { opacity: 0 }, shown: { opacity: 1 } },
     rise: {
-      hidden: { opacity: 0, transform: "translateY(4px)" },
+      hidden: { opacity: 0, transform: "translateY(10px)" },
       shown: { opacity: 1, transform: "translateY(0px)" },
     },
     pop: {
-      hidden: { opacity: 0, transform: "scale(0.95)" },
+      hidden: { opacity: 0, transform: "scale(0.9)" },
       shown: { opacity: 1, transform: "scale(1)" },
     },
     collapse: {
@@ -52,7 +58,7 @@ export function usePresenceMotion(variant: PresenceVariant, exitVariant = varian
   const exitState = STATES[reduceMotion ? "fade" : exitVariant].hidden;
   return {
     initial: hidden,
-    animate: { ...shown, transition: { duration: ENTER_SECONDS, ease: EASE_OUT } },
+    animate: { ...shown, transition: ENTER_TRANSITION },
     exit: {
       ...exitState,
       // Elemen yang sedang keluar tidak boleh menerima klik.

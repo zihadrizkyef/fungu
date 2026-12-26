@@ -9,9 +9,13 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import type { CanvasModel, CanvasPoint } from "@/project-sidebar/canvas/canvas-model.js";
 
-const ENTER_MS = 200;
-const EXIT_MS = 150;
+const ENTER_MS = 480;
+const FADE_MS = 200;
+const EXIT_MS = 160;
 const EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
+/** Pegas Lentur, sama dengan --fungu-spring di fungu-material.css (Web Animations tidak membaca var). */
+const SPRING =
+  "linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1)";
 const NODE_ATTR = "data-canvas-node-key";
 const EDGE_ATTR = "data-canvas-edge-key";
 
@@ -36,10 +40,10 @@ function prefersReducedMotion(): boolean {
 
 function animateIn(element: Element, hidden: Keyframe): void {
   // Tanpa keyframe akhir: tujuan mengikuti gaya elemen (redup, Nanti, draf).
-  element.animate([{ ...(prefersReducedMotion() ? {} : hidden), opacity: 0, offset: 0 }], {
-    duration: ENTER_MS,
-    easing: EASING,
-  });
+  // Opacity terpisah dari gerak: opacity tidak boleh ikut memantul.
+  element.animate([{ opacity: 0, offset: 0 }], { duration: FADE_MS, easing: EASING });
+  if (prefersReducedMotion() || Object.keys(hidden).length === 0) return;
+  element.animate([{ ...hidden, offset: 0 }], { duration: ENTER_MS, easing: SPRING });
 }
 
 /** Elemen yang sudah dilepas React ditempel lagi sebagai salinan mati, memudar, lalu dibuang. */
@@ -123,7 +127,7 @@ function useCanvasNodeMotion(
     const moved = new Set<string>();
     for (const [key, element] of next.nodes) {
       if (!previous.nodes.has(key)) {
-        animateIn(element, { translate: "0px 4px" });
+        animateIn(element, { translate: "0px 10px" });
         continue;
       }
       const before = previous.positions.get(key);
@@ -135,7 +139,7 @@ function useCanvasNodeMotion(
       moved.add(key);
       element.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
         duration: ENTER_MS,
-        easing: EASING,
+        easing: SPRING,
       });
     }
     for (const [key, element] of next.edges) {
@@ -165,8 +169,8 @@ function useCanvasChromeMotion(containerRef: RefObject<HTMLDivElement | null>): 
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement) || ghosts.has(node)) continue;
           if (!node.matches(CHROME_SELECTOR) || !node.isConnected) continue;
-          if (node.matches(".fungu-canvas-menu")) animateIn(node, { scale: "0.95" });
-          else animateIn(node, { translate: "0px 4px" });
+          if (node.matches(".fungu-canvas-menu")) animateIn(node, { scale: "0.9" });
+          else animateIn(node, { translate: "0px 10px" });
         }
       }
     });

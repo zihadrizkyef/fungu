@@ -48,8 +48,8 @@ export function canvasCharEm(char: string): number {
  * Ruang di node project/kelompok selain nama (canvas.css). Tombol dihitung 40 px = area klik
  * 20 px layar pada zoom 0,5, ditambah gap 7 px.
  */
-/** Border 2 px dan padding 10 px di kedua sisi. */
-const HOLDER_FRAME_PX = 24;
+/** Padding 18 px kiri dan 14 px kanan (canvas.css). */
+const HOLDER_FRAME_PX = 32;
 const HOLDER_DOT_PX = 13;
 const HOLDER_BUTTON_PX = 47;
 /** Tombol `+` melayang di ujung nama (tanpa gap); tetap diberi tempat agar nama tidak tertutup. */
@@ -76,6 +76,16 @@ export function canvasHolderWidth(
     (kind === "unassigned" ? 0 : HOLDER_BUTTON_PX) +
     (kind === "group" ? 0 : HOLDER_CREATE_PX);
   return Math.max(CANVAS_SIZES.projectWidth, Math.min(CANVAS_SIZES.holderMaxWidth, text + extra));
+}
+
+/** Enam warna di canvas.css (`--fungu-hue-*`). Merah-merah muda tidak dipakai: artinya masalah. */
+const CANVAS_HUE_COUNT = 6;
+
+/** Tetap per project (hash kunci), jadi menambah project tidak mengubah warna yang lain. */
+export function canvasProjectHue(key: string): string {
+  let hash = 0;
+  for (const char of key) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+  return `var(--fungu-hue-${hash % CANVAS_HUE_COUNT})`;
 }
 
 export type CanvasTaskStatus = "idle" | "running" | "attention" | "error";
@@ -116,6 +126,8 @@ export interface CanvasTaskNode {
   unread: boolean;
   /** Fungu: nama project asli bila chat diletakkan di luar project itu; selain itu null. */
   ownerName: string | null;
+  /** Fungu: warna project asalnya (docs/fungu/gaya-racikan.md); kosong = netral. */
+  hue?: string;
   x: number;
   y: number;
   width: number;
@@ -131,6 +143,8 @@ export interface CanvasDraftNode {
   /** `draft:<id>`; kunci posisi/ukuran tersimpan memakai kunci ini juga. */
   key: string;
   draft: PromptDraft;
+  /** Fungu: warna project asalnya (docs/fungu/gaya-racikan.md); kosong = netral. */
+  hue?: string;
   x: number;
   y: number;
   width: number;
@@ -156,6 +170,8 @@ export interface CanvasProjectNode extends CanvasHolderNode {
   project: VirtualProject | null;
   /** Fungu: tampil sebagai chip di bawah kelompoknya (canvas-compact.ts). */
   compact?: boolean;
+  /** Fungu: warna project asalnya (docs/fungu/gaya-racikan.md); kosong = netral. */
+  hue?: string;
 }
 
 /** Fungu: kelompok buatan user (docs/fungu/pohon-kanvas.md); murni susunan tampilan. */
