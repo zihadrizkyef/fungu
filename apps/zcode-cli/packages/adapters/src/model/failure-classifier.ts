@@ -475,12 +475,13 @@ function classifyProviderBusinessFailure(
     };
   }
 
+  const retryable = isProviderMarkedRetryable(error);
   return {
     code: ModelErrorCode.ModelRequestFailed,
     message,
-    reason: ModelFailureReasonValue.Unknown,
+    reason: retryable ? ModelFailureReasonValue.NetworkError : ModelFailureReasonValue.Unknown,
     retryReason,
-    retryable: false,
+    retryable,
     retryAfterMs,
     statusCode: effectiveStatusCode,
   };

@@ -97,6 +97,15 @@ function isTransientStatus(status: number | undefined): boolean {
   return status !== undefined && (status === 429 || status === 529 || status >= 500);
 }
 
+/**
+ * `claude` gagal tersambung sebelum ada respons HTTP (TLS dicegat, koneksi putus, DNS).
+ * 修复依据：运营商会偶发劫持 HTTPS，`claude` 对证书错误不自行重试且没有 api_error_status，
+ * 之前被判为不可重试，一次瞬时劫持就终止整个回合。证书校验保持开启，这里只允许重试。
+ */
+function isConnectionFailure(text: string): boolean {
+  return /^(?:API Error: )?Unable to connect to API/iu.test(text);
+}
+
 /** Ubah satu kegagalan Claude jadi `ClaudeAgentRequestError` berkode `fungu.claude.*`. */
 export function classifyClaudeAgentFailure(input: ClaudeAgentFailureInput): ClaudeAgentRequestError {
   const original =
@@ -107,7 +116,9 @@ export function classifyClaudeAgentFailure(input: ClaudeAgentFailureInput): Clau
   const cause = new Error(original);
   const retryable =
     classified.code === "fungu.claude.processExited" ||
-    (classified.code === "fungu.claude.error" && isTransientStatus(input.apiStatus));
+    (classified.code === "fungu.claude.error" &&
+      (isTransientStatus(input.apiStatus) ||
+        (input.apiStatus === undefined && isConnectionFailure(original))));
   return new ClaudeAgentRequestError(classified.message, {
     code: classified.code,
     cause,

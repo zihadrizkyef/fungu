@@ -58,6 +58,8 @@ export function detectProviderBusinessFinishError(
     responseHeaders: extracted.responseHeaders,
     responseStatus: extracted.responseStatus,
     statusCode: extracted.statusCode,
+    // Claude Agent 的错误自带 isRetryable；重建时丢掉它，瞬时断连会被当成不可重试而终止回合。
+    isRetryable: errorPayload?.isRetryable === true ? true : undefined,
   };
 
   return new ProviderBusinessError(errorOptions);

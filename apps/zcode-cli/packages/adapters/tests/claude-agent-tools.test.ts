@@ -744,6 +744,26 @@ describe("klasifikasi error ke kode ZCode", () => {
     expect(other.error).toMatchObject({ code: "fungu.claude.error", isRetryable: false });
   });
 
+  it("gagal tersambung (termasuk TLS dicegat) boleh diulang, kecuali ada status HTTP yang menolak", async () => {
+    for (const text of [
+      "API Error: Unable to connect to API: Self-signed certificate detected (SELF_SIGNED_CERT_IN_CHAIN).",
+      "API Error: Unable to connect to API: SSL certificate hostname mismatch",
+      "Unable to connect to API (ECONNRESET)",
+    ]) {
+      const { error } = await failWith(async function* () {
+        yield initMessage();
+        yield resultError(text);
+      });
+      expect(error).toMatchObject({ code: "fungu.claude.error", isRetryable: true });
+      expect((error?.cause as Error).message).toBe(text);
+    }
+    const rejected = await failWith(async function* () {
+      yield initMessage();
+      yield resultError("Unable to connect to API", { api_error_status: 403 });
+    });
+    expect(rejected.error).toMatchObject({ isRetryable: false });
+  });
+
   it("exception dari SDK (proses keluar) diklasifikasikan, pesan asli di cause", async () => {
     const fake = new FakeClaude([
       async function* () {

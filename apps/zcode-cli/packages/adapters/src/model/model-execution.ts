@@ -115,6 +115,8 @@ export interface ProviderBusinessErrorFetchOptions {
 }
 
 export interface ProviderBusinessErrorOptions {
+  /** 来源错误自己声明可重试；只在业务码和状态码都没有结论时生效。 */
+  isRetryable?: boolean;
   providerCode?: ProviderCode;
   providerId: string;
   providerKind: AiSdkProviderKind;
@@ -129,6 +131,7 @@ export interface ProviderBusinessErrorOptions {
 export class ProviderBusinessError extends Error {
   readonly code = "PROVIDER_BUSINESS_ERROR";
   readonly isProviderBusinessError = true;
+  readonly isRetryable?: boolean;
   readonly providerCode?: ProviderCode;
   readonly providerId: string;
   readonly providerKind: AiSdkProviderKind;
@@ -144,6 +147,7 @@ export class ProviderBusinessError extends Error {
       normalizeProviderMessage(options.providerMessage) ?? "Provider returned a business error.";
     super(providerMessage);
     this.name = "ProviderBusinessError";
+    this.isRetryable = options.isRetryable;
     this.providerCode = options.providerCode;
     this.providerId = options.providerId;
     this.providerKind = options.providerKind;

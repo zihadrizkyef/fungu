@@ -124,6 +124,15 @@ Aturan:
 
 Skenario penerimaan: tes adapter untuk lanjut biasa, putaran tool, edit pesan (fork), batal, susulan model lain, compaction, dua request bersamaan, transkrip hilang, dan penunjuk di disk; tes live Sonnet: awal giliran 2 dan 3 menulis kurang dari 1.000 token sesudah giliran dengan hasil tool besar; perbandingan 4 prompt lewat CLI ZCode seperti di Log C10.
 
+## Gagal tersambung diulang otomatis
+
+Operator seluler bisa mencegat HTTPS sesaat, sehingga `claude` menerima sertifikat yang tidak dipercaya (`SELF_SIGNED_CERT_IN_CHAIN`) dan langsung menyerah.
+
+- Kegagalan berawalan `Unable to connect to API` tanpa status HTTP (TLS, DNS, koneksi putus) ditandai `retryable`; pengulangan dan jedanya milik runner ZCode, sama seperti galat jaringan provider lain. Tanda `isRetryable` ikut dibawa `ProviderBusinessError`; sebelumnya hilang di sana, sehingga 5xx dan proses `claude` yang mati juga tidak pernah diulang.
+- Verifikasi sertifikat tidak pernah dilonggarkan, dan Fungu tidak memasang CA apa pun untuk meloloskannya. Bila gangguan menetap sampai jatah ulang habis, pesan asli Claude ditampilkan.
+- Login, kuota, dan penolakan HTTP (4xx) tetap tidak diulang karena galat ini.
+- Penerimaan: TLS dicegat pada percobaan pertama lalu normal -> giliran selesai tanpa kartu error.
+
 ## Papan kerja
 
 Status: `todo` (C0–C6, C8, dan C9 `done`; C7 `todo`). Satu task = satu sesi; baca spec ini dulu, kerjakan satu task, perbarui tabel dan Log. Buntu → `blocked` dengan alasan.

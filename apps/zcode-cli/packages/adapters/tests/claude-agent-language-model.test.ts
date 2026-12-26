@@ -33,7 +33,7 @@ const PROVIDER_ID = "claude-agent-probe";
 const MODEL_ID = "haiku";
 
 /** Runtime ZCode asli (`ai.streamText`), hanya `model`-nya diganti model Claude Agent. */
-function adapterFor(model: ReturnType<typeof createClaudeAgentLanguageModel>) {
+function adapterFor(model: ReturnType<typeof createClaudeAgentLanguageModel>, maxAttempts = 1) {
   const runtime: AiSdkModelRuntime = {
     generateText: () => {
       throw new Error("probe hanya streaming");
@@ -45,7 +45,7 @@ function adapterFor(model: ReturnType<typeof createClaudeAgentLanguageModel>) {
       providers: { [PROVIDER_ID]: { kind: "openai-compatible" } },
     }),
     runtime,
-    retry: { maxAttempts: 1, baseDelayMs: 0, maxDelayMs: 0, jitter: false },
+    retry: { maxAttempts, baseDelayMs: 0, maxDelayMs: 0, jitter: false },
   });
 }
 
@@ -188,6 +188,29 @@ describe("R1: LanguageModelV3 Claude Agent lewat runner ai v6 milik ZCode", () =
       context: { providerCode: "fungu.claude.loginRequired", retryable: false },
       cause: { name: "ProviderBusinessError", providerCode: "fungu.claude.loginRequired" },
     });
+  });
+
+  it("mengulang request saat TLS dicegat sesaat, lalu menjawab seperti biasa", async () => {
+    const intercepted = asSdkMessages([
+      successMessages()[0],
+      {
+        type: "result",
+        subtype: "success",
+        is_error: true,
+        result:
+          "API Error: Unable to connect to API: Self-signed certificate detected (SELF_SIGNED_CERT_IN_CHAIN).",
+      },
+    ]);
+    let runs = 0;
+    const flaky: ClaudeAgentQuery = (input) =>
+      fakeQuery(runs++ === 0 ? intercepted : successMessages())(input);
+    const model = createClaudeAgentLanguageModel(MODEL_ID, dependencies(flaky));
+    const events = await collect(adapterFor(model, 2), "hi");
+    expect(runs).toBe(2);
+    expect(events.flatMap((event) => (event.type === "text_delta" ? [event.text] : [])).join("")).toBe(
+      "Hello",
+    );
+    expect(events.at(-1)).toMatchObject({ type: "finish", finishReason: "stop" });
   });
 
   it("membatalkan query SDK saat stream dibatalkan pemanggil", async () => {
