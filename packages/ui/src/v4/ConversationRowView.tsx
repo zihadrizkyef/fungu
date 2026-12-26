@@ -125,6 +125,7 @@ import {
   parseComposerPromptContexts,
 } from "@/v4/composer/composerPromptContexts.js";
 import { WebElementContextAttachmentChip } from "@/v4/composer/WebElementContextAttachmentChip.js";
+import { ConversationAnnotationList } from "@/selection-comment/index.js";
 import { ConversationSelectionReferenceChip } from "@/v4/composer/ConversationSelectionReferenceChip.js";
 import { PptxElementReferenceChip } from "@/v4/composer/PptxElementReferenceChip.js";
 import { useOpenPptxElementReference } from "@/v4/composer/useOpenPptxElementReference.js";
@@ -1213,9 +1214,9 @@ const SingleUserInputRowView = memo(function SingleUserInputRowView({
                 onOpen={context.onOpenCodeViewer ? openPptxElementReference : undefined}
               />
               {!row.botGroupSource ? (
-                <ConversationSelectionReferenceChip
+                <ConversationAnnotationList
                   references={conversationSelections}
-                  contentAlign="end"
+                  className="fungu-sent-annotations max-w-full px-3.5 py-1"
                 />
               ) : null}
               <PluginUiModelContextChip contexts={pluginUiContexts} contentAlign="end" />

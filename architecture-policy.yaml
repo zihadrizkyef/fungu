@@ -1843,6 +1843,7 @@ modules:
     managed: true
     requires:
       - ui
+      - ui-motion
     publicEntrypoints:
       - packages/ui/src/selection-comment/index.ts
       - packages/ui/src/selection-comment/contract.ts

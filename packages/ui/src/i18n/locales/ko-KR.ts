@@ -1948,7 +1948,7 @@ const koKR: Record<string, string> = {
   "chat.selections.commentUndo": "실행 취소",
   "chat.selections.sentTitle": "메시지와 함께 전송됨",
   "chat.selections.listHeader": "다음 메시지에 주석 {count}개가 함께 전송됩니다",
-  "chat.selections.listHint": "번호는 본문과 대응",
+  "chat.selections.locate": "본문에서 보기",
   "chat.selections.removeAll": "모든 주석 제거",
   "chat.selections.sideBlocked": "다른 선택 영역을 추가하기 전에 사이드 대화 요청을 처리하세요.",
   "chat.selections.count": "주석 {count}개",

@@ -20,3 +20,4 @@ export {
   readSelectionText,
   selectionCodeSignature,
 } from "@/selection-comment/textAnchor.js";
+export { ConversationAnnotationList } from "@/selection-comment/ConversationAnnotationList.js";

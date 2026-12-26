@@ -222,9 +222,13 @@ import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import { useConversationSelectionReferences } from "@/v4/composer/useConversationSelectionReferences.js";
 import {
   dispatchConversationSelectionEdit,
+  updateConversationSelectionCommentInScope,
   recordSentConversationSelections,
 } from "@/lib/conversationSelectionReference.js";
-import { deleteConversationAnnotationWithUndo } from "@/selection-comment/index.js";
+import {
+  ConversationAnnotationList,
+  deleteConversationAnnotationWithUndo,
+} from "@/selection-comment/index.js";
 import { V4ComposerCuaEntry } from "@/v4/composer/V4ComposerCuaEntry.js";
 import type { ModelConfigSelectGuide } from "@/ModelConfigSelect.js";
 import {
@@ -239,7 +243,6 @@ import {
 } from "@/v4/composer/configPickerState.js";
 import { WebElementContextAttachmentChip } from "@/v4/composer/WebElementContextAttachmentChip.js";
 import { ElementMentionSyncPlugin } from "@/v4/composer/ElementMentionSyncPlugin.js";
-import { ConversationSelectionReferenceChip } from "@/v4/composer/ConversationSelectionReferenceChip.js";
 import type { AttachmentPutFn } from "@/v4/composer/attachmentUpload.js";
 import { useScopedConversationTelemetrySupervisor } from "@/v4/telemetry/ConversationTelemetryAttachment.js";
 import type { ConversationPromptTelemetrySeed } from "@/v4/telemetry/conversationTelemetrySupervisor.js";
@@ -2672,7 +2675,7 @@ function ConversationComposerImpl({
         conversationSelectionReferences.length > 0 ||
         pluginUiContexts.length > 0 ? (
           <div
-            className="flex max-w-full flex-wrap items-center gap-2"
+            className="flex w-full flex-wrap items-center gap-2"
             data-composer-context-attachments-row="true"
           >
             <Presence show={codeCommentContexts.length > 0} variant="pop">
@@ -2704,8 +2707,12 @@ function ConversationComposerImpl({
                 onRemoveAll={clearPptxElementReferences}
               />
             </Presence>
-            <Presence show={conversationSelectionReferences.length > 0} variant="pop">
-              <ConversationSelectionReferenceChip
+            <Presence
+              show={conversationSelectionReferences.length > 0}
+              variant="collapse"
+              className="w-full min-w-0"
+            >
+              <ConversationAnnotationList
                 references={conversationSelectionReferences}
                 // 正文编号对应主 composer scope；编辑态（edit scope）的列表不编号，避免与正文错位。
                 numbered={!draftScopeIdProp}
@@ -2720,7 +2727,19 @@ function ConversationComposerImpl({
                   // 存储里已删除；这里只同步清掉 hook 内的超限提示。
                   removeConversationSelectionReference(id);
                 }}
-                onEdit={
+                onCommentChange={
+                  selectionCommentEnabled && sessionId
+                    ? (id, comment) =>
+                        updateConversationSelectionCommentInScope(
+                          draftScopeIdProp ?? sessionId,
+                          workspaceKey,
+                          id,
+                          comment,
+                          rootDraftScopeKey,
+                        )
+                    : undefined
+                }
+                onLocate={
                   // 编号对应主时间线正文；编辑态（edit scope）的引用不在主时间线上画标记。
                   selectionCommentEnabled && sessionId && !draftScopeIdProp
                     ? (id, fallback) =>

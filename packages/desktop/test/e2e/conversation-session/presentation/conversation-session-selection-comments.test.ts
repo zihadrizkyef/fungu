@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { Key } from "webdriverio";
 import { clearAppData, pinE2ELocale } from "#e2e/helpers/desktop-app";
 import {
   countUpstreamRequests,
@@ -110,9 +111,31 @@ describe("选区注释 manual review", () => {
     await browser.keys("Enter");
     await $("[data-conversation-selection-comment-editor]").waitForDisplayed({ reverse: true });
     await waitForAnnotations(3, ["comment", "comment", "quote"]);
-    await $("[data-conversation-selection-reference-count]").moveTo();
+    // SCM14：composer 列表无需悬停即可看到评论；点“添加评论”就地编辑，Esc 取消、Enter 保存。
+    await $("[data-conversation-selection-comment]").waitForDisplayed({ timeout: 5000 });
+    expect(await $("[data-conversation-selection-comment]").getText()).toContain(COMMENT_KEEP);
     await $("[data-conversation-annotation-add-comment]").waitForDisplayed({ timeout: 5000 });
-    await browser.saveScreenshot(join(artifacts(), "scm04-composer-chip-hover.png"));
+    await browser.saveScreenshot(join(artifacts(), "scm14-composer-list.png"));
+    const inlineInput = "[data-conversation-annotation-comment-input]";
+    await $("[data-conversation-annotation-add-comment]").click();
+    await $(inlineInput).waitForDisplayed({ timeout: 5000 });
+    await browser.keys("E2E_SCM_INLINE_CANCELLED");
+    await browser.keys("Escape");
+    await $(inlineInput).waitForDisplayed({ reverse: true });
+    await waitForAnnotations(3, ["comment", "comment", "quote"]);
+    await $("[data-conversation-annotation-add-comment]").click();
+    await $(inlineInput).waitForDisplayed({ timeout: 5000 });
+    await browser.keys("E2E_SCM_INLINE");
+    await browser.keys("Enter");
+    await waitForAnnotations(3, ["comment", "comment", "comment"]);
+    // 清空评论 = 回到仅原文，注释本身保留。
+    const lastRow = (await $$("[data-conversation-annotation-edit]"))[2];
+    await lastRow?.click();
+    await $(inlineInput).waitForDisplayed({ timeout: 5000 });
+    await browser.keys([process.platform === "darwin" ? Key.Command : Key.Control, "a"]);
+    await browser.keys("Backspace");
+    await browser.keys("Enter");
+    await waitForAnnotations(3, ["comment", "comment", "quote"]);
 
     // SCM05：点正文 ③ → 编辑浮层补评论，空心变实心。
     await openMainTimelineAnnotation(3);
@@ -163,9 +186,8 @@ describe("选区注释 manual review", () => {
     await browser.keys("Escape");
     await $("[data-conversation-selection-comment-editor]").waitForDisplayed({ reverse: true });
     await waitForAnnotations(3, ["comment", "comment", "comment"]);
-    await $("[data-conversation-selection-reference-count]").moveTo();
     await $("[data-conversation-selection-comment]").waitForDisplayed({ timeout: 5000 });
-    await browser.saveScreenshot(join(artifacts(), "scm01-light-composer-chip-hover.png"));
+    await browser.saveScreenshot(join(artifacts(), "scm01-light-composer-list.png"));
 
     // SCM02：编辑最新问题会删除第二轮回答所在行；该行的注释同步移除，第一轮的两条保留并重新编号。
     await editFirstV4UserQuery("E2E_SCM_SEED_TWO_REWOUND: answer again");

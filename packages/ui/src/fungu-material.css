@@ -131,7 +131,8 @@
 
 /* ---------- Bubble user dan kartu yang menunggu jawaban ---------- */
 
-[data-v4-user-input-bubble][data-v4-user-input-bubble] {
+[data-v4-user-input-bubble][data-v4-user-input-bubble],
+.fungu-sent-annotations {
   corner-shape: round;
   border-radius: 22px 22px 6px 22px;
   background: linear-gradient(

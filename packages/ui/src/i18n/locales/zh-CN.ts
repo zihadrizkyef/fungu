@@ -2196,7 +2196,7 @@ const zhCN: Record<string, string> = {
   "chat.selections.commentUndo": "撤销",
   "chat.selections.sentTitle": "已随消息发送",
   "chat.selections.listHeader": "下一条消息将携带 {count} 条注释",
-  "chat.selections.listHint": "编号对应正文",
+  "chat.selections.locate": "在正文中查看",
   "chat.selections.removeAll": "移除全部注释",
   "chat.selections.sideBlocked": "请先处理辅助对话中的待处理请求。",
   "chat.selections.count": "{count} 条注释",

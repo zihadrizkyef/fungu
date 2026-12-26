@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="id" data-theme="dark" data-view="semua">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu: tampilan anotasi, 3 opsi</title>
+<style>
+  /* Nilai dari docs/fungu/gaya-racikan.md dan packages/ui/src/fungu-material.css */
+  :root {
+    --bg: #faf7f2; --panel: #fff; --box: #fff; --ink: #2b2620; --sub: #6b6257; --line: #2b26201f; --hover: #2b26200f;
+    --brand: #b86f0c; --tint: #f3ede3; --blue: #1f66c1; --on-blue: #fff; --wash: #1f66c11f; --bad: #a83220;
+    --lit: inset 0 1px #fff; --shade: #2b26203d; --hi: #fff;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+  }
+  [data-theme="dark"] {
+    --bg: #0f1a14; --panel: #18261e; --box: #213329; --ink: #edf5ec; --sub: #a3b8a8; --line: #edf5ec1f; --hover: #edf5ec14;
+    --brand: #f2b544; --tint: #2c4a38; --blue: #8dbbff; --on-blue: #0b1d36; --wash: #8dbbff2b; --bad: #ff9d8a;
+    --lit: inset 0 1px #edf5ec29; --shade: #060b08; --hi: #edf5ec;
+  }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--sub) 50%, transparent) transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--ink); font: 14px/1.5 Candara, "Trebuchet MS", sans-serif; font-variant-numeric: lining-nums; }
+  button, textarea { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Bilah kontrol, di luar desain */
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 8px 16px; background: #26221d; color: #f3ebdf; font: 13px/1.4 "Segoe UI", sans-serif; }
+  .bar div { display: flex; align-items: center; gap: 2px; }
+  .bar span { color: #b5a998; margin-right: 6px; }
+  .bar button { padding: 5px 10px; border-radius: 6px; }
+  .bar button[aria-pressed="true"] { background: #f3ebdf; color: #26221d; }
+
+  .panes { min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 14px; }
+  .pane { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--panel); border-radius: 24px; overflow: hidden; }
+  .pane > header { padding: 14px 20px 10px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 16px; margin: 0; }
+  header p { margin: 0; color: var(--sub); }
+  [data-view="semua"] [data-opt="now"] { display: none; }
+  :root:not([data-view="semua"]) .panes { grid-template-columns: minmax(0, 780px); justify-content: center; }
+  [data-view="now"] .pane:not([data-opt="now"]), [data-view="a"] .pane:not([data-opt="a"]),
+  [data-view="b"] .pane:not([data-opt="b"]), [data-view="c"] .pane:not([data-opt="c"]) { display: none; }
+  @media (max-width: 1000px) {
+    body { height: auto; display: block; }
+    [data-view="semua"] .panes { grid-template-columns: minmax(0, 1fr); }
+    .pane { height: 720px; }
+  }
+
+  /* Chat */
+  .log { overflow-y: auto; padding: 18px 20px; }
+  .ai p { margin: 0 0 14px; line-height: 1.75; text-wrap: pretty; }
+  .bubble { width: fit-content; max-width: 88%; margin: 0 0 16px auto; padding: 9px 14px; border-radius: 22px 22px 6px 22px; background: linear-gradient(in oklab, color-mix(in oklab, var(--tint) 90%, var(--hi)), var(--tint)); box-shadow: var(--lit), 0 6px 12px -6px var(--shade); overflow-wrap: anywhere; }
+  mark { background: none; color: inherit; border-bottom: 1.5px solid var(--blue); cursor: pointer; transition: background-color 120ms ease; }
+  mark.empty { border-bottom-style: dotted; }
+  mark.sent { border-color: var(--sub); cursor: default; }
+  mark.hot { background: var(--wash); }
+  mark::after { content: attr(data-n); display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin: 0 2px 0 3px; border-radius: 9px 9px 9px 3px; background: var(--blue); color: var(--on-blue); font-size: 11px; font-weight: 700; line-height: 1; vertical-align: 5px; }
+  mark.sent::after { background: var(--sub); color: var(--panel); }
+  .num { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--blue); color: var(--on-blue); font-size: 11px; font-weight: 700; line-height: 1; }
+  .num.empty, mark.empty:not(.sent)::after { background: transparent; color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
+  .grey .num { background: var(--sub); color: var(--panel); box-shadow: none; }
+
+  /* Composer */
+  .dock { padding: 4px 14px 14px; }
+  .composer { border-radius: 30px; padding: 12px; background: linear-gradient(in oklab, color-mix(in oklab, var(--box) 90%, var(--hi)), var(--box)); box-shadow: var(--lit), inset 0 -4px 0 color-mix(in oklab, var(--shade) 40%, transparent), 0 14px 28px -12px var(--shade); border: 1px solid var(--line); }
+  .draft { display: block; width: 100%; min-height: 44px; border: 0; outline: 0; resize: none; background: none; padding: 6px 8px; }
+  ::placeholder { color: var(--sub); opacity: 1; }
+  .tools { display: flex; align-items: center; justify-content: space-between; color: var(--sub); padding-left: 8px; }
+  .send { width: 44px; height: 36px; border-radius: 26px 26px 12px 12px; background: var(--brand); color: #231803; display: grid; place-items: center; transition: transform 160ms var(--ease-out); }
+  .send:disabled { background: var(--hover); color: var(--sub); cursor: default; }
+  .send:not(:disabled):active { transform: translateY(3px) scale(0.94); }
+  .icon { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--sub); }
+  .icon:hover { background: var(--hover); color: var(--ink); }
+  .pop { animation: pop 420ms var(--spring); }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.94); } }
+
+  .cmt { overflow-wrap: anywhere; white-space: pre-wrap; }
+  .quote { color: var(--sub); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .none { color: var(--blue); }
+  .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+  /* Sekarang */
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; }
+
+  /* A: daftar di composer */
+  .list { max-height: 208px; overflow-y: auto; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .row { display: flex; gap: 9px; padding: 6px 4px 6px 8px; border-radius: 14px; }
+  .row.hot { background: var(--hover); }
+  .row > .num { margin-top: 2px; }
+  .row .body { flex: 1; min-width: 0; text-align: left; }
+  .row .icon { opacity: 0.75; }
+  .edit { display: block; width: 100%; resize: none; border: 1px solid var(--blue); outline: 0; border-radius: 10px; padding: 5px 8px; background: var(--panel); field-sizing: content; }
+  .bubble .row { padding: 3px 0; }
+  .bubble .list { border-color: var(--line); max-height: none; }
+
+  /* B: satu chip per anotasi */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px 6px; max-height: 116px; overflow-y: auto; }
+  .chip { display: inline-flex; align-items: center; max-width: 100%; height: 32px; padding: 0 3px 0 7px; border-radius: 999px; background: var(--hover); }
+  .chip.hot { background: var(--wash); }
+  .chip .open { display: flex; align-items: center; gap: 7px; min-width: 0; height: 100%; }
+  .chip .open span:last-child { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bubble .chip { padding-right: 11px; }
+
+  /* C: catatan di samping kalimatnya */
+  .note { display: flex; gap: 9px; margin: -6px 0 14px 14px; padding: 8px 6px 8px 11px; border-radius: 6px 16px 16px 16px; background: var(--wash); }
+  .note + .note { margin-top: -8px; }
+  .note .num { margin-top: 2px; }
+  .note .body { flex: 1; min-width: 0; text-align: left; }
+  .note.grey { background: var(--hover); }
+  .strip { display: flex; align-items: center; gap: 5px; padding: 0 4px 8px 8px; color: var(--sub); }
+  .strip > span:first-child { margin-right: 4px; }
+  .strip button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
+  .strip button:hover { background: var(--hover); }
+
+  /* Menu pilihan teks, kotak komentar, kartu isi lengkap */
+  .float { position: fixed; z-index: 9; background: var(--box); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 30px #00000059; }
+  #ask { padding: 7px 14px; font-weight: 700; }
+  #editor { width: 340px; padding: 12px; }
+  #editor .quote { margin-bottom: 8px; }
+  #editor footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--sub); font-size: 13px; }
+  #editor .ok { background: var(--brand); color: #231803; font-weight: 700; padding: 5px 14px; border-radius: 999px; }
+  #tip { max-width: 340px; padding: 10px 14px; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: fade 200ms ease; } .send { transition: none; } @keyframes fade { from { opacity: 0; } } }
+</style>
+
+<div class="bar">
+  <div id="views"><span>Tampilan</span></div>
+  <div id="seeds"><span>Jumlah anotasi</span></div>
+  <div><button id="theme">Ganti tema</button></div>
+  <span>Blok kalimat di jawaban untuk mencoba sendiri</span>
+</div>
+<main class="panes"></main>
+<button id="ask" class="float" hidden>Anotasi</button>
+<form id="editor" class="float" hidden>
+  <div class="quote"></div>
+  <textarea class="edit" rows="2" maxlength="2000" aria-label="Komentar" placeholder="Tulis komentar (boleh kosong)"></textarea>
+  <footer><span>Enter simpan, Esc batal</span><button class="ok">Simpan</button></footer>
+</form>
+<div id="tip" class="float" hidden></div>
+
+<script>
+  const PARAS = [
+    "Unggahan yang gagal sekarang dicoba ulang sampai lima kali dengan jeda tetap dua detik. Setelah itu berkas ditandai gagal dan pengguna harus mengunggah ulang secara manual.",
+    "Status antrean saya simpan di memori supaya cepat. Kalau aplikasi ditutup, antrean yang belum selesai ikut hilang.",
+    "Pesan galat memakai teks dari server apa adanya, jadi tidak perlu daftar terjemahan baru.",
+    "Tombol batal muncul saat unggahan berjalan dan langsung menghentikan semua berkas di antrean.",
+  ];
+  const SEEDS = [
+    ["jeda tetap dua detik", "Pakai jeda yang makin lama, jangan tetap. Mulai 1 detik, maksimal 30 detik."],
+    ["antrean yang belum selesai ikut hilang", "Ini jangan sampai hilang. Simpan ke disk, lalu lanjutkan otomatis saat aplikasi dibuka lagi. Kalau berkas aslinya sudah dipindah, tandai saja barisnya dan jangan hentikan yang lain."],
+    ["memakai teks dari server apa adanya", ""],
+    ["menghentikan semua berkas", "Batalkan satu berkas saja"],
+    ["sampai lima kali", "Cukup tiga kali"],
+    ["mengunggah ulang secara manual", "Tambahkan tombol Coba lagi"],
+    ["di memori supaya cepat", "Seberapa besar bedanya?"],
+    ["Tombol batal muncul", "Harus bisa lewat Esc juga"],
+  ];
+  const OPTS = [
+    ["now", "Sekarang", "Komentar tersembunyi; baru terlihat saat pil disorot."],
+    ["a", "A. Daftar di composer", "Komentar dan kutipannya terbaca langsung di atas kotak tulis."],
+    ["b", "B. Satu chip per anotasi", "Awal komentar jadi label chip. Sorot atau klik untuk isi lengkap."],
+    ["c", "C. Catatan di bawah kalimat", "Komentar menempel di jawaban. Composer hanya menyimpan nomornya."],
+  ];
+  const root = document.documentElement;
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  const h = (tag, cls, text, attrs = {}) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    if (tag === "button") el.type = "button";
+    for (const k in attrs) k.startsWith("on") ? (el[k] = attrs[k]) : el.setAttribute(k, attrs[k]);
+    return el;
+  };
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const X = "M6 6l12 12M18 6L6 18", UP = "M12 19V5M5 12l7-7 7 7", MSG = "M4 5h16v11H9l-5 4z";
+
+  let nextId = 1, notes = [], sent = [], sentText = null, fresh = null, editing = null, pending = null;
+
+  $(".panes").append(...OPTS.map(([key, title, sub]) => {
+    const pane = h("section", "pane", null, { "data-opt": key });
+    const head = h("header"); head.append(h("h1", "", title), h("p", "", sub));
+    const log = h("div", "log");
+    const dock = h("div", "dock"), box = h("div", "composer"), slot = h("div", "slot"), tools = h("div", "tools");
+    const draft = h("textarea", "draft", null, { placeholder: "Tulis pesan", "aria-label": "Tulis pesan", rows: 2 });
+    const send = h("button", "send", null, { "aria-label": "Kirim", onclick: () => submit(draft) });
+    send.innerHTML = svg(UP);
+    draft.oninput = sendState;
+    draft.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(draft); } };
+    tools.append(h("span", "", "Opus"), send);
+    box.append(slot, draft, tools); dock.append(box); pane.append(head, log, dock);
+    return pane;
+  }));
+
+
+  const numOf = (list, a) => list.indexOf(a) + 1;
+  const badge = (n, a) => h("span", "num" + (a.comment ? "" : " empty"), n, { "aria-hidden": "true" });
+  const hot = (el, a) => {
+    el.dataset.id = a.id;
+    el.onmouseenter = () => $$(`[data-id="${a.id}"]`).forEach((x) => x.classList.add("hot"));
+    el.onmouseleave = () => $$(`[data-id="${a.id}"]`).forEach((x) => x.classList.remove("hot"));
+    return el;
+  };
+  const del = (a) => {
+    const b = h("button", "icon", null, { "aria-label": "Hapus anotasi", title: "Hapus anotasi", onclick: () => { notes = notes.filter((x) => x !== a); $("#tip").hidden = true; render(); } });
+    b.innerHTML = svg(X);
+    return b;
+  };
+  // Isi yang bisa diedit di tempat; dipakai A dan C.
+  const body = (a, opt, quote) => {
+    if (editing && editing.id === a.id && editing.opt === opt) {
+      const wrap = h("div", "body"), t = h("textarea", "edit", null, { rows: 1, "aria-label": "Edit komentar" });
+      t.value = a.comment;
+      const done = (save) => { if (!editing) return; if (save) a.comment = t.value.trim(); editing = null; render(); };
+      t.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); done(true); } if (e.key === "Escape") done(false); };
+      t.onblur = () => done(true);
+      wrap.append(t);
+      if (quote) wrap.append(h("div", "quote", a.text));
+      setTimeout(() => { t.focus(); t.setSelectionRange(t.value.length, t.value.length); });
+      return wrap;
+    }
+    const b = h("button", "body", null, { title: "Klik untuk mengedit", onclick: () => { editing = { id: a.id, opt }; render(); } });
+    b.append(h("div", a.comment ? "cmt" + (quote ? " clamp" : "") : "none", a.comment || "Tambah komentar"));
+    if (quote) b.append(h("div", "quote", a.text));
+    return b;
+  };
+  const tipOn = (el, items) => {
+    el.addEventListener("mouseenter", () => {
+      const tip = $("#tip"); tip.replaceChildren(...items().flatMap((a) => [h("div", "quote", a.text), h("div", "cmt", a.comment || "Tanpa komentar")]));
+      place(tip, el.getBoundingClientRect());
+    });
+    el.addEventListener("mouseleave", () => ($("#tip").hidden = true));
+  };
+  const pops = (el, a) => { if (a.id === fresh) el.classList.add("pop"); return el; };
+
+  function slotFor(opt) {
+    if (!notes.length) return [];
+    if (opt === "now") { const p = h("div", "pill"); p.innerHTML = svg(MSG); p.append(`${notes.length} annotations`); tipOn(p, () => notes); return [p]; }
+    if (opt === "a") {
+      const list = h("div", "list");
+      list.append(...notes.map((a, i) => { const r = h("div", "row"); r.append(badge(i + 1, a), body(a, "a", true), del(a)); return pops(hot(r, a), a); }));
+      return [list];
+    }
+    if (opt === "b") {
+      const chips = h("div", "chips");
+      chips.append(...notes.map((a, i) => {
+        const c = h("div", "chip"), o = h("button", "open", null, { onclick: () => openEditor(a, c.getBoundingClientRect()) });
+        o.append(badge(i + 1, a), h("span", a.comment ? "" : "quote", a.comment || a.text));
+        tipOn(o, () => [a]); c.append(o, del(a));
+        return pops(hot(c, a), a);
+      }));
+      return [chips];
+    }
+    const s = h("div", "strip"); s.append(h("span", "", "Ikut terkirim"));
+    s.append(...notes.map((a, i) => { const b = h("button", "", null, { "aria-label": `Ke anotasi ${i + 1}`, onclick: () => jump(a) }); b.append(badge(i + 1, a)); return pops(hot(b, a), a); }));
+    return [s];
+  }
+  function jump(a) {
+    const log = $('[data-opt="c"] .log'), n = $(`.note[data-id="${a.id}"]`, log);
+    log.scrollTo({ top: n.offsetTop - log.offsetTop - log.clientHeight / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  function bubbleFor(opt) {
+    const b = h("div", "bubble pop grey");
+    if (sent.length) {
+      if (opt === "a") { const l = h("div", "list"); l.append(...sent.map((a, i) => { const r = h("div", "row"), t = h("div", "body"); t.append(h("div", "cmt", a.comment || "Tanpa komentar"), h("div", "quote", a.text)); r.append(badge(i + 1, a), t); return r; })); b.append(l); }
+      else if (opt === "b") { const l = h("div", "chips"); l.append(...sent.map((a, i) => { const c = h("div", "chip"), o = h("div", "open"); o.append(badge(i + 1, a), h("span", "", a.comment || a.text)); tipOn(c, () => [a]); c.append(o); return c; })); b.append(l); }
+      else { const p = h("div", opt === "now" ? "pill" : "quote", opt === "now" ? `${sent.length} annotations` : `Dengan ${sent.length} anotasi di atas`); if (opt === "now") tipOn(p, () => sent); b.append(p); }
+    }
+    if (sentText) b.append(h("div", "", sentText));
+    return b;
+  }
+
+  function render() {
+    for (const [opt] of OPTS) {
+      const pane = $(`[data-opt="${opt}"]`), log = $(".log", pane), y = log.scrollTop, ai = h("div", "ai");
+      PARAS.forEach((text, p) => {
+        const para = h("p"); para.dataset.p = p;
+        const here = [...sent.map((a) => [a, true]), ...notes.map((a) => [a, false])].filter(([a]) => a.p === p).sort((x, z) => x[0].start - z[0].start);
+        let at = 0;
+        for (const [a, old] of here) {
+          para.append(text.slice(at, a.start));
+          const m = h("mark", (a.comment ? "" : "empty") + (old ? " sent" : ""), a.text, { "data-n": numOf(old ? sent : notes, a) });
+          if (!old) { hot(m, a); m.onclick = () => { if (getSelection().isCollapsed) openEditor(a, m.getBoundingClientRect()); }; }
+          if (opt === "now" || old) tipOn(m, () => [a]);
+          para.append(m); at = a.end;
+        }
+        para.append(text.slice(at)); ai.append(para);
+        if (opt === "c") ai.append(...here.map(([a, old]) => {
+          const n = h("div", "note" + (old ? " grey" : ""));
+          if (old) { n.append(badge(numOf(sent, a), a), h("div", "body cmt", a.comment || "Tanpa komentar")); return n; }
+          n.append(badge(numOf(notes, a), a), body(a, "c", false), del(a));
+          return pops(hot(n, a), a);
+        }));
+      });
+      log.replaceChildren(h("div", "bubble", "Jelaskan cara kerja unggah ulang yang baru."), ai);
+      if (sentText != null) log.append(bubbleFor(opt));
+      log.scrollTop = y;
+      $(".slot", pane).replaceChildren(...slotFor(opt));
+    }
+    fresh = null; sendState();
+  }
+  function sendState() { $$(".pane").forEach((p) => ($(".send", p).disabled = !notes.length && !$(".draft", p).value.trim())); }
+  function submit(draft) {
+    if (!notes.length && !draft.value.trim()) return;
+    sent = notes; notes = []; sentText = draft.value.trim(); editing = null;
+    $$(".draft").forEach((d) => (d.value = ""));
+    render(); $$(".log").forEach((l) => (l.scrollTop = l.scrollHeight));
+  }
+
+  function place(el, r) {
+    el.hidden = false;
+    const w = el.offsetWidth, ht = el.offsetHeight;
+    el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+    el.style.top = (r.top - ht - 10 > 8 ? r.top - ht - 10 : r.bottom + 10) + "px";
+  }
+  function openEditor(target, rect) {
+    pending = target; $("#tip").hidden = true; $("#ask").hidden = true;
+    const f = $("#editor"); $(".quote", f).textContent = target.text; $("textarea", f).value = target.comment;
+    place(f, rect); $("textarea", f).focus();
+  }
+  const closeEditor = () => { $("#editor").hidden = true; pending = null; };
+  $("#editor").onsubmit = (e) => {
+    e.preventDefault();
+    pending.comment = $("#editor textarea").value.trim();
+    if (!notes.includes(pending)) { notes.push(pending); fresh = pending.id; }
+    closeEditor(); getSelection().removeAllRanges(); render();
+  };
+  $("#editor textarea").onkeydown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#editor").requestSubmit(); }
+    if (e.key === "Escape") closeEditor();
+  };
+  let picked = null;
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#editor, #ask")) { closeEditor(); $("#ask").hidden = true; } });
+  document.addEventListener("pointerup", (e) => {
+    if (e.target.closest?.("#editor, #ask")) return;
+    setTimeout(() => {
+      const s = getSelection(); if (s.isCollapsed || !s.rangeCount) return;
+      const r = s.getRangeAt(0), para = (r.startContainer.nodeType === 3 ? r.startContainer.parentElement : r.startContainer).closest?.("p[data-p]");
+      if (!para) return;
+      const before = document.createRange(); before.selectNodeContents(para); before.setEnd(r.startContainer, r.startOffset);
+      const p = +para.dataset.p, start = before.toString().length, end = Math.min(PARAS[p].length, start + r.toString().length), text = PARAS[p].slice(start, end);
+      if (!text.trim() || [...notes, ...sent].some((a) => a.p === p && a.start < end && start < a.end)) return;
+      picked = { note: { id: nextId++, p, start, end, text, comment: "" }, rect: r.getBoundingClientRect() };
+      place($("#ask"), picked.rect);
+    });
+  });
+  $("#ask").onclick = () => openEditor(picked.note, picked.rect);
+
+  function seed(n) {
+    notes = SEEDS.slice(0, n).map(([text, comment]) => { const p = PARAS.findIndex((x) => x.includes(text)), start = PARAS[p].indexOf(text); return { id: nextId++, p, start, end: start + text.length, text, comment }; });
+    sent = []; sentText = null; editing = null; render();
+    $$("#seeds button").forEach((b) => b.setAttribute("aria-pressed", b.textContent === String(n)));
+  }
+  function view(v) { root.dataset.view = v; $$("#views button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v)); }
+  $("#views").append(...[["semua", "A B C berjajar"], ["now", "Sekarang"], ["a", "A"], ["b", "B"], ["c", "C"]].map(([v, t]) => h("button", "", t, { "data-v": v, onclick: () => { location.hash = v; } })));
+  $("#seeds").append(...[0, 1, 3, 8].map((n) => h("button", "", n, { onclick: () => seed(n) })));
+  $("#theme").onclick = () => (root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark");
+  const route = () => { const v = location.hash.slice(1); view(["now", "a", "b", "c"].includes(v) ? v : "semua"); };
+  addEventListener("hashchange", route);
+  const q = new URLSearchParams(location.search);
+  if (q.get("theme")) root.dataset.theme = q.get("theme");
+  route(); seed(+(q.get("n") ?? 3));
+</script>
+</html>

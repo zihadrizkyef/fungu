@@ -66,6 +66,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 | Sesi baru lewat prompt: chat yang dibuat agent (`CreateSession`) langsung tampil di sidebar dan kanvas tanpa dibuka, dan mewarisi level izin, model, serta effort induk (bisa diatur lewat prompt) | [docs/fungu/sesi-baru-ikut-induk.md](docs/fungu/sesi-baru-ikut-induk.md) | Desktop |
 | Effort default medium: pilihan model baru dan subagent tanpa akhiran level memakai `medium` (model tanpa `medium` tetap level tertinggi); pilihan tersimpan tidak diubah | [docs/fungu/effort-default.md](docs/fungu/effort-default.md) | Desktop, Web, CLI |
 | Animasi composer dan kanvas: banner, antrean, lampiran, tombol Kirim/Stop, serta node dan bar kanvas masuk/keluar dengan halus; mode edit meredupkan giliran yang diedit, menyalakan composer, dan "Batalkan dan edit" juga muncul untuk giliran terhenti yang sudah punya jawaban sebagian | [docs/fungu/animasi.md](docs/fungu/animasi.md) | Desktop dan Web; uji jendela nyata belum |
+| Anotasi terbaca di composer: komentar dan kutipan tiap anotasi tampil langsung di atas kotak tulis, bisa diedit di tempat, dan tampil utuh di pesan terkirim | [docs/fungu/anotasi-composer.md](docs/fungu/anotasi-composer.md) | Desktop dan Web |
 
 ### Sinkronisasi dengan upstream
 

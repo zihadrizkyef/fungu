@@ -1984,7 +1984,7 @@ const ruRU: Record<string, string> = {
   "chat.selections.commentUndo": "Отменить",
   "chat.selections.sentTitle": "Отправлено с сообщением",
   "chat.selections.listHeader": "Аннотаций в следующем сообщении: {count}",
-  "chat.selections.listHint": "Номера соответствуют ответу",
+  "chat.selections.locate": "Показать в ответе",
   "chat.selections.removeAll": "Удалить все аннотации",
   "chat.selections.sideBlocked":
     "Обработайте запрос побочного диалога, прежде чем добавлять новое выделение.",

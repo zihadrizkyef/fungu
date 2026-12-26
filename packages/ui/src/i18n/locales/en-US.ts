@@ -2376,7 +2376,7 @@ const enUS: Record<string, string> = {
   "chat.selections.commentUndo": "Undo",
   "chat.selections.sentTitle": "Sent with your message",
   "chat.selections.listHeader": "{count} annotations will be sent with your next message",
-  "chat.selections.listHint": "Numbers match the reply",
+  "chat.selections.locate": "Show in the reply",
   "chat.selections.removeAll": "Remove all annotations",
   "chat.selections.sideBlocked":
     "Resolve the side conversation request before adding another selection.",

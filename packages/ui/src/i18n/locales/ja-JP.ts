@@ -2006,7 +2006,7 @@ const jaJP: Record<string, string> = {
   "chat.selections.commentUndo": "元に戻す",
   "chat.selections.sentTitle": "メッセージと一緒に送信済み",
   "chat.selections.listHeader": "次のメッセージに {count} 件の注釈を添付します",
-  "chat.selections.listHint": "番号は本文と対応",
+  "chat.selections.locate": "本文で表示",
   "chat.selections.removeAll": "すべての注釈を削除",
   "chat.selections.sideBlocked":
     "別の選択範囲を追加する前に、サイド会話のリクエストを解決してください。",

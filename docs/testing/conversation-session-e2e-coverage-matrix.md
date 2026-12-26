@@ -3870,7 +3870,7 @@ desktop-continuous 与两个辅助 tab 作为代表；remote identity 仍由 SSC
 
 ## SCM. 选区注释覆盖
 
-本组对应主 catalog `SCM01-SCM13` 与 `docs/ui/conversation-selection-side-chat.md`「选区注释」。
+本组对应主 catalog `SCM01-SCM14` 与 `docs/ui/conversation-selection-side-chat.md`「选区注释」。
 CLI 模型输入另由 `apps/zcode-cli/packages/core/tests/conversation-quotes.test.ts` 覆盖。
 
 2026-11-06 本地 macOS 回放（case-local synthetic fixture，`ZCODE_E2E_MANUAL_REVIEW=1`）：
@@ -3900,6 +3900,7 @@ SCM07-09 `desktop-e2e-20261112-073432-978`、SCM01-06 与 SCM10 `desktop-e2e-202
 | SCM11 | pending  | `manual-review/pending/conversation-session-selection-streaming.test.ts` | 行内公式与独立公式的下划线段数、不重叠、独立公式线宽；模型请求里公式为 TeX 源码                                                                                                                  |
 | SCM12 | pending  | `manual-review/pending/conversation-session-selection-streaming.test.ts` | 浮层：滚出隐藏/滚回对准、打开右侧面板后跟随、切会话不残留                                                                                                                                        |
 | SCM13 | pending  | `manual-review/pending/conversation-session-selection-streaming.test.ts` | 按 Esc 后滚轮来回滚动浮层不重现（退回修复后该断言失败）；点“在辅助对话中提问”面板打开后浮层不重现                                                                                                |
+| SCM14 | pending  | `conversation-session-selection-comments.test.ts` | composer 列表直接显示评论；就地编辑的取消、保存与清空 |
 
 ## PER. PPTX 元素引用覆盖
 

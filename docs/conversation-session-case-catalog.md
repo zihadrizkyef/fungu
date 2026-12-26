@@ -3666,6 +3666,7 @@ slash 建议构建与门禁细节由 focused 单测覆盖；locale 只验证中�
 | SCM11 | 上一轮回答含行内公式与独立公式                     | 从公式前拖选到公式后的一行，点“注释”后直接回车，随下一条消息发出 | selectionAnnotationMathMarks        | 三条互不重叠的下划线，独立公式的线只有公式那么宽；引用原文里公式是 TeX 源码（行内 $…$、独立 $$…$$），没有逐字符的 MathML 碎片                                                                                                          | proposed |
 | SCM12 | 主会话有已完成回答，已框选一段文字                 | 滚轮把选区滚出再滚回；打开右侧面板；新建会话再切回               | selectionTooltipLifecycle           | 滚出隐藏、滚回对准；面板打开后浮层跟随重排后的选区；浮层不随会话切换残留                                                                                                                                                               | proposed |
 | SCM13 | 已框选一段文字并出现浮层                           | 按 Esc 后用滚轮来回滚动；或点“在辅助对话中提问”使右侧面板打开    | selectionTooltipDismissed           | 用户关掉的浮层不因之后的滚动或时间线变窄重新出现，选区本身保留；重新框选后浮层照常出现                                                                                                                                                 | proposed |
+| SCM14 | composer 有带评论和仅原文的注释 | 在列表里点“添加评论”就地编辑，分别 Esc 取消、Enter 保存、清空后保存 | selectionAnnotationInlineEdit | 评论无需悬停即可见；取消不改动；保存后空心变实心；清空回到仅原文，注释保留 | proposed |
 
 ## PSC. Composer 计划模式列表操作
 

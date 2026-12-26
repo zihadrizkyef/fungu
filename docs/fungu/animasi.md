@@ -82,6 +82,7 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 | Banner: error, auto retry, gagal inisialisasi, kuota, kuota Claude, runtime keluar, pemulihan | `collapse`, di-key per sesi | Selesai |
 | Area lampiran | `collapse` | Selesai |
 | Chip lampiran dan konteks | `pop` | Selesai |
+| Daftar anotasi dan tiap barisnya | `collapse` | Selesai |
 | Dialog izin/pertanyaan pengganti composer | Fade + naik 10px saat muncul; composer tetap terpasang | Selesai; keluarnya tidak dianimasikan karena composer harus langsung kembali |
 | Tombol Kirim <-> Stop, status nonaktif tombol Kirim | Crossfade 120ms; transisi opacity | Selesai |
 | Baris kapsul status | Fade saat baris muncul/hilang karena banner | Selesai; kapsul satuan dilewati karena wrapper mengganggu pengukuran lebar dan akan berputar saat sesi dibuka |
