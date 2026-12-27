@@ -317,6 +317,11 @@ export function CanvasScene({
     const later = isUnderLater(node.key) || (node.kind === "task" && laterTaskKeys?.has(node.key));
     // Garis ke draf yang dibaca tetap terang (mockup flow A).
     const dim = readingDraftKey !== null && readingDraftKey !== node.key;
+    // Garis ke chat/draf yang dipilih atau terbuka menyala (docs/fungu/gaya-racikan.md).
+    const focus =
+      node.kind === "task"
+        ? menuTaskKey === node.key || isTaskActive(node.task)
+        : node.kind === "draft" && (menuDraftKey === node.key || readingDraftKey === node.key);
     return (
       <path
         key={`edge-${node.key}`}
@@ -326,6 +331,7 @@ export function CanvasScene({
           node.kind === "draft" && "is-draft",
           later && "is-later",
           dim && "is-dim",
+          focus && "is-focus",
         )}
         style={
           { "--fungu-project-hue": "hue" in node ? node.hue : undefined } as React.CSSProperties

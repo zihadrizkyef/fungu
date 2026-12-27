@@ -742,37 +742,61 @@
 }
 
 /*
- * Terpilih, dan chat yang terbuka di workspace aktif: terangkat (bingkai terang + halo pipih + isi
- * lebih terang), tanpa cahaya karena pendar hanya untuk yang menunggu user. Ganti warna border saja
- * terbukti tidak cukup beda (2026-12-27). Halo dikompensasi zoom supaya tidak hilang saat menjauh.
- * `is-active` hanya untuk chat yang sedang terbuka di chat room. `translate` (bukan transform)
- * karena transform dipakai untuk posisi node.
+ * Terpilih, dan chat yang terbuka di workspace aktif (docs/fungu/gaya-racikan.md): yang lain
+ * diredupkan, garis ke pilihan menyala. Ganti border atau isi saja terbukti tidak cukup beda
+ * (2026-12-27). Tanpa cahaya karena pendar hanya untuk yang menunggu user.
+ * `is-active` hanya untuk chat yang sedang terbuka di chat room.
  */
-.fungu-canvas-node:is(.is-selected, .is-active) {
-  border-color: var(--color-foreground);
-  outline: calc(4px * max(1, 0.8 / var(--fungu-canvas-k, 1))) solid
-    color-mix(in oklab, var(--color-foreground) 34%, transparent);
-  outline-offset: 1px;
-  translate: 0 -2px;
-}
-
-/* Node "perlu jawaban" mempertahankan isi dan pendarnya sendiri. */
 .fungu-canvas-node--task:is(.is-selected, .is-active):not(.is-attention) {
-  background: color-mix(in oklab, var(--color-foreground) 18%, var(--color-panel));
-  box-shadow:
-    var(--fungu-lit),
-    0 10px 18px -6px var(--fungu-shade);
+  background: color-mix(in oklab, var(--color-foreground) 22%, var(--color-panel));
 }
 
-/* Topi project dan kertas catatan sudah terang dan tanpa border: cincinnya solid. */
-:is(.fungu-canvas-node--project, .fungu-canvas-node--note).is-selected {
-  outline: calc(3px * max(1, 0.8 / var(--fungu-canvas-k, 1))) solid var(--color-foreground);
-  outline-offset: 3px;
+.fungu-canvas-node--task.is-attention:is(.is-selected, .is-active) {
+  border-color: var(--color-foreground);
 }
 
-/* Fokus keyboard tetap terbedakan di node yang juga terpilih. */
-.fungu-canvas-node:is(.is-selected, .is-active):focus-visible {
-  outline-color: var(--fungu-canvas-brand);
+/* Project, kelompok, dan catatan tidak meredupkan apa pun; penandanya cincin solid. */
+:is(
+  .fungu-canvas-node--project,
+  .fungu-canvas-node--unassigned,
+  .fungu-canvas-node--group,
+  .fungu-canvas-node--note
+).is-selected {
+  outline: 2px solid var(--color-foreground);
+  outline-offset: 2px;
+}
+
+/*
+ * Peredupan hanya saat yang dipilih chat/draf. Perlu jawaban, bekerja, dan galat tetap terang,
+ * hover/fokus mengembalikan node, dan mode memilih banyak node tidak diredupkan.
+ */
+.fungu-canvas:not(.is-picking)
+  .fungu-canvas-scene:has(> .fungu-canvas-node--task:is(.is-selected, .is-active))
+  > :is(.fungu-canvas-node--task, .fungu-canvas-node--note):not(
+    .is-selected,
+    .is-active,
+    .is-attention,
+    .is-running,
+    .is-error,
+    .is-editing,
+    .is-later,
+    .is-dim,
+    :hover,
+    :focus-visible
+  ) {
+  opacity: 0.38;
+}
+
+.fungu-canvas:not(.is-picking)
+  .fungu-canvas-edges:has(> .fungu-canvas-edge.is-focus)
+  > .fungu-canvas-edge:not(.is-focus) {
+  opacity: 0.25;
+}
+
+.fungu-canvas-edge.fungu-canvas-edge.is-focus {
+  stroke: var(--color-foreground);
+  stroke-width: 2;
+  opacity: 1;
 }
 
 .fungu-canvas-node.is-selected {

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8" />
+<title>Fungu: node terpilih, putaran 2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0f1a14; color: #edf5ec; font: 14px/1.3 Candara, "Trebuchet MS", sans-serif; padding: 20px; }
+  h1 { font-size: 20px; margin-bottom: 14px; }
+  main { display: grid; grid-template-columns: repeat(2, 560px); gap: 16px; }
+  h2 { font-size: 16px; margin-bottom: 6px; }
+  .c { position: relative; width: 560px; height: 290px; border-radius: 16px; background: radial-gradient(circle, #edf5ec1a 1px, transparent 1.2px) 0 0 / 22px 22px, #0f1a14; border: 1px solid #edf5ec24; }
+  svg { position: absolute; inset: 0; fill: none; stroke: #5f8a6c; stroke-width: 1.6; }
+  .n { position: absolute; left: 270px; width: 250px; height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 18px; background: #243229; color: #c3d0c5; font-weight: 600; }
+  .project { left: 30px; top: 122px; width: 150px; border-radius: 40px 40px 14px 14px; background: radial-gradient(130% 150% at 35% 0, #fbdd9f, #f2b544 48%, #c99536); color: #1d1610; }
+  .ask { background: #48462a; border: 2px solid #b8933f; color: #edf5ec; box-shadow: 0 0 26px -2px #f2b54457; }
+  .ask i { width: 7px; height: 7px; border-radius: 50%; background: #f2b544; }
+
+  /* 1: isi penuh warna project */
+  .o1 .sel { background: linear-gradient(#f7c76a, #e9a936); color: #231803; box-shadow: inset 0 1px #ffffff80, 0 4px 0 #8a621c; }
+  /* 2: yang lain diredupkan */
+  .o2 .n:not(.sel, .ask, .project) { opacity: .32; }
+  .o2 .sel { background: #3d5c48; color: #fff; }
+  .o2 .edge { opacity: .25; }
+  .o2 .path { opacity: 1; stroke: #edf5ec; stroke-width: 2; }
+  /* 3: jalur dari project ikut menyala */
+  .o3 .path { stroke: #f2b544; stroke-width: 4; }
+  .o3 .sel { border: 3px solid #f2b544; background: #3a3a22; color: #fff; }
+  /* 4: kartu membesar */
+  .o4 .sel { left: 258px; width: 286px; height: 66px; margin-top: -10px; font-size: 18px; background: #34503f; color: #fff; box-shadow: inset 0 1px #edf5ec33, 0 16px 26px -8px #000; }
+</style>
+<h1>Kartu "Rapikan composer" sedang dipilih. Mana yang paling enak dilihat?</h1>
+<main></main>
+<script>
+  const options = ["1. Diisi warna project", "2. Yang lain diredupkan", "3. Garis cabang ikut menyala", "4. Kartunya membesar"];
+  const scene = `<svg width="560" height="290">
+      <path class="edge" d="M180 145 C225 145 225 45 270 45"/>
+      <path class="edge" d="M180 145 H270"/>
+      <path class="edge" d="M180 145 C225 145 225 245 270 245"/>
+      <path class="path" d="M180 145 C225 145 225 95 270 95"/>
+    </svg>
+    <div class="n project">fungu</div>
+    <div class="n" style="top:22px">Perbaiki sinkron draf</div>
+    <div class="n sel" style="top:72px">Rapikan composer</div>
+    <div class="n" style="top:122px">Kuota akun Claude</div>
+    <div class="n ask" style="top:222px"><i></i>Perlu jawaban: skema migrasi</div>`;
+  document.querySelector("main").innerHTML = options
+    .map((t, i) => `<section class="o${i + 1}"><h2>${t}</h2><div class="c">${scene}</div></section>`)
+    .join("");
+</script>
+</html>
