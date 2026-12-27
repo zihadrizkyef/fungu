@@ -1,6 +1,6 @@
 import { ConversationImageFileMention } from "@/v4/ConversationImageFileMention.js";
 import type { ImageFilePreviewContext } from "@/hooks/useImageFilePreview.js";
-import { memo, useState } from "react";
+import { Fragment, memo, useState, type ReactNode } from "react";
 import {
   Bot,
   Cable,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { FileDisplayInline } from "@/lib/fileDisplay.js";
+import { parsePromptInline, parsePromptMarkdown } from "@/prompt-markdown/index.js";
 import { isTrustedPluginIconSource } from "@/lib/pluginIconSource.js";
 import { usePluginReferenceIconProjection } from "@/v4/pluginReferenceIconContext.js";
 import {
@@ -219,36 +220,97 @@ export const ConversationUserInputContent = memo(function ConversationUserInputC
 }) {
   const pluginIconProjection = usePluginReferenceIconProjection();
   const goalQuery = parseV4UserInputGoalQuery(text, attachments, contextAttachmentCount);
-  const parts = parseMentionMarkdown(text);
-  const authoritativeGoalPartIndex = goalQuery
-    ? parts.findIndex(
-        (part) =>
-          part.type === "command" &&
-          ["goal", "target"].includes(normalizeCommandMentionLabel(part.label)),
-      )
-    : -1;
-
-  return (
-    <>
-      {parts.map((part, index) => {
-        if (part.type === "text") {
-          return part.text;
-        }
-
+  // Fungu (docs/fungu/composer-markdown.md): kode dirender apa adanya, mention hanya di luar kode.
+  let goalPending = goalQuery !== null;
+  const renderInline = (value: string): ReactNode =>
+    parsePromptInline(value).map((inline, inlineIndex) => {
+      if (inline.type === "code") {
         return (
-          <V4UserInputMention
-            key={`${part.type}-${index}`}
-            part={part}
-            imagePreviewContext={imagePreviewContext}
-            authoritativeGoal={index === authoritativeGoalPartIndex}
-            pluginIcon={
-              part.type === "plugin" && part.pluginId
-                ? pluginIconProjection?.iconByPluginId.get(part.pluginId)
-                : undefined
-            }
-          />
+          <code
+            key={inlineIndex}
+            className="rounded-md bg-markdown-inline-code/50 px-1.5 py-0.5 font-mono text-ui-sm"
+          >
+            {inline.text}
+          </code>
         );
-      })}
-    </>
-  );
+      }
+      return (
+        <Fragment key={inlineIndex}>
+          {parseMentionMarkdown(inline.text).map((part, index) => {
+            if (part.type === "text") {
+              return part.text;
+            }
+            const authoritativeGoal =
+              goalPending &&
+              part.type === "command" &&
+              ["goal", "target"].includes(normalizeCommandMentionLabel(part.label));
+            if (authoritativeGoal) goalPending = false;
+
+            return (
+              <V4UserInputMention
+                key={`${part.type}-${index}`}
+                part={part}
+                imagePreviewContext={imagePreviewContext}
+                authoritativeGoal={authoritativeGoal}
+                pluginIcon={
+                  part.type === "plugin" && part.pluginId
+                    ? pluginIconProjection?.iconByPluginId.get(part.pluginId)
+                    : undefined
+                }
+              />
+            );
+          })}
+        </Fragment>
+      );
+    });
+
+  const renderBlocks = (value: string): ReactNode =>
+    parsePromptMarkdown(value).map((block) => {
+      if (block.type === "text") {
+        return <Fragment key={block.start}>{renderInline(block.text)}</Fragment>;
+      }
+      if (block.type === "code") {
+        return (
+          <div
+            key={block.start}
+            className="my-1 overflow-hidden rounded-md bg-markdown-inline-code/50"
+          >
+            {block.language ? (
+              <div className="px-3 pt-1.5 text-ui-sm text-foreground-subtle">{block.language}</div>
+            ) : null}
+            <pre className="overflow-x-auto px-3 py-2 font-mono text-ui-sm">{block.content}</pre>
+          </div>
+        );
+      }
+      if (block.type === "quote") {
+        return (
+          <blockquote
+            key={block.start}
+            className="my-1 border-l-2 border-border pl-3 text-foreground-subtle"
+          >
+            {renderBlocks(block.text)}
+          </blockquote>
+        );
+      }
+      const List = block.ordered ? "ol" : "ul";
+      return (
+        <List key={block.start} className="my-1 pl-5">
+          {block.items.map((item) => {
+            const ordered = /^\d/.test(item.marker);
+            return (
+              <li
+                key={item.start}
+                value={ordered ? Number.parseInt(item.marker, 10) : undefined}
+                className={ordered ? "list-decimal" : "list-disc"}
+                style={item.depth ? { marginLeft: `${item.depth}rem` } : undefined}
+              >
+                {renderInline(item.text)}
+              </li>
+            );
+          })}
+        </List>
+      );
+    });
+
+  return <>{renderBlocks(text)}</>;
 });

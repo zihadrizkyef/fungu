@@ -289,6 +289,18 @@ modules:
     layers:
       ui: .
     owner: conversation
+  # Fungu: markdown di composer dan bubble pesan (docs/fungu/composer-markdown.md).
+  - id: prompt-markdown
+    roots:
+      - packages/ui/src/prompt-markdown
+    managed: true
+    requires: [ui]
+    publicEntrypoints:
+      - packages/ui/src/prompt-markdown/index.ts
+      - packages/ui/src/prompt-markdown/contract.ts
+    layers:
+      ui: .
+    owner: conversation
   # project-sidebar：由 architecture:adopt 登记
   - id: project-sidebar
     roots:

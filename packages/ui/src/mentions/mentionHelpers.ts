@@ -1,4 +1,5 @@
 import { $getSelection, $isRangeSelection, $isTextNode } from "lexical";
+import { $isPromptCursorInCode } from "@/prompt-markdown/index.js";
 export function getCurrentTextNodeSelection() {
   const selection = $getSelection();
   if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
@@ -14,6 +15,9 @@ export function getCurrentTextNodeSelection() {
   if (!$isTextNode(node)) {
     return null;
   }
+
+  // Fungu: di dalam kode tidak ada trigger mention (docs/fungu/composer-markdown.md).
+  if ($isPromptCursorInCode()) return null;
 
   const text = node.getTextContent();
   return {

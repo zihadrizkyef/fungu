@@ -2,6 +2,7 @@
  * slashCommandHelpers — 纯函数辅助工具，供 SlashCommandPlugin.tsx 使用
  */
 import { $getRoot, $getSelection, $isRangeSelection, $isTextNode } from "lexical";
+import { $isPromptCursorInCode } from "@/prompt-markdown/index.js";
 import type { AgentSummary, Locale, SkillSummary, ZCodeSlashCommand } from "@zcode/shared";
 import type { MentionItem } from "@/mentions/mentionTypes.js";
 import { mapSubagentsToMentionItemsForTest } from "@/mentions/providers/subagentsMentionProvider.js";
@@ -182,6 +183,8 @@ export function getTextAroundCursor() {
   if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
     return null;
   }
+  // Fungu: di dalam kode tidak ada trigger slash (docs/fungu/composer-markdown.md).
+  if ($isPromptCursorInCode()) return null;
 
   const anchor = selection.anchor;
   if (anchor.type !== "text") {

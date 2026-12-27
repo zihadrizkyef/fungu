@@ -2643,3 +2643,16 @@ body {
   visibility: hidden;
   opacity: 0;
 }
+
+/* Fungu (docs/fungu/composer-markdown.md): dekorasi markdown di composer. */
+::highlight(prompt-md-marker) {
+  color: var(--color-foreground-subtle);
+}
+
+::highlight(prompt-md-code) {
+  background-color: var(--color-markdown-inline-code);
+}
+
+[data-md-code] {
+  font-family: var(--font-mono);
+}

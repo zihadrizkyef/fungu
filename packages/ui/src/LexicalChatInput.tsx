@@ -19,6 +19,7 @@ import {
   $getPromptMarkdown,
 } from "@/mentions/promptSerialization.js";
 import { PromptClipboardPlugin } from "@/mentions/PromptClipboardPlugin.js";
+import { ComposerMarkdownPlugin } from "@/prompt-markdown/index.js";
 import {
   resolveComposerKeyAction,
   shouldBareEnterFallThroughToNewline,
@@ -1831,6 +1832,7 @@ export function LexicalChatInput({
           <PlainTextPlugin contentEditable={contentEditable} ErrorBoundary={LexicalErrorBoundary} />
           <HistoryPlugin />
           <PromptClipboardPlugin />
+          <ComposerMarkdownPlugin />
           <TextContentPlugin
             onChange={onChange}
             onUserInputClear={onUserInputClear}

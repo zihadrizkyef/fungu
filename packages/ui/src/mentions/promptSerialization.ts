@@ -1,5 +1,6 @@
 import {
   $getCharacterOffsets,
+  $createLineBreakNode,
   $createTextNode,
   $getRoot,
   $isElementNode,
@@ -7,6 +8,7 @@ import {
   type LexicalNode,
   type RangeSelection,
 } from "lexical";
+import { isOffsetInPromptCode } from "@/prompt-markdown/index.js";
 import { parseMentionMarkdown } from "@/mentions/mentionMarkdown.js";
 import {
   $createPromptMentionNode,
@@ -124,14 +126,22 @@ function $createMentionFromLink(markdown: string): LexicalNode | null {
  */
 export function $createPromptNodesFromMarkdown(text: string): LexicalNode[] {
   const nodes: LexicalNode[] = [];
+  // Fungu: baris baru jadi LineBreakNode seperti hasil ketik, agar blok kode bisa bergaya per baris.
+  const pushText = (value: string) => {
+    for (const [index, line] of value.split("\n").entries()) {
+      if (index > 0) nodes.push($createLineBreakNode());
+      if (line) nodes.push($createTextNode(line));
+    }
+  };
   let cursor = 0;
   for (const match of text.matchAll(LINK_PATTERN)) {
+    if (isOffsetInPromptCode(text, match.index)) continue;
     const node = $createMentionFromLink(match[0]);
     if (!node) continue;
-    if (match.index > cursor) nodes.push($createTextNode(text.slice(cursor, match.index)));
+    pushText(text.slice(cursor, match.index));
     nodes.push(node);
     cursor = match.index + match[0].length;
   }
-  if (cursor < text.length) nodes.push($createTextNode(text.slice(cursor)));
+  pushText(text.slice(cursor));
   return nodes;
 }
