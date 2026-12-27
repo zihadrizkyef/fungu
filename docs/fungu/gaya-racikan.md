@@ -22,7 +22,7 @@ Pendar hanya boleh muncul di: node "Perlu jawaban", kartu pertanyaan/izin yang t
 Kirim saat pesan siap dikirim. Memakainya di tempat lain merusak artinya.
 
 Urutan perhatian: perlu jawaban (berpendar) → bekerja (timbul, bergerak) → selesai dan draf (lebih
-datar dan redup). Terpilih tanpa menunggu = bingkai saja, tanpa cahaya.
+datar dan redup). Terpilih tanpa menunggu = terangkat (bingkai, halo pipih, isi lebih terang), tanpa cahaya.
 
 ## Palet Hutan (tema gelap)
 
@@ -51,8 +51,12 @@ dan gerak yang sama. Versi terang Racikan belum pernah dinilai user.
 - Tiap project punya satu dari enam warna, tetap berdasarkan kuncinya. Node project adalah topi jamur
   sewarna itu; garis, penanda, dan status chat-nya ikut. Merah hanya untuk masalah.
 - Node chat radius 18px: datar saat selesai, timbul saat bekerja atau galat, berpendar saat perlu jawaban.
-- Terpilih dan chat yang sedang terbuka = bingkai terang. Ini menggantikan kartu solid brand (2026-12-01),
-  yang membuat chat yang sekadar dibuka tampak lebih mendesak dari chat yang menunggu jawaban.
+- Terpilih dan chat yang sedang terbuka = terangkat: border terang, halo pipih 4px (dikompensasi zoom),
+  isi node chat lebih terang, naik 2px. Project dan catatan memakai cincin terang solid. Node perlu
+  jawaban tetap dengan isi dan pendarnya. Menggantikan kartu solid brand (2026-12-01), yang membuat chat
+  yang sekadar dibuka tampak lebih mendesak dari chat yang menunggu jawaban, dan bingkai saja
+  (2026-12-27), yang nyaris tidak beda dari node biasa. Opsi 2 di
+  [design/kanvas-node-terpilih-opsi.html](../../design/kanvas-node-terpilih-opsi.html).
 - Terukur 2026-12-27 pada 134 node saat menggeser kanvas: 51 FPS dengan bahan ini, 48 FPS tanpa kaca,
   gradien, dan bayangan (selisihnya dalam ragam ukur).
 

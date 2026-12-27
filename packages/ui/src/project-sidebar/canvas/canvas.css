@@ -742,28 +742,41 @@
 }
 
 /*
- * Terpilih, dan chat yang terbuka di workspace aktif: bingkai saja, tanpa cahaya. Kartu solid brand
- * yang lama membuat chat yang sekadar dibuka tampak lebih mendesak dari chat yang menunggu jawaban.
- * `is-active` hanya untuk chat yang sedang terbuka di chat room.
+ * Terpilih, dan chat yang terbuka di workspace aktif: terangkat (bingkai terang + halo pipih + isi
+ * lebih terang), tanpa cahaya karena pendar hanya untuk yang menunggu user. Ganti warna border saja
+ * terbukti tidak cukup beda (2026-12-27). Halo dikompensasi zoom supaya tidak hilang saat menjauh.
+ * `is-active` hanya untuk chat yang sedang terbuka di chat room. `translate` (bukan transform)
+ * karena transform dipakai untuk posisi node.
  */
-.fungu-canvas-node.is-selected,
-.fungu-canvas-node.is-active {
-  border-color: color-mix(in oklab, var(--color-foreground) 80%, var(--fungu-canvas-hue-now));
+.fungu-canvas-node:is(.is-selected, .is-active) {
+  border-color: var(--color-foreground);
+  outline: calc(4px * max(1, 0.8 / var(--fungu-canvas-k, 1))) solid
+    color-mix(in oklab, var(--color-foreground) 34%, transparent);
+  outline-offset: 1px;
+  translate: 0 -2px;
 }
 
-.fungu-canvas-node--project.is-selected {
-  outline: 2px solid color-mix(in oklab, var(--color-foreground) 80%, var(--fungu-canvas-hue-now));
-  outline-offset: 2px;
+/* Node "perlu jawaban" mempertahankan isi dan pendarnya sendiri. */
+.fungu-canvas-node--task:is(.is-selected, .is-active):not(.is-attention) {
+  background: color-mix(in oklab, var(--color-foreground) 18%, var(--color-panel));
+  box-shadow:
+    var(--fungu-lit),
+    0 10px 18px -6px var(--fungu-shade);
+}
+
+/* Topi project dan kertas catatan sudah terang dan tanpa border: cincinnya solid. */
+:is(.fungu-canvas-node--project, .fungu-canvas-node--note).is-selected {
+  outline: calc(3px * max(1, 0.8 / var(--fungu-canvas-k, 1))) solid var(--color-foreground);
+  outline-offset: 3px;
+}
+
+/* Fokus keyboard tetap terbedakan di node yang juga terpilih. */
+.fungu-canvas-node:is(.is-selected, .is-active):focus-visible {
+  outline-color: var(--fungu-canvas-brand);
 }
 
 .fungu-canvas-node.is-selected {
   z-index: 3;
-}
-
-/* Catatan tidak punya border, jadi penandanya outline. */
-.fungu-canvas-node--note.is-selected {
-  outline: 2px solid var(--fungu-canvas-brand);
-  outline-offset: 3px;
 }
 
 .fungu-canvas-node-title {
