@@ -170,7 +170,7 @@ export function SelectionCommentEditor({
             {msg("chat.selections.commentDelete")}
           </Button>
         ) : (
-          <span className="min-w-0 truncate text-ui-sm text-foreground-subtlest">
+          <span className="min-w-0 text-ui-sm text-foreground-subtlest">
             {msg("chat.selections.commentHint")}
           </span>
         )}

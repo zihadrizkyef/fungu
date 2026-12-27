@@ -3,6 +3,11 @@
 Status: 2026-12-27 disetujui user (opsi A). Mockup:
 [design/anotasi-composer-opsi.html](../../design/anotasi-composer-opsi.html).
 
+## Istilah di UI
+
+UI menyebutnya **comment** ("Add comment", "N comments"), bukan annotation; nama di kode tetap
+`annotation`. Petunjuk di footer popover membungkus baris, tidak dipotong.
+
 ## Masalah
 
 Setelah menganotasi kalimat, composer hanya menampilkan pil "N annotations". Komentarnya baru

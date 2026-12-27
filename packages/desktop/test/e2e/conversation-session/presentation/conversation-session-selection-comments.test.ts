@@ -53,7 +53,7 @@ async function waitForAnnotations(count: number, variants: readonly string[]): P
       const marks = await readMainTimelineAnnotationMarks();
       return (
         chip.count === count &&
-        (chip.label ?? "").includes(`${count} 条注释`) &&
+        (chip.label ?? "").includes(`${count} 条评论`) &&
         JSON.stringify(marks.map((mark) => mark.variant)) === JSON.stringify(variants) &&
         marks.every((mark, index) => mark.number === index + 1)
       );
