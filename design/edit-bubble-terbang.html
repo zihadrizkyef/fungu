@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="id" data-zcode-design data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu: edit pesan dengan bubble terbang</title>
+<style>
+  :root {
+    --slow: 1;
+    --fly: 420ms;      /* bubble <-> composer */
+    --fold: 280ms;     /* ruang jawaban dan tinggi composer */
+    --fade: 140ms;     /* isi yang hilang */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-move: cubic-bezier(0.45, 0.05, 0.15, 1);
+    --ui: Candara, "Trebuchet MS", system-ui, sans-serif;
+    --bg: #0f1a14; --panel: #18261e; --box: #213329; --ink: #edf5ec; --sub: #a3b8a8; --brand: #f2b544; --on-brand: #231803;
+    --tint: #2c4a38; --line: #edf5ec1f; --hover: #edf5ec14; --shade: #060b08; --lit: inset 0 1px #edf5ec29;
+  }
+  [data-theme="light"] {
+    --bg: #f1ebe1; --panel: #fcf9f4; --box: #ffffff; --ink: #2b2620; --sub: #6b5f52; --brand: #a86208; --on-brand: #ffffff;
+    --tint: #f6e8cd; --line: #2b26201f; --hover: #2b262012; --shade: #2b262040; --lit: inset 0 1px #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: radial-gradient(60% 65% at 90% 0%, color-mix(in oklab, var(--brand) 16%, var(--bg)), transparent), var(--bg); color: var(--ink); font: 15px/1.5 var(--ui); font-variant-numeric: lining-nums; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Bilah uji: di luar desain */
+  .lab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 8px 14px; background: #26221d; color: #f3ebdf; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+  .lab fieldset { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 2px; }
+  .lab legend { float: left; padding-right: 8px; color: #b5a998; }
+  .lab button { min-height: 30px; padding: 4px 10px; border-radius: 6px; }
+  .lab button:hover { background: #f3ebdf1f; }
+  .lab button[aria-pressed="true"] { background: #f3ebdf; color: #26221d; }
+  .lab :focus-visible { outline-color: #e59a2e; }
+
+  .chat { width: 100%; max-width: 860px; min-height: 0; margin-inline: auto; padding: 14px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
+  .chat > header { padding: 8px 20px; border-radius: 999px; background: var(--panel); box-shadow: var(--lit); }
+  .chat h1 { margin: 0; font-size: 16px; line-height: 28px; font-weight: 600; }
+  .log { overflow-y: auto; overflow-anchor: none; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--sub) 45%, transparent) transparent; padding: 22px; border-radius: 30px; background: var(--panel); box-shadow: var(--lit), 0 18px 36px -18px var(--shade); }
+
+  .me { display: flex; flex-direction: column; align-items: flex-end; }
+  .bubble, .ghost { background: linear-gradient(in oklab, color-mix(in oklab, var(--tint) 90%, var(--ink)), var(--tint)); border-radius: 22px 22px 6px 22px; box-shadow: var(--lit), 0 6px 12px -6px var(--shade); }
+  .bubble { max-width: 82%; padding: 9px 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .bubble.away { visibility: hidden; }
+  .acts { display: flex; padding: 3px 0 12px; color: var(--sub); opacity: 0; transition: opacity 150ms ease; }
+  .me:hover .acts, .me:focus-within .acts, .acts.keep { opacity: 1; }
+  .acts button { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 999px; }
+  .acts button:hover { background: var(--hover); color: var(--ink); }
+  @media (hover: none) { .acts { opacity: 1; } }
+  .state { padding-bottom: 7px; margin-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--sub); }
+  .ai { line-height: 1.65; text-wrap: pretty; white-space: pre-wrap; }
+  .files { margin-top: 12px; color: var(--sub); }
+  .files:empty { display: none; }
+  .past { padding-bottom: 28px; }
+  .past .me { padding-bottom: 14px; }
+
+  .fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows calc(var(--fold) * var(--slow)) var(--ease-move), opacity calc(var(--fade) * var(--slow)) ease, visibility 0s calc(var(--fold) * var(--slow)); }
+  .fold.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-duration: calc(var(--fold) * var(--slow)), calc(220ms * var(--slow)), 0s; transition-delay: 0s, calc(80ms * var(--slow)), 0s; }
+  .fold > * { min-width: 0; min-height: 0; overflow: clip; overflow-clip-margin: 14px; }
+
+  .strip { display: flex; align-items: center; gap: 12px; color: var(--sub); padding-bottom: 12px; }
+  .strip::before, .strip::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
+  .strip button { min-height: 28px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--sub); text-underline-offset: 4px; }
+
+  .composer { position: relative; padding: 14px; border: 2px solid transparent; border-radius: 30px; background: linear-gradient(in oklab, color-mix(in oklab, var(--box) 90%, var(--ink)), var(--box)) padding-box; box-shadow: var(--lit), 0 14px 28px -12px var(--shade); transition: border-color calc(200ms * var(--slow)) ease; }
+  .composer:focus-within { border-color: color-mix(in oklab, var(--brand) 55%, transparent); }
+  .composer.edit { border-color: var(--brand); }
+  .wrap { overflow: hidden; }
+  .wrap.move { transition: height calc(var(--fold) * var(--slow)) var(--ease-move); }
+  textarea { display: block; width: 100%; resize: none; border: 0; outline: 0; background: none; color: inherit; font: inherit; line-height: 1.5; padding: 4px 6px 8px; field-sizing: content; min-height: 58px; max-height: 38vh; caret-color: var(--brand); }
+  textarea::placeholder { color: var(--sub); opacity: 1; }
+  .editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 4px 4px 4px 12px; border-radius: 16px; background: var(--tint); }
+  .editbar p { flex: 1 1 260px; margin: 0; }
+  .editbar small { display: block; font-size: 13px; color: color-mix(in oklab, var(--ink) 78%, var(--tint)); }
+  .editbar small:empty { display: none; }
+  .efold > div { overflow: hidden; }
+  .efold.open { transition-delay: 0s, calc(240ms * var(--slow)), 0s; } /* teksnya muncul setelah bubble lewat */
+  .efold .pad { padding-bottom: 8px; }
+  .btn { height: 32px; padding: 0 12px; border-radius: 999px; white-space: nowrap; transition: transform 140ms var(--ease-out); }
+  .btn:hover { background: var(--hover); }
+  .btn:active { transform: scale(0.95); }
+  .tools { display: flex; align-items: center; gap: 10px; color: var(--sub); }
+  .send { margin-left: auto; width: 46px; height: 38px; display: grid; place-items: center; border-radius: 26px 26px 12px 12px; background: var(--hover); color: var(--sub); transition: transform 140ms var(--ease-out), background-color 150ms ease, color 150ms ease; }
+  .send:not([data-state="idle"]) { background: var(--brand); color: var(--on-brand); box-shadow: 0 3px 0 color-mix(in oklab, var(--brand) 52%, #000); }
+  .send:active { transform: translateY(3px) scale(0.94); }
+  .send svg { grid-area: 1 / 1; transition: opacity 120ms ease; }
+  .send .stop { fill: currentColor; stroke: none; }
+  .send:not([data-state="stop"]) .stop, .send[data-state="stop"] .up { opacity: 0; }
+
+  .ghost { position: fixed; z-index: 9; left: 0; top: 0; overflow: hidden; pointer-events: none; background: none; box-shadow: none; will-change: transform; }
+  .ghost i { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(in oklab, color-mix(in oklab, var(--tint) 90%, var(--ink)), var(--tint)); box-shadow: var(--lit); }
+  .ghost span { position: absolute; left: 0; top: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+
+  /* Kurangi gerak: hanya fade, tinggi langsung */
+  .calm .fold, .calm .fold.open { transition-property: opacity; transition-delay: 0s; }
+  .calm .wrap.move { transition: none; }
+  .calm :is(.btn, .send):active { transform: none; }
+  @media (max-width: 520px) { .chat { padding: 8px; } .log { padding: 16px; } .bubble { max-width: 90%; } }
+</style>
+</head>
+<body>
+<div class="lab" role="group" aria-label="Pengaturan mockup">
+  <fieldset data-set="kasus"><legend>Kasus</legend><button value="singkat">Baru dihentikan</button><button value="jawaban">Jawaban panjang</button><button value="pesan">Pesan panjang</button></fieldset>
+  <fieldset data-set="tempo"><legend>Tempo</legend><button value="1">Normal</button><button value="3">3x lambat</button><button value="8">8x lambat</button></fieldset>
+  <fieldset data-set="tema"><legend>Tema</legend><button value="dark">Gelap</button><button value="light">Terang</button></fieldset>
+  <fieldset data-set="gerak"><legend>Gerak</legend><button value="penuh">Penuh</button><button value="kurangi">Kurangi</button></fieldset>
+</div>
+
+<main class="chat">
+  <header><h1>Rapikan halaman login</h1></header>
+  <div class="log" id="log" tabindex="0" role="region" aria-label="Isi chat">
+    <div id="past"></div>
+    <section id="last">
+      <div class="fold open" id="fMe"><div><div class="me">
+        <div class="bubble" id="bubble"></div>
+        <div class="acts" id="acts"><button id="edit" aria-label="Edit pesan" title="Edit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></svg></button></div>
+      </div></div></div>
+      <div class="fold" id="fStrip"><div><div class="strip"><span id="stripText">Jawaban disembunyikan</span><button id="peek" aria-expanded="false" aria-controls="fAi">Tampilkan</button></div></div></div>
+      <div class="fold open" id="fAi"><div><div class="state" id="state" role="status"></div><div class="ai" id="ai"></div><div class="files" id="files"></div></div></div>
+    </section>
+  </div>
+  <form class="composer" id="composer">
+    <div class="fold efold" id="fBar"><div><div class="pad"><div class="editbar">
+      <p>Mengedit pesan. Jawaban diganti saat dikirim.<small id="warn"></small></p>
+      <button type="button" class="btn" id="cancel">Batal</button>
+    </div></div></div></div>
+    <div class="wrap" id="wrap"><textarea id="input" rows="1" aria-label="Pesan" placeholder="Tulis pesan"></textarea></div>
+    <div class="tools"><button class="send" id="send" data-state="idle" aria-label="Kirim"><svg class="up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></svg><svg class="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" /></svg></button></div>
+  </form>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement, log = $("log"), input = $("input"), wrap = $("wrap"), bubble = $("bubble");
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* ---------- Isi contoh ---------- */
+  const longReply = [
+    "Saya sudah membaca alur login dari halaman sampai ke pemanggilan server. Ada empat hal yang perlu dibenahi.",
+    "1. Kegagalan jaringan belum dibedakan dari kata sandi yang salah. Keduanya menampilkan pesan yang sama, sehingga pengguna mencoba ulang kata sandi padahal internetnya terputus.",
+    "2. Tombol Masuk masih bisa ditekan berkali-kali saat permintaan pertama belum selesai. Akibatnya beberapa sesi bisa dibuat sekaligus.",
+    "3. Pesan galat hilang begitu pengguna mulai mengetik, sebelum sempat dibaca.",
+    "4. Fokus tidak kembali ke kolom kata sandi setelah gagal.",
+    "Saya mulai dari pemisahan jenis galat, karena tiga perbaikan lain bergantung padanya. Fungsi masuk sekarang mengembalikan salah satu dari tiga hasil: berhasil, ditolak, atau tidak terhubung.",
+    "Berikutnya tombol Masuk dikunci selama permintaan berjalan dan dibuka lagi setelah ada hasil. Lebar tombol tidak berubah supaya formulir tidak bergeser.",
+    "Sekarang saya memindahkan pesan galat ke bawah kolom yang bersangkutan, lalu",
+  ].join("\n\n");
+  const short = "Tolong rapikan fungsi login dan tambahkan penanganan error.";
+  const cases = {
+    singkat: { text: short, reply: "Baik. Saya baca dulu fungsi login-nya. Ada dua hal yang perlu dibenahi: kegagalan jaringan belum", files: 0 },
+    jawaban: { text: short, reply: longReply, files: 2 },
+    pesan: { text: "Tolong rapikan halaman login:\n\n- bedakan salah kata sandi dan internet terputus\n- kunci tombol Masuk selama proses berjalan\n- pesan galat tampil di bawah kolomnya, jangan di atas halaman\n- fokus kembali ke kolom kata sandi setelah gagal\n\nJangan ubah tampilan tombolnya, dan pastikan semuanya tetap bisa dipakai dengan keyboard saja.", reply: "Baik, saya kerjakan berurutan mulai dari jenis galatnya. Fungsi masuk sekarang", files: 1 },
+  };
+  const newReply = "Siap, saya pakai versi pesan yang baru. Saya baca ulang fungsi login, lalu memisahkan galat jaringan dari kata sandi yang salah supaya pengguna tahu apa yang harus dilakukan. Setelah itu tombol Masuk saya kunci selama permintaan berjalan.";
+
+  let editing = false, original = "", stash = "", filesChanged = 0, savedScroll = 0, stream = 0, landing = 0;
+  const calm = () => root.classList.contains("calm");
+  const slow = () => Number(getComputedStyle(root).getPropertyValue("--slow"));
+  const fold = (id, open) => { $(id).classList.toggle("open", open); };
+
+  /* ---------- Penerbangan: tujuan dibaca ulang tiap frame, jadi tetap pas walau layout bergerak ---------- */
+  let flight = null;
+  const ease = (t) => { // cubic-bezier(0.45, 0.05, 0.15, 1), sama dengan --ease-move
+    let lo = 0, hi = 1, u = t;
+    for (let i = 0; i < 18; i++) { const x = 3 * (1 - u) ** 2 * u * 0.45 + 3 * (1 - u) * u * u * 0.15 + u ** 3; if (x < t) lo = u; else hi = u; u = (lo + hi) / 2; }
+    return 3 * (1 - u) ** 2 * u * 0.05 + 3 * (1 - u) * u * u + u ** 3;
+  };
+  const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  const pose = { // rupa di kedua ujung
+    bubble: { bg: 1, r: 22, tail: 6, px: 14, py: 9 },
+    composer: { bg: 0, r: 14, tail: 14, px: 6, py: 4 },
+  };
+  function fly({ text, textWidth, from, fromPose, target, toPose, onFrame, onEnd }) {
+    let g, start = from, look = fromPose;
+    if (flight) { cancelAnimationFrame(flight.raf); ({ g, at: start, look } = flight); }
+    else { g = document.createElement("div"); g.className = "ghost"; g.setAttribute("aria-hidden", "true"); g.append(document.createElement("i"), document.createElement("span")); document.body.append(g); }
+    const [bg, span] = g.children;
+    span.textContent = text; span.style.width = textWidth + "px";
+    const total = parseFloat(getComputedStyle(root).getPropertyValue("--fly")) * slow();
+    let t0 = 0; // jam mulai di frame pertama, supaya hitungan layout tidak memakan awal gerak
+    const me = (flight = { g, at: start, look, raf: 0 });
+    const step = (now) => {
+      t0 ||= now;
+      const t = now ? clamp((now - t0) / total) : 0, p = ease(t);
+      onFrame?.(t);
+      const end = box(target), at = {}, l = {};
+      for (const k in end) at[k] = lerp(start[k], end[k], p);
+      for (const k in toPose) l[k] = lerp(look[k], toPose[k], k === "bg" ? clamp(t * 1.25) : p);
+      me.at = at; me.look = l;
+      g.style.cssText = `transform:translate(${at.x}px,${at.y}px);width:${at.w}px;height:${at.h}px;border-radius:${l.r}px ${l.r}px ${l.tail}px ${l.r}px`;
+      bg.style.opacity = l.bg;
+      span.style.transform = `translate(${l.px}px,${l.py}px)`;
+      // Ujung composer: teks bayangan bertukar dengan teks asli di 25% terakhir.
+      span.style.opacity = toPose === pose.composer ? 1 - clamp((t - 0.75) / 0.25) : 1;
+      if (t < 1) me.raf = requestAnimationFrame(step);
+      else { g.remove(); flight = null; onEnd?.(); }
+    };
+    step(0);
+  }
+  const dropFlight = () => { if (flight) { cancelAnimationFrame(flight.raf); flight.g.remove(); flight = null; } };
+
+  /* ---------- Composer ---------- */
+  function setInput(text) { // tinggi membuka halus, bukan melompat
+    const h0 = wrap.getBoundingClientRect().height;
+    wrap.classList.remove("move"); wrap.style.height = "";
+    input.value = text; refresh();
+    const h1 = wrap.getBoundingClientRect().height;
+    if (calm() || Math.abs(h0 - h1) < 1) return;
+    wrap.style.height = h0 + "px"; wrap.offsetHeight; wrap.classList.add("move"); wrap.style.height = h1 + "px";
+  }
+  wrap.addEventListener("transitionend", (e) => { if (e.target === wrap) { wrap.classList.remove("move"); wrap.style.height = ""; } });
+  function refresh() {
+    const s = $("send");
+    s.dataset.state = stream ? "stop" : input.value.trim() ? "send" : "idle";
+    s.setAttribute("aria-label", stream ? "Hentikan (Esc)" : "Kirim");
+  }
+  const fadeInput = () => input.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 * slow(), easing: "ease" });
+
+  /* ---------- Edit, batal, kirim ---------- */
+  function bubbleOnScreen() { const b = box(bubble), l = box(log); return b.y + b.h > l.y && b.y < l.y + l.h; }
+
+  function beginEdit() {
+    if (editing || stream) return;
+    clearTimeout(landing);
+    editing = true;
+    const text = original, from = box(bubble), canFly = !calm() && (flight || bubbleOnScreen());
+    if (!flight) savedScroll = log.scrollTop;
+    stash = input.value;
+    $("warn").textContent = filesChanged ? `${filesChanged} file yang sudah diubah AI tidak ikut dikembalikan.` : "";
+    bubble.classList.add("away");
+    fold("fMe", false); fold("fAi", false); fold("fStrip", true); fold("fBar", true);
+    setPeek(false);
+    $("composer").classList.add("edit");
+    setInput(text);
+    input.focus({ preventScroll: true }); input.setSelectionRange(text.length, text.length);
+    if (!canFly) { dropFlight(); input.style.opacity = ""; fadeInput(); return; }
+    input.style.opacity = 0;
+    fly({
+      text, textWidth: from.w - 27.5, from, fromPose: pose.bubble, target: wrap, toPose: pose.composer,
+      onFrame: (t) => { input.style.opacity = clamp((t - 0.72) / 0.28); },
+      onEnd: () => { input.style.opacity = ""; },
+    });
+  }
+
+  // Bubble kembali ke chat: dipakai Batal (teks lama) dan Kirim (teks baru).
+  function returnBubble(text, scroll, onEnd) {
+    const from = box(wrap);
+    editing = false;
+    bubble.textContent = text; bubble.classList.add("away");
+    fold("fMe", true); fold("fStrip", false); fold("fBar", false);
+    $("composer").classList.remove("edit");
+    setInput(stash); input.style.opacity = ""; fadeInput();
+    const done = () => { scroll(); bubble.classList.remove("away"); onEnd?.(); };
+    if (calm()) { dropFlight(); done(); return; }
+    fly({ text, textWidth: box(bubble).w - 27.5, from, fromPose: pose.composer, target: bubble, toPose: pose.bubble, onFrame: scroll, onEnd: done });
+  }
+  function cancelEdit() {
+    if (!editing) return;
+    fold("fAi", true);
+    returnBubble(original, () => { log.scrollTop = savedScroll; });
+    input.focus({ preventScroll: true });
+  }
+  const toBottom = () => { log.scrollTop = log.scrollHeight; };
+
+  function send() {
+    const text = input.value.trim();
+    if (!text || stream) return;
+    clearTimeout(landing);
+    if (editing) {
+      fold("fAi", false);
+      original = text; filesChanged = 0; $("acts").classList.remove("keep");
+      returnBubble(text, toBottom, () => { landing = setTimeout(() => start(newReply), 60 * slow()); });
+      return;
+    }
+    dropFlight();
+    const old = document.createElement("div"); old.className = "past";
+    const me = document.createElement("div"); me.className = "me";
+    const b = document.createElement("div"); b.className = "bubble"; b.textContent = original; me.append(b);
+    const a = document.createElement("div"); a.className = "ai"; a.textContent = $("ai").textContent;
+    old.append(me, a); $("past").append(old);
+    original = text; bubble.textContent = text; bubble.classList.remove("away"); filesChanged = 0; $("acts").classList.remove("keep");
+    setInput(""); start(newReply);
+    if (!calm()) bubble.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 240 * slow(), easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+  }
+  function start(reply) {
+    clearInterval(stream);
+    const words = reply.split(/(?<= )/); let i = 0;
+    $("ai").textContent = ""; $("files").textContent = ""; $("state").textContent = "Bekerja\u2026"; $("edit").hidden = true;
+    fold("fAi", true);
+    stream = setInterval(() => {
+      const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+      $("ai").textContent += words[i++] ?? "";
+      if (atEnd) toBottom();
+      if (i >= words.length) finish("Selesai", false);
+    }, 90);
+    refresh(); toBottom();
+  }
+  function finish(label, stopped) {
+    clearInterval(stream); stream = 0;
+    $("state").textContent = label; $("edit").hidden = false; $("acts").classList.toggle("keep", stopped); refresh();
+  }
+  function setPeek(on) { $("stripText").textContent = on ? "Jawaban lama" : "Jawaban disembunyikan"; $("peek").textContent = on ? "Sembunyikan" : "Tampilkan"; $("peek").setAttribute("aria-expanded", on); }
+
+  $("edit").onclick = beginEdit;
+  $("cancel").onclick = cancelEdit;
+  $("peek").onclick = () => { const on = $("peek").getAttribute("aria-expanded") !== "true"; setPeek(on); fold("fAi", on); };
+  $("composer").onsubmit = (e) => { e.preventDefault(); if (stream) finish("Dihentikan", true); else send(); };
+  input.oninput = refresh;
+  input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!stream) send(); } };
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && stream && !e.isComposing) finish("Dihentikan", true); });
+
+  /* ---------- Bilah uji ---------- */
+  function reset(name) {
+    const c = cases[name];
+    dropFlight(); clearInterval(stream); clearTimeout(landing); stream = 0; editing = false; stash = "";
+    $("past").innerHTML = '<div class="past"><div class="me"><div class="bubble">Halaman mana yang menangani login?</div></div><div class="ai">Formulirnya ada di halaman Masuk, dan pemanggilan ke server ada di satu fungsi terpisah yang juga dipakai saat sesi habis.</div></div>';
+    original = c.text; bubble.textContent = c.text; bubble.classList.remove("away");
+    $("ai").textContent = c.reply; filesChanged = c.files; $("files").textContent = c.files ? `${c.files} file diubah` : "";
+    fold("fMe", true); fold("fAi", true); fold("fStrip", false); fold("fBar", false); setPeek(false);
+    $("composer").classList.remove("edit"); wrap.classList.remove("move"); wrap.style.height = ""; input.value = ""; input.style.opacity = "";
+    finish("Dihentikan", true);
+    log.scrollTop = 0;
+    if (name === "jawaban") log.scrollTop = box(bubble).y - box(log).y - 40;
+  }
+  const apply = {
+    kasus: reset,
+    tempo: (v) => root.style.setProperty("--slow", v),
+    tema: (v) => { root.dataset.theme = v; },
+    gerak: (v) => root.classList.toggle("calm", v === "kurangi"),
+  };
+  const query = new URLSearchParams(location.search);
+  const initial = { kasus: "singkat", tempo: "1", tema: "dark", gerak: matchMedia("(prefers-reduced-motion: reduce)").matches ? "kurangi" : "penuh" };
+  document.querySelectorAll(".lab fieldset").forEach((set) => {
+    const pick = (v) => { set.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.value === v)); apply[set.dataset.set](v); };
+    set.onclick = (e) => { const b = e.target.closest("button"); if (b) pick(b.value); };
+    pick(query.get(set.dataset.set) ?? initial[set.dataset.set]);
+  });
+</script>
+</body>
+</html>
