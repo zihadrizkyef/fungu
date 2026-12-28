@@ -3,6 +3,10 @@ import { ImagePreviewDialog } from "@/components/ai-elements/image-preview-dialo
 import { cn } from "@/components/lib/utils.js";
 import { useImageFilePreview, type ImageFilePreviewContext } from "@/hooks/useImageFilePreview.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import {
+  isLinkClickFromTextSelection,
+  selectableLinkProps,
+} from "@/lib/conversationSelectionGuard.js";
 
 export function ConversationImageFileMention({
   href,
@@ -25,13 +29,16 @@ export function ConversationImageFileMention({
       <button
         type="button"
         data-image-file-mention=""
+        {...selectableLinkProps}
         aria-haspopup="dialog"
         aria-label={`${intl.formatMessage({ id: "chat.attachments.preview.open" })}: ${label}`}
         className={cn(
           className,
-          "cursor-pointer rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "cursor-pointer select-text rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         )}
-        onClick={() => void preview.open()}
+        onClick={(event) => {
+          if (!isLinkClickFromTextSelection(event)) void preview.open();
+        }}
       >
         {children}
       </button>

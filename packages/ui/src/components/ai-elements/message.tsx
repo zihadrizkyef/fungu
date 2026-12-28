@@ -78,6 +78,10 @@ import {
 } from "@/components/ai-elements/markdown-image.js";
 import { STREAMDOWN_CONTROLS } from "@/components/ai-elements/streamdown-controls.js";
 import { resolveMessageLinkOpenTarget } from "@/embeddedBrowserHelpers.js";
+import {
+  isLinkClickFromTextSelection,
+  selectableLinkProps,
+} from "@/lib/conversationSelectionGuard.js";
 import { buildFileLinkLineFocus, type CodeViewerSource } from "@/lib/codeViewer.js";
 import { persistLastSelectedEditorId } from "@/lib/editorPreference.js";
 import {
@@ -1574,7 +1578,7 @@ function MessageExternalLink({
   const handleClick = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
       onClick?.(event);
-      if (event.defaultPrevented) {
+      if (event.defaultPrevented || isLinkClickFromTextSelection(event)) {
         return;
       }
 
@@ -1602,10 +1606,11 @@ function MessageExternalLink({
           type="button"
           className={cn(
             messageLinkClassName,
-            "cursor-pointer bg-transparent p-0 text-left",
+            "cursor-pointer select-text bg-transparent p-0 text-left",
             className,
           )}
           title={href}
+          {...selectableLinkProps}
           {...props}
           // markdown 外链之前被统一降级成 span，用户看得到链接却点不开。
           // 这里仍阻断原生 a 标签跳转，但不再把所有 http/https 都默认送进内置浏览器。
@@ -1649,9 +1654,12 @@ const MessageFileLinkButton = forwardRef<HTMLButtonElement, MessageFileLinkButto
       <button
         ref={ref}
         type="button"
-        className={cn(messageFileLinkClassName, "cursor-pointer", className)}
+        className={cn(messageFileLinkClassName, "cursor-pointer select-text", className)}
         title={fileLink.path}
-        onClick={onOpen}
+        onClick={(event) => {
+          if (!isLinkClickFromTextSelection(event)) onOpen();
+        }}
+        {...selectableLinkProps}
         {...props}
       >
         <FileDisplayIcon src={fileIconSrc} size={16} className="ml-0.5 shrink-0 self-center" />
