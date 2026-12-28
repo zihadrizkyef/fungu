@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { nextFunguVersion } from "./fungu-version.mjs";
 import { quoteArgsForWindowsShell } from "./spawn-command.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -94,22 +95,32 @@ const rootPackage = JSON.parse(await readFile(join(repoRoot, "package.json"), "u
 const rootPackageLockPath = join(repoRoot, "package-lock.json");
 
 if (requestedVersion) {
+  // `auto`: level semver dihitung dari commit sejak tag rilis versi sekarang.
+  const nextVersion =
+    requestedVersion === "auto"
+      ? nextFunguVersion(
+          rootPackage.version,
+          (
+            await runCapture("git", ["log", `v${rootPackage.version}..HEAD`, "-z", "--format=%B"])
+          ).split("\0"),
+        )
+      : requestedVersion;
   // Versi dipakai build-meta (extraMetadata.version) dan dicek test engineering lewat package-lock.
-  if (!/^\d+\.\d+\.\d+$/.test(requestedVersion)) {
-    console.error(`fungu-release: --version harus semver stabil, mis. 4.0.1 (sekarang "${requestedVersion}")`);
+  if (!/^\d+\.\d+\.\d+$/.test(nextVersion)) {
+    console.error(`fungu-release: --version harus semver stabil, mis. 4.0.1 (sekarang "${nextVersion}")`);
     process.exit(1);
   }
-  rootPackage.version = requestedVersion;
+  rootPackage.version = nextVersion;
   await writeFile(
     join(repoRoot, "package.json"),
     `${JSON.stringify(rootPackage, null, 2)}\n`,
     "utf8",
   );
   const packageLock = JSON.parse(await readFile(rootPackageLockPath, "utf8"));
-  packageLock.version = requestedVersion;
-  if (packageLock.packages?.[""]) packageLock.packages[""].version = requestedVersion;
+  packageLock.version = nextVersion;
+  if (packageLock.packages?.[""]) packageLock.packages[""].version = nextVersion;
   await writeFile(rootPackageLockPath, `${JSON.stringify(packageLock, null, 2)}\n`, "utf8");
-  console.log(`fungu-release: versi root diubah ke ${requestedVersion}.`);
+  console.log(`fungu-release: versi root diubah ke ${nextVersion}.`);
   console.log("Langkah berikutnya: commit + push, lalu jalankan `pnpm fungu:release`.");
   process.exit(0);
 }
@@ -118,7 +129,7 @@ const version = String(rootPackage.version ?? "").trim();
 if (!/^\d+\.\d+\.\d+$/.test(version)) {
   console.error(
     `fungu-release: versi root package.json harus semver stabil (sekarang "${version}"). ` +
-      "Naikkan patch sebelum rilis.",
+      "Naikkan versi sebelum rilis.",
   );
   process.exit(1);
 }

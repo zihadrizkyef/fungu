@@ -10,6 +10,7 @@
   - **Default (prompt tidak meminta test):** push cepat dengan `git push`, tanpa pengecekan. Untuk perubahan kode tetap jalankan `pnpm typecheck` dan `pnpm lint` sebelum commit; perubahan dokumen saja tidak perlu pengecekan.
   - **Prompt meminta test sebelum push** (misalnya "lakukan test sebelum push", "push dengan cek lengkap", "cek lengkap dulu"): commit semua perubahan dulu (hook menolak worktree kotor), lalu push dengan `FUNGU_FULL_PRE_PUSH=1 git push` (PowerShell: `$env:FUNGU_FULL_PRE_PUSH = "1"; git push`). Bila ada langkah yang gagal, push batal; laporkan output kegagalannya dan jangan melewatinya dengan `--no-verify`.
   - Jangan menjalankan cek lengkap atas inisiatif sendiri; sarankan saja bila perubahan menyentuh protokol, schema DB, kebijakan arsitektur, atau hasil sinkron upstream.
+- Versi rilis memakai semantic versioning yang dihitung dari pesan commit ([aturan](docs/fungu/pembaruan-otomatis.md#versi)): fitur ditulis `Fungu: …`, perbaikan bug `Fungu fix: …`, perubahan tidak kompatibel `Fungu!: …`.
 - Bagian di bawah ini adalah aturan bawaan ZCode dan tetap berlaku.
 
 ## Istilah: dua jalur Claude

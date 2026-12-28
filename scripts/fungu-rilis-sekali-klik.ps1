@@ -3,7 +3,7 @@
 #
 # Build selalu dari worktree khusus `Fungu-worktrees\_rilis` yang di-reset ke origin/main, supaya
 # perubahan lokal yang belum di-commit di folder kerja tidak ikut terbuild dan tidak memblokir rilis.
-# Bila versi di origin/main sudah pernah dirilis, versi patch dinaikkan, di-commit, dan di-push dulu.
+# Bila versi di origin/main sudah pernah dirilis, versi dinaikkan menurut semver, di-commit, dan di-push dulu.
 $ErrorActionPreference = "Stop"
 
 function Invoke-Step([string]$Label, [scriptblock]$Block) {
@@ -39,10 +39,9 @@ try {
   # Lewat cmd supaya stderr gh ("release not found") tidak jadi error PowerShell 5.1.
   cmd /c "gh release view v$version --repo $slug >nul 2>&1"
   if ($LASTEXITCODE -eq 0) {
-    $parts = $version.Split(".")
-    $next = "$($parts[0]).$($parts[1]).$([int]$parts[2] + 1)"
+    Invoke-Step "Hitung versi berikutnya" { pnpm fungu:release --version auto }
+    $next = (Get-Content package.json -Raw | ConvertFrom-Json).version
     Write-Host "v$version sudah dirilis; naik ke $next." -ForegroundColor Yellow
-    Invoke-Step "Naikkan versi ke $next" { pnpm fungu:release --version $next }
     Invoke-Step "Commit versi" { git commit -am "chore: Fungu $next" }
     Invoke-Step "Push versi ke main" { git push origin HEAD:main }
     Invoke-Step "Ambil origin/main lagi" { git fetch origin }

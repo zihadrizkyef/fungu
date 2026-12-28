@@ -88,15 +88,25 @@ URL manifest yang dibakar di aplikasi:
 ## Versi
 
 Versi aplikasi diambil dari `package.json` root (`build-metadata.mjs` → `extraMetadata.version`).
-Setiap rilis Fungu menaikkan versi patch di root agar semver naik, mis. `4.0.0` → `4.0.1`.
-Jangan memakai prerelease (`4.0.1-fungu.1`) karena semver menganggapnya lebih rendah dari `4.0.0`.
+Setiap rilis menaikkan versi menurut semantic versioning `X.Y.Z`, dihitung dari pesan commit sejak
+tag rilis terakhir (`scripts/fungu-version.mjs`):
+
+| Angka | Naik bila | Penanda pesan commit |
+| --- | --- | --- |
+| X (major) | data atau pengaturan lama tidak kompatibel, termasuk pindah basis upstream yang begitu | `Fungu!: …` atau baris `BREAKING CHANGE: …` |
+| Y (minor) | ada fitur baru atau perubahan perilaku | `Fungu: …` (dan pesan lain yang tidak bertanda) |
+| Z (patch) | hanya perbaikan bug | `fix: …` atau `Fungu fix: …` |
+
+`chore:`, `docs:`, `test:`, `style:`, `ci:`, `build:`, dan commit merge tidak menaikkan Y. Jangan
+memakai prerelease (`4.0.1-fungu.1`) karena semver menganggapnya lebih rendah dari `4.0.0`. Rilis
+`4.0.1`–`4.0.40` dibuat sebelum aturan ini dan hanya menaikkan Z.
 
 ## Cara rilis
 
 ```bash
 # 1. naikkan versi root (package.json + package-lock.json), lalu commit + push
-pnpm fungu:release --version 4.0.1
-git commit -am "chore: Fungu 4.0.1" && git push
+pnpm fungu:release --version auto   # atau angka eksplisit, mis. 4.1.0
+git commit -am "chore: Fungu <versi>" && git push
 
 # 2. build + buat release v<versi> + unggah exe/blockmap/latest.yml
 pnpm fungu:release
@@ -109,7 +119,7 @@ Klik 2x `rilis-fungu.cmd` di root repo. Skrip (`scripts/fungu-rilis-sekali-klik.
 memakai worktree khusus `Documents\Claude\Fungu-worktrees\_rilis`, menyamakannya dengan
 `origin/main`, menjalankan `pnpm install`, lalu:
 
-1. Bila `v<versi>` di `package.json` sudah ada di GitHub Releases, versi patch dinaikkan, di-commit
+1. Bila `v<versi>` di `package.json` sudah ada di GitHub Releases, versi dinaikkan menurut §Versi, di-commit
    (`chore: Fungu <versi>`), dan di-push ke `main`.
 2. `pnpm fungu:release` membangun dan menerbitkan rilis.
 
