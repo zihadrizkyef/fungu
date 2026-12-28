@@ -53,6 +53,11 @@ describe("claudePermissionModeFromSessionMode", () => {
 });
 
 describe("buildClaudeChatArgs permission mode", () => {
+  it("memberi tahu Claude CLI bahwa chat merender gambar", () => {
+    const args = buildClaudeChatArgs();
+    expect(args[args.indexOf("--append-system-prompt") + 1]).toContain("![description](");
+  });
+
   it("forwards the mapped mode as --permission-mode", () => {
     expect(buildClaudeChatArgs({ permissionMode: "bypassPermissions" })).toContain(
       "--permission-mode",

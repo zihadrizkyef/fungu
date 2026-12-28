@@ -4,7 +4,7 @@
  */
 export const acpEngineModule = {
   id: "acp-engine",
-  requires: ["acp", "external-engine", "zcode-cli"],
+  requires: ["chat-image-hint", "acp", "external-engine", "zcode-cli"],
   provides: ["acp-engine"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;

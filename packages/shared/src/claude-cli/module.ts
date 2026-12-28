@@ -4,7 +4,7 @@
  */
 export const claudeCliModule = {
   id: "claude-cli",
-  requires: [],
+  requires: ["chat-image-hint"],
   provides: ["claude-cli"],
   publicEntrypoints: ["index.ts", "contract.ts"],
 } as const;

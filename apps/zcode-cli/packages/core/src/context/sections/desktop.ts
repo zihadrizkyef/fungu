@@ -1,3 +1,4 @@
+import { CHAT_IMAGE_HINT } from "@zcode/shared/chat-image-hint";
 import type { ContextSection } from "../types.js";
 import { estimateTokens } from "../utils.js";
 
@@ -30,6 +31,7 @@ export function buildDesktopContextContent(hasGenUiOutputDirectory: boolean): st
     "- Return local web URLs as Markdown links (e.g., [label](http://127.0.0.1:8080)).",
     "- File should be an absolute path or include the workspace folder segment so it can be resolved relative to the workspace.",
     "- Unless otherwise specified, return local file references as Markdown links (e.g., [name.md](/absolute/path/to/name.md)).",
+    `- ${CHAT_IMAGE_HINT}`,
     "",
     "### Inline Code Comments",
     "- Use the ::code-comment{...} directive when you need to attach feedback directly to specific code lines.",

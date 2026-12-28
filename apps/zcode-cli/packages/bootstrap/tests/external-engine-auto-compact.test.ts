@@ -103,7 +103,9 @@ async function runTwoPrompts(used: number, autoCompactTokens?: number) {
   await controller.close();
   const prompts = peer.received
     .filter((m) => m.method === "session/prompt")
-    .map((m) => (m.params?.prompt as { text: string }[])[0]?.text);
+    .map((m) => (m.params?.prompt as { text: string }[])[0]?.text)
+    // Petunjuk gambar di prompt pertama diuji di opencode-acp-runtime.test.ts.
+    .map((text) => text?.replace(/^<fungu_display_hint>.*?<\/fungu_display_hint>\n\n/s, ""));
   return { prompts, events };
 }
 

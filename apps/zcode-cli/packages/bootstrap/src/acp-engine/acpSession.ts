@@ -55,7 +55,7 @@ import {
   handleSessionInfoUpdate,
   type AcpStreamPort,
 } from "./acpStream.js";
-import type { AcpActiveTurn, AcpToolRecord } from "./acpTurn.js";
+import { createImageHintPrefixer, type AcpActiveTurn, type AcpToolRecord } from "./acpTurn.js";
 import {
   AcpTurnError,
   EMPTY_ACP_CONFIG,
@@ -123,6 +123,7 @@ const num = (value: unknown): number => (typeof value === "number" && Number.isF
 export class AcpEngineSession {
   private readonly cwd: string;
   private proc: AcpProcessHandle | null = null;
+  private readonly imageHint = createImageHintPrefixer();
   private ready: Promise<void> | null = null;
   private acpSessionId: string | null;
   /** Config state dari hasil sesi/respons terakhir: daftar model, model aktif, mode aktif. */
@@ -547,7 +548,7 @@ export class AcpEngineSession {
         return;
       }
       const prompt = acpPromptBlocks(
-        options.contextPrefix ? options.contextPrefix + input : input,
+        this.imageHint(proc, options.contextPrefix ? options.contextPrefix + input : input),
         options.attachments ?? [],
       );
       const response = asRecord(

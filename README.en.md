@@ -68,6 +68,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 | Composer and canvas motion: banners, queue, attachments, Send/Stop, and canvas nodes and bars animate in and out; edit mode dims the edited turn and highlights the composer, and "Cancel & edit" also appears for stopped turns with a partial reply | [docs/fungu/animasi.md](docs/fungu/animasi.md) | Desktop and Web; not yet checked in a real window |
 | Readable annotations in the composer: each annotation's comment and quote show above the input, can be edited in place, and appear in full on the sent message | [docs/fungu/anotasi-composer.md](docs/fungu/anotasi-composer.md) | Desktop and Web |
 | Markdown in chat: code blocks, inline code, quotes, and lists are styled in the composer and rendered in sent message bubbles; Enter inside a code block inserts a new line | [docs/fungu/composer-markdown.md](docs/fungu/composer-markdown.md) | Desktop and Web |
+| Images inline in chat: the model knows the chat renders images (e.g. a QR code to scan) instead of opening a photo viewer | [docs/fungu/gambar-di-chat.md](docs/fungu/gambar-di-chat.md) | Desktop and Web |
 
 ### Syncing with upstream
 

@@ -2,6 +2,7 @@
  * Pure parts of the Claude chat runtime: CLI arguments, stdin lines, child env, and reading
  * streamed deltas and the end-of-turn marker from stream-json. No process or file access.
  */
+import { CHAT_IMAGE_HINT } from "../chat-image-hint/index.js";
 import type {
   ClaudeChatArgsOptions,
   ClaudePermissionAnswer,
@@ -46,6 +47,8 @@ export function buildClaudeChatArgs(options: ClaudeChatArgsOptions = {}): string
     "--include-partial-messages",
     "--permission-prompt-tool",
     "stdio",
+    "--append-system-prompt",
+    CHAT_IMAGE_HINT,
   ];
   if (options.permissionMode) args.push("--permission-mode", options.permissionMode);
   if (options.resumeSessionId) args.push("--resume", options.resumeSessionId);

@@ -5,6 +5,7 @@
  * through the stream hooks, never through extra fields here.
  */
 import type { PartId } from "@zcode/contracts";
+import { CHAT_IMAGE_HINT } from "@zcode/shared/chat-image-hint";
 import type { ExternalActiveTurn } from "../external-engine/index.js";
 
 /** One tracked turn: the shared external-engine turn shape (external-engine/turn.ts). */
@@ -30,4 +31,17 @@ export interface AcpToolRecord {
   emitted: boolean;
   /** `ToolCallResult` already emitted. */
   finished: boolean;
+}
+
+/**
+ * ACP tidak punya saluran system prompt, jadi petunjuk gambar menumpang di prompt pertama tiap
+ * proses (docs/fungu/gambar-di-chat.md). Command `/...` harus tetap berada di awal teks.
+ */
+export function createImageHintPrefixer(): (proc: object, text: string) => string {
+  const hinted = new WeakSet<object>();
+  return (proc, text) => {
+    if (hinted.has(proc) || text.startsWith("/")) return text;
+    hinted.add(proc);
+    return `<fungu_display_hint>${CHAT_IMAGE_HINT}</fungu_display_hint>\n\n${text}`;
+  };
 }

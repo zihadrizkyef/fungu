@@ -2059,10 +2059,23 @@ modules:
     roots:
       - packages/shared/src/claude-cli
     managed: true
-    requires: []
+    requires:
+      - chat-image-hint
     publicEntrypoints:
       - packages/shared/src/claude-cli/index.ts
       - packages/shared/src/claude-cli/contract.ts
+    layers:
+      domain: .
+    owner: conversation
+  # chat-image-hint: Fungu, teks petunjuk gambar di chat (docs/fungu/gambar-di-chat.md)
+  - id: chat-image-hint
+    roots:
+      - packages/shared/src/chat-image-hint
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/shared/src/chat-image-hint/index.ts
+      - packages/shared/src/chat-image-hint/contract.ts
     layers:
       domain: .
     owner: conversation
@@ -2347,6 +2360,7 @@ modules:
       - apps/zcode-cli/packages/bootstrap/src/acp-engine
     managed: true
     requires:
+      - chat-image-hint
       - acp
       - external-engine
       - zcode-cli

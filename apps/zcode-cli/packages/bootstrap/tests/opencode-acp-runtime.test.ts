@@ -3,6 +3,7 @@
 // Cakupan T6: pong (stream teks), tolak model non-gratis, galat model/proses/tidak terpasang.
 // Cakupan T7: pemetaan tool (`Read`/`Edit`/`Write`/`Bash`/`Grep`/`WebFetch`) + path absolut.
 // Cakupan T8: izin (dialog/auto-allow/jawaban ACP) + mode (ask, guarded, full access, plan).
+import { CHAT_IMAGE_HINT } from "@zcode/shared/chat-image-hint";
 import { describe, expect, it, vi } from "vitest";
 import { resolve } from "node:path";
 import {
@@ -681,14 +682,26 @@ function storedMessage(
 }
 
 /** The prompt text opencode received (catch-up block and input share the first text block). */
-const promptTextOf = (message: RpcMessage): string =>
+const rawPromptText = (message: RpcMessage): string =>
   (message.params?.prompt as Array<{ text?: string }> | undefined)?.[0]?.text ?? "";
 
-const promptText = (message: RpcMessage): string => {
-  const blocks = message.params?.prompt;
-  const first = Array.isArray(blocks) ? (blocks[0] as { text?: string }) : undefined;
-  return first?.text ?? "";
-};
+/** Tanpa petunjuk gambar yang menumpang di prompt pertama tiap proses (diuji terpisah). */
+const promptTextOf = (message: RpcMessage): string =>
+  rawPromptText(message).replace(/^<fungu_display_hint>.*?<\/fungu_display_hint>\n\n/s, "");
+
+describe("ACP: petunjuk gambar di chat", () => {
+  it("menyisipkannya sekali per proses dan melewati slash command", async () => {
+    const peer = standardPeer({ "session/prompt": answering(["ok"]) });
+    const { session } = createSession(peer);
+    for (const input of ["/init", "satu", "dua"]) {
+      const receipt = session.admitPrompt(input, { traceContext, model: FREE_MODEL });
+      if (receipt.kind === "started") await receipt.completion;
+    }
+    const sent = peer.received.filter((m) => m.method === "session/prompt").map(rawPromptText);
+    expect(sent).toEqual(["/init", `<fungu_display_hint>${CHAT_IMAGE_HINT}</fungu_display_hint>\n\nsatu`, "dua"]);
+    await session.close();
+  });
+});
 
 describe("opencode runtime: stop (T9 scenario 6)", () => {
   it("kills the process tree when opencode ignores session/cancel after 5 seconds", async () => {
@@ -730,7 +743,7 @@ describe("opencode runtime: stop (T9 scenario 6)", () => {
         await vi.advanceTimersByTimeAsync(1);
       }
       expect(peer.spawns).toHaveLength(2);
-      expect(promptText(peer.received.filter((m) => m.method === "session/prompt").at(-1)!)).toBe(
+      expect(promptTextOf(peer.received.filter((m) => m.method === "session/prompt").at(-1)!)).toBe(
         "try again",
       );
       if (again.kind === "started") await again.completion;
@@ -779,7 +792,7 @@ describe("opencode runtime: queue & send-now (T9 scenario 8)", () => {
     expect(turnStarts).toHaveLength(2);
     const secondStart = events.lastIndexOf(turnStarts[1]!);
     expect(secondStart).toBeGreaterThan(drainedIndex);
-    expect(promptText(prompts[1]!)).toBe("kedua");
+    expect(promptTextOf(prompts[1]!)).toBe("kedua");
     const drained = payload(ofType(events, SessionEventType.TurnSteerDrained)[0]!);
     expect(drained.drainedInputs[0]).toMatchObject({ text: "kedua", delivery: "queue" });
     expect(payload(turnStarts[1]!).messageId).toBe(drained.drainedInputs[0].messageId);
@@ -818,7 +831,7 @@ describe("opencode runtime: queue & send-now (T9 scenario 8)", () => {
 
     peer.reply(prompts[0]!, promptResult());
     await until(() => prompts.length === 2, "drained prompt");
-    expect(promptText(prompts[1]!)).toBe("ketiga");
+    expect(promptTextOf(prompts[1]!)).toBe("ketiga");
     peer.reply(prompts[1]!, promptResult());
     await until(() => ofType(events, SessionEventType.TurnComplete).length === 2, "two turns");
     expect(events.map((event) => payload(event).response)).not.toContain("kedua");
@@ -852,7 +865,7 @@ describe("opencode runtime: queue & send-now (T9 scenario 8)", () => {
     const started = await pendingStart;
     expect(started.kind).toBe("started");
     expect(peer.methods()).toContain("session/cancel");
-    expect(promptText(prompts[1]!)).toBe("kirim sekarang");
+    expect(promptTextOf(prompts[1]!)).toBe("kirim sekarang");
 
     const completed = ofType(events, SessionEventType.TurnComplete);
     expect(completed[0] && payload(completed[0]).resultType).toBe("cancelled");
