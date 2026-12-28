@@ -5,10 +5,18 @@ import {
   $isRangeSelection,
   COMMAND_PRIORITY_CRITICAL,
   KEY_ENTER_COMMAND,
+  KEY_ARROW_DOWN_COMMAND,
+  KEY_ARROW_UP_COMMAND,
   type LexicalEditor,
 } from "lexical";
 import { isOffsetInPromptCodeBlock, parsePromptInline, parsePromptMarkdown } from "./grammar.js";
-import { $getPromptCursor, $getPromptEditorText, type PromptEditorSegment } from "./editorText.js";
+import {
+  $getPromptCursor,
+  $getPromptEditorText,
+  $setPromptCursor,
+  type PromptEditorSegment,
+} from "./editorText.js";
+import type { PromptBlock } from "./contract.js";
 
 const HIGHLIGHT_MARKER = "prompt-md-marker";
 const HIGHLIGHT_INLINE_CODE = "prompt-md-code";
@@ -144,9 +152,16 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
       if (segment.kind !== "text") continue;
       const element = editor.getElementByKey(segment.key);
       const inCode = blocks.some(
-        (block) => block.type === "code" && segment.start >= block.start && segment.end <= block.end,
+        (block) =>
+          block.type === "code" &&
+          segment.start >= block.start &&
+          segment.end <= block.end &&
+          text.slice(block.start, block.end).includes("\n"),
       );
       element?.toggleAttribute("data-md-code", inCode);
+      // Garis ejaan tetap tergambar di bawah teks transparan, dan tidak berguna untuk kode.
+      if (inCode) element?.setAttribute("spellcheck", "false");
+      else element?.removeAttribute("spellcheck");
       element?.toggleAttribute(
         "data-md-list",
         listStarts.some((start) => start >= segment.start && start < segment.end),
@@ -155,8 +170,12 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
 
     for (const block of blocks) {
       if (block.type === "code") {
+        const openEnd = text.indexOf("\n", block.start);
+        // Mode kode baru mulai setelah Enter; sebelum itu petiknya tetap terlihat.
+        if (openEnd < 0) continue;
         addBox(block.start, block.end, "rounded-md border border-border-hover bg-background/80");
-        mark(HIGHLIGHT_MARKER, block.start, block.start + block.fenceLength);
+        // Seluruh baris pembuka disembunyikan: nama bahasa hanya header, bukan isi.
+        mark(HIGHLIGHT_MARKER, block.start, openEnd);
         if (block.closeStart !== undefined) mark(HIGHLIGHT_MARKER, block.closeStart, block.end);
         continue;
       }
@@ -201,7 +220,62 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
   };
 }
 
-/** Fungu (docs/fungu/composer-markdown.md): gaya markdown di composer + Enter di blok kode. */
+type CodeBlock = Extract<PromptBlock, { type: "code" }>;
+
+function findCodeBlock(text: string, matches: (block: CodeBlock) => boolean): CodeBlock | undefined {
+  return parsePromptMarkdown(text).find(
+    (block): block is CodeBlock => block.type === "code" && matches(block),
+  );
+}
+
+/** Enter di ujung pagar pembuka: baris isi kosong, pagar penutup, dan satu baris di bawahnya. */
+function $openCodeMode(): boolean {
+  const cursor = $getPromptCursor();
+  const selection = $getSelection();
+  if (!cursor || !$isRangeSelection(selection)) return false;
+  const { text, offset } = cursor;
+  if ((text[offset] ?? "\n") !== "\n") return false;
+  const lineStart = text.lastIndexOf("\n", offset - 1) + 1;
+  const opening = findCodeBlock(
+    text,
+    (block) => block.start === lineStart && block.closeStart === undefined,
+  );
+  if (!opening || offset < opening.start + opening.fenceLength) return false;
+  selection.insertLineBreak();
+  const { key, offset: anchorOffset, type } = selection.anchor;
+  const fence = text[opening.start]!.repeat(opening.fenceLength);
+  selection.insertRawText(`\n${fence}${offset === text.length ? "\n" : ""}`);
+  selection.anchor.set(key, anchorOffset, type);
+  selection.focus.set(key, anchorOffset, type);
+  return true;
+}
+
+/** Panah bawah di baris isi terakhir keluar ke bawah blok, melewati pagar penutup yang tersembunyi. */
+function $exitCodeDown(): boolean {
+  const cursor = $getPromptCursor();
+  if (!cursor) return false;
+  const { text, offset } = cursor;
+  const block = findCodeBlock(text, (item) => offset >= item.start && offset <= item.end);
+  if (block?.closeStart === undefined) return false;
+  if (offset < block.closeStart && text.indexOf("\n", offset) + 1 !== block.closeStart) return false;
+  if (block.end < text.length) return $setPromptCursor(block.end + 1);
+  if (!$setPromptCursor(block.end)) return false;
+  const selection = $getSelection();
+  if ($isRangeSelection(selection)) selection.insertLineBreak();
+  return true;
+}
+
+/** Panah atas tepat di bawah blok masuk ke baris isi terakhir. */
+function $enterCodeUp(): boolean {
+  const cursor = $getPromptCursor();
+  if (!cursor) return false;
+  const { text, offset } = cursor;
+  const lineStart = text.lastIndexOf("\n", offset - 1) + 1;
+  const block = findCodeBlock(text, (item) => item.end + 1 === lineStart);
+  return block?.closeStart === undefined ? false : $setPromptCursor(block.closeStart - 1);
+}
+
+/** Fungu (docs/fungu/composer-markdown.md): gaya markdown di composer + mode kode. */
 export function ComposerMarkdownPlugin() {
   const [editor] = useLexicalComposerContext();
 
@@ -215,7 +289,12 @@ export function ComposerMarkdownPlugin() {
       KEY_ENTER_COMMAND,
       (event) => {
         if (!event || event.isComposing || !editor.isEditable()) return false;
-        if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
+        if (event.ctrlKey || event.metaKey || event.altKey) return false;
+        if ($openCodeMode()) {
+          event.preventDefault();
+          return true;
+        }
+        if (event.shiftKey) return false;
         const cursor = $getPromptCursor();
         const selection = $getSelection();
         if (!cursor || !$isRangeSelection(selection)) return false;
@@ -226,7 +305,23 @@ export function ComposerMarkdownPlugin() {
       },
       COMMAND_PRIORITY_CRITICAL,
     );
+    const registerArrow = (command: typeof KEY_ARROW_DOWN_COMMAND, move: () => boolean) =>
+      editor.registerCommand(
+        command,
+        (event) => {
+          if (!event || !editor.isEditable()) return false;
+          if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
+          if (!move()) return false;
+          event.preventDefault();
+          return true;
+        },
+        COMMAND_PRIORITY_CRITICAL,
+      );
+    const unregisterDown = registerArrow(KEY_ARROW_DOWN_COMMAND, $exitCodeDown);
+    const unregisterUp = registerArrow(KEY_ARROW_UP_COMMAND, $enterCodeUp);
     return () => {
+      unregisterDown();
+      unregisterUp();
       unregisterEnter();
       unregisterRoot();
       dispose();

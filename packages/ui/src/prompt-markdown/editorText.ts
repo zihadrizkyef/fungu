@@ -1,4 +1,5 @@
 import {
+  $getNodeByKey,
   $getRoot,
   $getSelection,
   $isElementNode,
@@ -60,6 +61,27 @@ export function $getPromptCursor(): { text: string; offset: number } | null {
   const key = (child ?? before)?.getKey() ?? element.getKey();
   const segment = segments.find((item) => item.key === key);
   return segment ? { text, offset: child ? segment.start : segment.end } : null;
+}
+
+/** Taruh kursor di offset teks `$getPromptEditorText`; `false` bila offset tidak bisa dipetakan. */
+export function $setPromptCursor(offset: number): boolean {
+  const { segments } = $getPromptEditorText();
+  const text = segments.find(
+    (item) => item.kind === "text" && offset >= item.start && offset <= item.end,
+  );
+  const node = text && $getNodeByKey(text.key);
+  if (text && $isTextNode(node)) {
+    node.select(offset - text.start, offset - text.start);
+    return true;
+  }
+  // Baris kosong tidak punya node teks: kursornya tepat setelah LineBreak sebelumnya.
+  const previous = segments.find((item) => item.end === offset);
+  const before = previous && $getNodeByKey(previous.key);
+  const parent = before?.getParent();
+  if (!before || !parent) return false;
+  const index = before.getIndexWithinParent() + 1;
+  parent.select(index, index);
+  return true;
 }
 
 export function $isPromptCursorInCode(): boolean {

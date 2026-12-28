@@ -1,6 +1,7 @@
 import type { PromptBlock, PromptInlinePart, PromptListItem } from "./contract.js";
 
-const FENCE_OPEN_PATTERN = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$/;
+// Pagar kode hanya sah di kolom pertama baris.
+const FENCE_OPEN_PATTERN = /^(`{3,}(?=[^`]*$)|~{3,})(.*)$/;
 const QUOTE_PATTERN = /^ {0,3}>[ \t]?/;
 const LIST_PATTERN = /^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(.*)$/;
 // Link dicocokkan lebih dulu agar backtick di dalam label/tujuan mention tidak memotongnya.
@@ -36,7 +37,7 @@ export function parsePromptMarkdown(text: string): PromptBlock[] {
     if (fence) {
       flushText(index);
       const marker = fence[1]!;
-      const closing = new RegExp(`^ {0,3}${marker[0]}{${marker.length},}[ \t]*$`);
+      const closing = new RegExp(`^${marker[0]}{${marker.length},}[ \t]*$`);
       let close = index + 1;
       while (close < lines.length && !closing.test(lines[close]!)) close += 1;
       const closed = close < lines.length;
