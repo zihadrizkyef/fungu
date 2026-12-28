@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="id" data-zcode-design data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu: penanda chat aktif</title>
+<style>
+  :root {
+    --bg: #0f1a14; --panel: #18261e; --input: #213329; --fg: #edf5ec; --muted: #a3b8a8;
+    --brand: #f2b544; --bubble: #2c4a38; --danger: #ff9d8a; --edge: #5f8a6c; --shade: #060b08;
+    --dot: #edf5ec1a; --hi: #edf5ec; --lit: inset 0 1px #edf5ec29;
+    --hue0: #f2b544; --hue1: #8ec9ee; --hue2: #cda8f2; --hue3: #7fd6c2; --hue4: #c6d66b;
+    --cap: #1d1610;
+    --font: Candara, "Trebuchet MS", system-ui, sans-serif;
+    --panel-w: 440px;
+  }
+  [data-theme="light"] {
+    --bg: #f4efe6; --panel: #fffdf9; --input: #ffffff; --fg: #2b2620; --muted: #6a6153;
+    --brand: #b86f0c; --bubble: #f0e6d2; --danger: #c0432f; --edge: #2b262057; --shade: #2b26203d;
+    --dot: #2b262029; --hi: #ffffff; --lit: inset 0 1px #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 14px/1.4 var(--font); font-variant-numeric: lining-nums; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  /* Bilah pemilih opsi (bukan bagian Fungu) */
+  .bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 24px; background: var(--panel); border-bottom: 1px solid color-mix(in oklab, var(--fg) 14%, transparent); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bar button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font-weight: 600; }
+  .bar button:hover { background: color-mix(in oklab, var(--fg) 8%, transparent); color: var(--fg); }
+  .bar button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  .tools { display: flex; gap: 4px; margin-left: auto; }
+
+  main { flex: 1; min-height: 0; }
+  main.all { overflow: auto; }
+  .option { height: 100%; display: flex; flex-direction: column; }
+  main.all .option { height: 760px; margin-bottom: 28px; }
+  .about { flex: none; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; padding: 10px 24px; }
+  .about h2 { font-size: 16px; }
+  .about p { color: var(--muted); max-width: 170ch; }
+
+  /* Panggung: kanvas + kartu chat */
+  .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none;
+    background: radial-gradient(circle, var(--dot) 1px, transparent 1.2px) 0 0 / 22px 22px,
+      radial-gradient(60% 65% at 90% 0%, color-mix(in oklab, var(--brand) 16%, var(--bg)), transparent), var(--bg); }
+  .stage.panning { cursor: grabbing; }
+  .scene { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .scene svg.edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; fill: none; }
+  .edges path { stroke: color-mix(in oklab, var(--hue) 22%, color-mix(in oklab, var(--edge) 62%, var(--bg))); stroke-width: 1.6; }
+
+  .node { position: absolute; display: flex; align-items: center; gap: 7px; border: 2px solid transparent; border-radius: 18px; padding: 0 14px; text-align: left; font-size: 13px; font-weight: 600; line-height: 1.22; transition: opacity .15s, background-color .15s, transform .18s cubic-bezier(.23,1,.32,1); }
+  .project { background: radial-gradient(130% 150% at 35% 0 in oklab, color-mix(in oklab, var(--hue) 62%, #fff), var(--hue) 48%, color-mix(in oklab, var(--hue) 82%, #000)); color: var(--cap); border: 0; border-radius: 40px 40px 14px 14px; padding: 0 18px; box-shadow: inset 0 1px #ffffff80, 0 10px 18px -8px var(--shade); cursor: grab; }
+  .project.chip { border-radius: 99px; font-size: 12.4px; }
+  .chat { background: color-mix(in oklab, var(--panel) 94%, var(--hi)); color: color-mix(in oklab, var(--fg) 78%, var(--panel)); box-shadow: inset 0 1px color-mix(in oklab, var(--fg) 9%, transparent); }
+  .chat:hover { border-color: color-mix(in oklab, var(--hue) 45%, transparent); }
+  .chat .t { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .chat .open { display: none; }
+  .chat .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
+  .chat:is(.running, .attention, .error) { color: var(--fg); background: linear-gradient(in oklab, color-mix(in oklab, var(--panel) 87%, var(--hi)), var(--panel)); box-shadow: var(--lit), inset 0 -4px 0 color-mix(in oklab, var(--shade) 45%, transparent), 0 6px 12px -5px var(--shade); }
+  .chat.error { border-color: color-mix(in oklab, var(--danger) 65%, var(--panel)); }
+  .chat.error .dot { background: var(--danger); }
+  .chat.attention { border-color: color-mix(in oklab, var(--hue) 75%, var(--panel)); background: linear-gradient(in oklab, color-mix(in oklab, var(--hue) 27%, var(--panel)), color-mix(in oklab, var(--hue) 13%, var(--panel))); box-shadow: var(--lit), 0 0 26px -2px color-mix(in oklab, var(--hue) 34%, transparent); }
+  .sweep { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); overflow: visible; pointer-events: none; fill: none; stroke: var(--sweep, var(--hue)); stroke-width: 3; stroke-linecap: round; }
+  .sweep rect { x: 1.5px; y: 1.5px; width: calc(100% - 3px); height: calc(100% - 3px); rx: 18px; stroke-dasharray: 25 75; animation: sweep 2s linear infinite; }
+  .sweep rect + rect { stroke-dasharray: 33 67; opacity: .3; }
+  @keyframes sweep { from { stroke-dashoffset: 112; } to { stroke-dashoffset: 12; } }
+
+  .panel { position: absolute; z-index: 5; top: 12px; right: 12px; bottom: 12px; width: var(--panel-w); display: flex; flex-direction: column; border-radius: 22px; background: var(--panel); box-shadow: 0 0 0 1px color-mix(in oklab, var(--fg) 12%, transparent), 0 24px 48px -18px var(--shade); cursor: default; user-select: text; overflow: hidden; }
+  .head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 18px; }
+  .head b { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head small { display: none; }
+  .head button { display: none; }
+  .talk { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 14px 18px; }
+  .talk .me { align-self: flex-end; max-width: 82%; padding: 10px 15px; border-radius: 22px 22px 6px 22px; background: var(--bubble); }
+  .composer { flex: none; margin: 12px; padding: 16px 18px; min-height: 84px; border-radius: 30px; background: var(--input); color: var(--muted); box-shadow: var(--lit), 0 14px 28px -12px var(--shade); }
+  .rope { display: none; }
+
+  /* SEKARANG: abu-abu lebih terang + yang lain redup (salinan canvas.css) */
+  .v-now .active:not(.attention) { background: color-mix(in oklab, var(--fg) 22%, var(--panel)); color: var(--fg); }
+  .v-now .active.attention { border-color: var(--fg); }
+  .v-now .chat:not(.active, .running, .attention, .error, :hover, :focus-visible) { opacity: .38; }
+  .v-now .edges path { opacity: .25; }
+  .v-now .edges path.focus { stroke: var(--fg); stroke-width: 2; opacity: 1; }
+
+  /* A: kartu terbalik */
+  .v-a .active.active { z-index: 3; background: var(--fg); color: var(--bg); border-color: var(--fg); box-shadow: 0 10px 20px -8px var(--shade); --sweep: color-mix(in oklab, var(--hue) 62%, #000); }
+  .v-a .active .dot { width: 9px; height: 9px; background: color-mix(in oklab, var(--hue) 62%, #000); }
+  .v-a .active.error .dot { background: #b3331f; }
+  .v-a .edges path.focus { stroke: var(--fg); stroke-width: 2.4; }
+
+  [data-theme="light"] .v-a .active { --sweep: var(--hue) !important; }
+  [data-theme="light"] .v-a .active .dot { background: var(--hue); }
+  [data-theme="light"] .v-a .active.error .dot { background: #ff9d8a; }
+
+  /* B: tali ke panel */
+  .v-b .rope { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: var(--fg); stroke-width: 3.5; stroke-linecap: round; }
+  .v-b .plug { position: absolute; z-index: 6; right: calc(var(--panel-w) + 4px); top: 30px; width: 16px; height: 16px; border-radius: 50%; background: var(--fg); pointer-events: none; }
+  .v-b .panel { box-shadow: 0 0 0 2.5px var(--fg), 0 24px 48px -18px var(--shade); }
+  .v-b .active.active { z-index: 3; border-color: transparent; outline: 3px solid var(--fg); outline-offset: -2px; color: var(--fg); background: var(--panel); }
+
+  /* C: kartu besar berlabel, tidak ikut mengecil saat zoom out */
+  .v-c .active.active { z-index: 4; transform: scale(var(--grow)); background: color-mix(in oklab, var(--fg) 32%, var(--panel)); color: var(--fg); border-color: color-mix(in oklab, var(--fg) 85%, var(--panel)); box-shadow: var(--lit), 0 16px 26px -6px var(--shade); }
+  .v-c .active .t { -webkit-line-clamp: 1; }
+  .v-c .active .open { display: block; font-size: 10.5px; font-weight: 600; opacity: .85; }
+  .v-c .active .txt { flex: 1; min-width: 0; }
+
+  /* D: node dan kepala panel sewarna project */
+  .v-d .active.active { z-index: 3; background: var(--hue); color: var(--cap); border-color: var(--hue); box-shadow: inset 0 1px #ffffff80, 0 10px 18px -8px var(--shade); --sweep: var(--fg); }
+  .v-d .active .dot { background: var(--cap); }
+  .v-d .active.error .dot { background: #9c2413; }
+  .v-d .edges path.focus { stroke: var(--hue); stroke-width: 3.5; }
+  .v-d .head { background: var(--hue); color: var(--cap); }
+  .v-d .head div { flex: 1; min-width: 0; }
+  .v-d .head small { display: block; font-size: 12px; font-weight: 600; }
+  .v-d .head b { display: block; }
+  .v-d .head button { display: block; flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 99px; background: #1d161024; font-size: 12.5px; font-weight: 600; }
+  .v-d .head button:hover { background: #1d16103d; }
+
+  .txt { display: contents; }
+  .v-c .active .txt { display: block; }
+  .head > div { display: contents; }
+  .v-d .head > div { display: block; }
+
+  @media (max-width: 900px) {
+    :root { --panel-w: 46vw; }
+    .tools { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sweep rect { animation: none; stroke-dashoffset: 62; } .node { transition: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="tabs" role="group" aria-label="Pilih opsi"></div>
+  <div class="tools">
+    <button type="button" data-zoom="-1" aria-label="Perkecil kanvas">−</button>
+    <button type="button" data-zoom="1" aria-label="Perbesar kanvas">+</button>
+    <button type="button" data-fit>Muat semua</button>
+    <button type="button" data-theme-toggle>Tema terang</button>
+  </div>
+</header>
+<main></main>
+<script>
+(() => {
+  const OPTIONS = [
+    ["now", "Sekarang", "Sekarang", "Chat aktif abu-abu lebih terang, chat selesai diredupkan. Yang bekerja dan perlu jawaban tidak ikut redup, jadi mereka lebih mencolok dari chat aktif."],
+    ["a", "A. Kartu terbalik", "A. Kartu terbalik (rekomendasi)", "Warna kartu dibalik: terang di tema gelap, gelap di tema terang. Tidak perlu meredupkan yang lain, dan tetap terbaca saat zoom kecil. Paling kontras, jadi paling tidak halus."],
+    ["b", "B. Tali ke panel", "B. Tali ke panel", "Garis tebal menyambungkan chat aktif ke panelnya. Geser kanvas sampai chat keluar layar: talinya tetap menunjuk arahnya. Garisnya bisa lewat di belakang chat lain."],
+    ["c", "C. Kartu besar", "C. Kartu besar berlabel", "Chat aktif membesar dan bertuliskan \"Terbuka di panel\". Saat zoom kecil, ia mengecil lebih sedikit dari yang lain. Bisa menutupi sedikit tepi tetangganya."],
+    ["d", "D. Sewarna panel", "D. Sewarna panel", "Chat aktif dan kepala panel memakai warna project yang sama; ada tombol untuk kembali ke node-nya. Warnanya sama dengan node project, jadi dibedakan dari bentuk."],
+  ];
+  // Data contoh. Kode status: r bekerja, a perlu jawaban, e galat, kosong selesai.
+  const PROJECTS = [
+    ["Toko Kue", 0, 0, 0, [["Rapikan halaman menu", ""], ["Perbaiki hitung ongkir", "r"], ["Pilih warna tombol pesan", "a"], ["Ganti foto roti sobek", ""], ["Tulis ulang teks promo akhir tahun", ""]]],
+    ["Catatan Kebun", 3, 0, 320, [["Pengingat jadwal siram", ""], ["Grafik panen per bulan", "r"], ["Impor data dari spreadsheet lama", ""]]],
+    ["Aplikasi Lari", 1, 500, 0, [["Peta rute tidak muncul", "e"], ["Hitung kecepatan rata-rata", ""], ["Simpan rute favorit", "r"], ["Bagikan hasil lari", ""]]],
+    ["Blog Pribadi", 2, 500, 262, [["Tema gelap untuk artikel", "a"], ["Pindah gambar ke folder baru", ""]]],
+    ["Resep Ibu", 4, 500, 408, [["Cari resep dari bahan", ""], ["Cetak resep satu halaman", ""]]],
+  ];
+  const EMPTY = ["Arsip Foto", "Kalkulator Cat", "Jadwal Piket", "Peta Warung", "Kuis Sejarah", "Daftar Buku", "Uji Sensor"];
+  const ROW = 58, CW = 230, CH = 46, CX = 210;
+
+  const chats = [], projects = [];
+  PROJECTS.forEach(([name, hue, x, y, list], p) => {
+    projects.push({ name, hue, x, y: y + ((list.length - 1) * ROW) / 2, w: 150, h: 46 });
+    list.forEach(([title, s], i) => chats.push({ id: `${p}-${i}`, p, title, hue, s: { r: "running", a: "attention", e: "error" }[s] || "", x: x + CX, y: y + i * ROW }));
+  });
+  EMPTY.forEach((name, i) => projects.push({ name, hue: i % 5, x: (i % 7) * 134, y: 536, w: 124, h: 32, chip: true }));
+  const SIZE = { w: 940, h: 568 };
+
+  const q = new URLSearchParams(location.search);
+  let view = q.get("opsi") || "a";
+  let active = q.get("chat") || "0-3";
+  let cam = null;
+  const main = document.querySelector("main");
+  const tabs = document.querySelector(".tabs");
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const current = () => chats.find((c) => c.id === active) || chats[0];
+
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    document.querySelector("[data-theme-toggle]").textContent = t === "dark" ? "Tema terang" : "Tema gelap";
+  }
+
+  function edges() {
+    return chats.map((c) => {
+      const p = projects[c.p], x1 = p.x + p.w, y1 = p.y + 23, x2 = c.x, y2 = c.y + 23, m = (x1 + x2) / 2;
+      return `<path data-edge="${c.id}" style="--hue:var(--hue${c.hue})" d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}"/>`;
+    }).join("");
+  }
+
+  const box = (n, w, h) => `left:${n.x}px;top:${n.y}px;width:${w}px;height:${h}px;--hue:var(--hue${n.hue})`;
+
+  function stage([id, , title, text]) {
+    return `<section class="option" data-variant="${id}">
+      <div class="about"><h2>${title}</h2><p>${text}</p></div>
+      <div class="stage v-${id}">
+        <svg class="rope" aria-hidden="true"><path/></svg>
+        <div class="scene"><svg class="edges" aria-hidden="true">${edges()}</svg>
+          ${projects.map((p) => `<div class="node project${p.chip ? " chip" : ""}" style="${box(p, p.w, p.h)}">${esc(p.name)}</div>`).join("")}
+          ${chats.map((c) => `<button type="button" class="node chat ${c.s}" data-chat="${c.id}" style="${box(c, CW, CH)}">
+            ${c.s === "attention" || c.s === "error" ? '<span class="dot"></span>' : ""}
+            <span class="txt"><span class="t">${esc(c.title)}</span><span class="open">Terbuka di panel</span></span>
+            ${c.s === "running" ? '<svg class="sweep" aria-hidden="true"><rect pathLength="100"/><rect pathLength="100"/></svg>' : ""}
+          </button>`).join("")}
+        </div>
+        ${id === "b" ? '<span class="plug"></span>' : ""}
+        <article class="panel" aria-label="Panel chat">
+          <div class="head"><div><small></small><b></b></div><button type="button" data-locate>Tunjukkan di kanvas</button></div>
+          <div class="talk"></div>
+          <div class="composer">Tulis pesan (contoh, tidak aktif)</div>
+        </article>
+      </div></section>`;
+  }
+
+  const REPLY = {
+    running: "Sedang saya kerjakan. Berkasnya sudah saya baca, sekarang mengubah bagian yang perlu.",
+    attention: "Sebelum lanjut, saya perlu satu keputusan darimu.",
+    error: "Prosesnya berhenti karena galat. Kirim pesan untuk mencoba lagi.",
+    "": "Sudah selesai. Perubahannya siap kamu periksa.",
+  };
+
+  const stages = () => [...main.querySelectorAll(".stage")];
+
+  function fit() {
+    const s = stages()[0].getBoundingClientRect();
+    const panel = main.querySelector(".panel").offsetWidth;
+    const w = s.width - panel - 76, h = s.height - 48;
+    const k = Math.max(0.12, Math.min(1, w / SIZE.w, h / SIZE.h));
+    cam = { k, x: 26 + Math.max(0, (w - SIZE.w * k) / 2), y: (s.height - SIZE.h * k) / 2 };
+  }
+
+  function drawCamera() {
+    const c = current();
+    for (const el of stages()) {
+      el.querySelector(".scene").style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
+      el.style.setProperty("--grow", Math.min(1.4, Math.max(1.25, 1.05 / cam.k)));
+      const x1 = cam.x + (c.x + CW) * cam.k, y1 = cam.y + (c.y + CH / 2) * cam.k;
+      const x2 = el.clientWidth - el.querySelector(".panel").offsetWidth - 12, y2 = 38;
+      const bend = Math.max(40, Math.abs(x2 - x1) * 0.5);
+      el.querySelector(".rope path").setAttribute("d", `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`);
+    }
+  }
+
+  function drawActive() {
+    const c = current();
+    for (const el of stages()) {
+      el.querySelectorAll("[data-chat]").forEach((n) => {
+        const on = n.dataset.chat === c.id;
+        n.classList.toggle("active", on);
+        if (on) n.setAttribute("aria-current", "true"); else n.removeAttribute("aria-current");
+      });
+      el.querySelectorAll("[data-edge]").forEach((n) => n.classList.toggle("focus", n.dataset.edge === c.id));
+      el.querySelector(".panel").style.setProperty("--hue", `var(--hue${c.hue})`);
+      el.querySelector(".head small").textContent = projects[c.p].name;
+      el.querySelector(".head b").textContent = c.title;
+      el.querySelector(".talk").innerHTML = `<p class="me">${esc(c.title)}</p><p>${REPLY[c.s]}</p>`;
+    }
+    drawCamera();
+  }
+
+  function render() {
+    tabs.innerHTML = [...OPTIONS.map(([id, label]) => [id, label]), ["all", "Bandingkan semua"]]
+      .map(([id, label]) => `<button type="button" data-view="${id}" aria-pressed="${id === view}">${label}</button>`).join("");
+    main.className = view === "all" ? "all" : "";
+    main.innerHTML = OPTIONS.filter(([id]) => view === "all" || id === view).map(stage).join("");
+    if (!cam || view === "all") fit();
+    drawActive();
+  }
+
+  function zoom(f, px, py) {
+    const k = Math.max(0.3, Math.min(1.6, cam.k * f)), r = k / cam.k;
+    cam = { k, x: px - (px - cam.x) * r, y: py - (py - cam.y) * r };
+    drawCamera();
+  }
+
+  tabs.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-view]");
+    if (!b) return;
+    view = b.dataset.view;
+    render();
+    tabs.querySelector(`[data-view="${view}"]`).focus();
+  });
+  document.querySelector(".tools").addEventListener("click", (e) => {
+    const b = e.target.closest("button"), s = stages()[0];
+    if (b?.dataset.zoom) zoom(b.dataset.zoom > 0 ? 1.2 : 1 / 1.2, (s.clientWidth - s.querySelector(".panel").offsetWidth) / 2, s.clientHeight / 2);
+    else if (b && "fit" in b.dataset) { fit(); drawCamera(); }
+    else if (b) setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
+
+  let moved = false;
+  main.addEventListener("click", (e) => {
+    if (moved) return;
+    const n = e.target.closest("[data-chat]");
+    if (n) { active = n.dataset.chat; drawActive(); }
+    else if (e.target.closest("[data-locate]")) {
+      const c = current(), s = e.target.closest(".stage");
+      cam.x = (s.clientWidth - s.querySelector(".panel").offsetWidth) / 2 - (c.x + CW / 2) * cam.k;
+      cam.y = s.clientHeight / 2 - (c.y + CH / 2) * cam.k;
+      drawCamera();
+    }
+  });
+  main.addEventListener("pointerdown", (e) => {
+    const s = e.target.closest(".stage");
+    moved = false;
+    if (!s || e.target.closest(".panel") || e.button > 1) return;
+    const from = { x: e.clientX - cam.x, y: e.clientY - cam.y }, start = { x: e.clientX, y: e.clientY };
+    const move = (m) => {
+      if (!moved && Math.hypot(m.clientX - start.x, m.clientY - start.y) < 5) return;
+      moved = true;
+      s.classList.add("panning");
+      cam.x = m.clientX - from.x; cam.y = m.clientY - from.y;
+      drawCamera();
+    };
+    const up = () => { s.classList.remove("panning"); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  });
+  main.addEventListener("wheel", (e) => {
+    const s = e.target.closest(".stage");
+    if (!s || e.target.closest(".panel") || (view === "all" && !e.ctrlKey)) return;
+    e.preventDefault();
+    const r = s.getBoundingClientRect();
+    zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  addEventListener("resize", () => { fit(); drawCamera(); });
+
+  setTheme(q.get("theme") === "light" ? "light" : "dark");
+  render();
+})();
+</script>
+</body>
+</html>
