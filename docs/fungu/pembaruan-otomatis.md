@@ -103,6 +103,31 @@ memakai prerelease (`4.0.1-fungu.1`) karena semver menganggapnya lebih rendah da
 
 ## Cara rilis
 
+### Publish lewat agen ("publish rilis terbaru")
+
+Satu perintah, tanpa jendela terminal:
+
+```bash
+pnpm fungu:publish            # mulai di latar, tunggu, lalu cetak hasilnya
+pnpm fungu:publish --status   # cek rilis yang berjalan atau hasil terakhir
+pnpm fungu:publish --dry-run  # build + validasi tanpa jendela, tanpa menyentuh main dan GitHub
+```
+
+```text
+pnpm fungu:publish (sesi agen)
+  └─ WMI Win32_Process.Create, konsol SW_HIDE → scripts/fungu-publish.mjs --worker
+       ├─ fungu-rilis-sekali-klik.ps1 → output lengkap ke Fungu-worktrees\_rilis.log
+       └─ Fungu-worktrees\_rilis-status.json (running + heartbeat → success / failed)
+```
+
+- Langkah rilisnya sama dengan §Rilis sekali klik, termasuk menaikkan versi, commit, dan push.
+- Proses rilis bukan anak sesi agen, jadi tetap berjalan bila sesi ditutup atau perintah penunggunya
+  mati. Menjalankan perintah yang sama saat rilis berjalan hanya ikut menunggu, tidak memulai rilis kedua.
+- Bila tidak ada commit baru sejak rilis terakhir, tidak ada yang dirilis.
+- Bila gagal, 40 baris terakhir log dicetak dan exit code 1.
+
+### Manual, langkah demi langkah
+
 ```bash
 # 1. naikkan versi root (package.json + package-lock.json), lalu commit + push
 pnpm fungu:release --version auto   # atau angka eksplisit, mis. 4.1.0
@@ -124,8 +149,9 @@ memakai worktree khusus `Documents\Claude\Fungu-worktrees\_rilis`, menyamakannya
 2. `pnpm fungu:release` membangun dan menerbitkan rilis.
 
 Perubahan lokal yang belum di-commit di folder kerja tidak ikut terbuild. Log ada di
-`Fungu-worktrees\_rilis.log`. Jalankan dari jendela sendiri, bukan dari sesi agen: proses build yang
-dijalankan agen di latar bisa mati di tengah jalan (exit `0xC0000142`) saat sesi agen berganti.
+`Fungu-worktrees\_rilis.log`. Jalur ini memang menampilkan jendela karena diklik pengguna. Agen tidak
+memakainya dan tidak menjalankan `.ps1`-nya langsung: build yang menjadi anak sesi agen bisa mati di
+tengah jalan (exit `0xC0000142`) saat sesi berganti. Agen memakai `pnpm fungu:publish`.
 
 Skrip menolak rilis bila worktree kotor atau HEAD belum sama dengan `origin/main` (tag dibuat di
 HEAD origin). Butuh `gh` login dan Node/tar sesuai catatan di

@@ -11,6 +11,7 @@
   - **Prompt meminta test sebelum push** (misalnya "lakukan test sebelum push", "push dengan cek lengkap", "cek lengkap dulu"): commit semua perubahan dulu (hook menolak worktree kotor), lalu push dengan `FUNGU_FULL_PRE_PUSH=1 git push` (PowerShell: `$env:FUNGU_FULL_PRE_PUSH = "1"; git push`). Bila ada langkah yang gagal, push batal; laporkan output kegagalannya dan jangan melewatinya dengan `--no-verify`.
   - Jangan menjalankan cek lengkap atas inisiatif sendiri; sarankan saja bila perubahan menyentuh protokol, schema DB, kebijakan arsitektur, atau hasil sinkron upstream.
 - Versi rilis memakai semantic versioning yang dihitung dari pesan commit ([aturan](docs/fungu/pembaruan-otomatis.md#versi)): fitur ditulis `Fungu: …`, perbaikan bug `Fungu fix: …`, perubahan tidak kompatibel `Fungu!: …`.
+- **"Publish rilis terbaru" = `pnpm fungu:publish`** (jalankan dengan `run_in_background`), tanpa membuka jendela terminal apa pun. Jangan memakai `rilis-fungu.cmd`, `Start-Process`, atau `.ps1`-nya langsung. Bila penunggunya terputus, cek dengan `pnpm fungu:publish --status`. Yang dirilis adalah `origin/main`; detail di [spec](docs/fungu/pembaruan-otomatis.md#cara-rilis).
 - Bagian di bawah ini adalah aturan bawaan ZCode dan tetap berlaku.
 
 ## Istilah: dua jalur Claude

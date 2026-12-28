@@ -65,6 +65,7 @@
     "fungu:bundle": "node scripts/fungu-install.mjs",
     "fungu:install": "node scripts/fungu-install.mjs --install",
     "fungu:release": "node scripts/fungu-release.mjs",
+    "fungu:publish": "node scripts/fungu-publish.mjs",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "knip": "knip",
