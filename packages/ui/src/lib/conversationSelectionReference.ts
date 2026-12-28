@@ -63,6 +63,8 @@ export type ConversationSelectionDisplayReference =
   | ConversationSelectionReference;
 
 interface ConversationSelectionAddEventDetail {
+  /** 评论保存后把光标交给目标 composer，下一次 Enter 即可发送。 */
+  focusComposer?: boolean;
   targetSessionId: string | null;
   draftScopeKey?: string;
   workspaceKey: string;

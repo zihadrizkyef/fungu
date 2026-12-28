@@ -740,6 +740,13 @@ function KeyboardPlugin({
           return false;
         }
 
+        // 问题原因：评论浮层用 Enter 保存后焦点立刻移到这里，按住不放产生的自动重复
+        // keydown 会被当成第二次 Enter 直接发送。裸 Enter 的重复事件不发送、也不换行。
+        if (event.repeat && !event.shiftKey && !event.ctrlKey && !event.metaKey && enterSubmits) {
+          event.preventDefault();
+          return true;
+        }
+
         // Fungu「Draf prompt」：Ctrl/Cmd+Shift+Enter 只保存草稿。必须先于下方的修饰键分支，
         // 否则 shift 组合会落到换行逻辑；命中后直接返回，既不发送也不插入换行。
         if (onSaveDraftShortcut && event.shiftKey && (event.ctrlKey || event.metaKey)) {
@@ -1594,7 +1601,15 @@ function EditorApiPlugin({
       clearHistory: () => {
         editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
       },
-      focus: () => editor.focus(),
+      focus: () => {
+        editor.focus();
+        // Bug: fokus tertinggal di tombol (mis. "+" node kanvas) walau chat sudah terbuka.
+        // editor.focus() Lexical hanya memindahkan seleksi bila seleksi DOM belum ada di editor,
+        // dan Chromium tidak memindahkan fokus karena itu. Fokus root diberikan SESUDAHNYA,
+        // bila dibalik kursor melompat ke awal teks.
+        const root = editor.getRootElement();
+        if (root && !root.contains(document.activeElement)) root.focus({ preventScroll: true });
+      },
       getEditorState: () => editor.getEditorState(),
       getMarkdown: () => getEditorMarkdown(editor.getEditorState()),
       getText: () => getEditorMarkdown(editor.getEditorState()),

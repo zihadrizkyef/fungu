@@ -365,6 +365,7 @@ export interface ConversationTimelineProps {
     annotationWorkspaceKey?: string;
     onAddToCurrentTask: (
       reference: ConversationSelectionReference,
+      options?: { focusComposer?: boolean },
     ) => ConversationSelectionAppendResult | undefined;
     /** 不提供时不显示“在辅助对话中提问”（辅助对话自身的时间线）。 */
     onAskInSideChat?: (reference: ConversationSelectionReference) => void;

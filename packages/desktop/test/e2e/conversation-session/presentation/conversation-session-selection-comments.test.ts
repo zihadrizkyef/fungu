@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { TID_V4_COMPOSER_INPUT } from "@zcode/shared/test-ids";
 import { Key } from "webdriverio";
 import { clearAppData, pinE2ELocale } from "#e2e/helpers/desktop-app";
 import {
@@ -94,6 +95,16 @@ describe("选区注释 manual review", () => {
     await browser.keys("Enter");
     await $("[data-conversation-selection-comment-editor]").waitForDisplayed({ reverse: true });
     await waitForAnnotations(1, ["comment"]);
+    // 保存后焦点交给 composer，下一次 Enter 即可发送（此处不发送，后续场景继续累积注释）。
+    await browser.waitUntil(
+      () =>
+        browser.execute(
+          (inputTestId) =>
+            document.activeElement?.closest(`[data-testid="${inputTestId}"]`) != null,
+          TID_V4_COMPOSER_INPUT,
+        ),
+      { timeout: 5000, timeoutMsg: "保存评论后 composer 没有获得焦点" },
+    );
 
     // 第二条注释挂在第二轮回答上，随后由 rewind 删除来源。
     await dragSelectMainTimelineText(ANSWER_TWO);

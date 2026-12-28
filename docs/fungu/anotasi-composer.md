@@ -30,6 +30,13 @@ terlihat saat pil disorot, jadi user tidak bisa memeriksa komentarnya sebelum ki
 9. Antrean dan kutipan grup bot tetap memakai pil.
 10. Bila CLI tidak mendukung komentar, atau kutipan berasal dari file, komentar tidak bisa diedit.
 
+11. Setelah komentar baru disimpan dari popup di jawaban (`Enter` atau tombol simpan), composer
+    langsung fokus, termasuk bila sudah berisi draf. `Enter` berikutnya mengirim draf beserta
+    komentar; komentar saja (teks kosong) juga terkirim. Menahan `Enter` pertama tidak ikut mengirim
+    (`keydown` berulang diabaikan composer). Mengedit komentar lama, gagal simpan karena batas, dan
+    "Add to current task" tidak memindahkan fokus. Composer mode edit pesan tidak mengambil fokus.
+    Fokus mengikuti aturan auto-fokus composer (pane aktif saja).
+
 ## Pemilik dan urutan
 
 ```text
@@ -58,3 +65,14 @@ klik baris → teks sementara (state baris) → Enter/blur
 Claude CLI dan opencode belum meneruskan anotasi: `conversationQuotes` tidak masuk prompt maupun
 transkrip, jadi pesan terkirim di sana tidak menampilkan daftar. Ini sudah terjadi sebelum fitur ini.
 Model lewat runtime ZCode (termasuk Claude Agent) memakai `withConversationQuotes`.
+
+## Memblok teks pada link
+
+Popup komentar juga muncul bila seleksi ada di dalam, dimulai di, atau berakhir di link: URL web,
+link file/path (termasuk inline code yang jadi link), dan mention gambar di pesan user.
+
+- Link ini dirender sebagai `<button>`. Ia memakai `select-text` dan penanda
+  `data-selectable-link` (`lib/conversationSelectionGuard.ts`) agar penjaga seleksi tidak menganggapnya kontrol.
+  Tombol lain tetap dikecualikan.
+- Klik biasa dan `Enter` tetap membuka link. Menyeret untuk memblok tidak membukanya.
+- Link baru yang dirender sebagai button di isi pesan wajib memakai penanda yang sama.

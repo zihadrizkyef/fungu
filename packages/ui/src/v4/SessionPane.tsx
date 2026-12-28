@@ -2901,13 +2901,14 @@ export function SessionPane({
     [onOpenWorkflowRunDirectory, remoteSessionId, workspaceIdentity, workspacePath],
   );
   const handleAddSelectionToCurrentTask = useCallback(
-    (reference: ConversationSelectionReference) => {
+    (reference: ConversationSelectionReference, options?: { focusComposer?: boolean }) => {
       if (!sessionId) return undefined;
       // 返回追加结果：批注超限时浮层据此保留输入并提示，而不是静默丢掉用户写的批注。
       return dispatchConversationSelectionAdd({
         targetSessionId: sessionId,
         workspaceKey,
         reference,
+        ...options,
       });
     },
     [sessionId, workspaceKey],

@@ -224,6 +224,8 @@ import {
   dispatchConversationSelectionEdit,
   updateConversationSelectionCommentInScope,
   recordSentConversationSelections,
+  getConversationSelectionAddEventName,
+  isConversationSelectionAddEvent,
 } from "@/lib/conversationSelectionReference.js";
 import {
   ConversationAnnotationList,
@@ -1192,6 +1194,23 @@ function ConversationComposerImpl({
     pendingFocusRef.current = true;
     flushPendingFocus();
   }, [flushPendingFocus]);
+
+  // 评论浮层保存后接管焦点。只响应写进本 composer 引用作用域且追加成功的事件
+  // （编辑态 composer 用的是 edit scope，看不到这条评论，不能抢焦点后把编辑提交掉）。
+  const selectionScopeId = draftScopeIdProp ?? sessionId;
+  useEffect(() => {
+    const handleSelectionAdd = (event: Event) => {
+      if (!isConversationSelectionAddEvent(event)) return;
+      const { detail } = event;
+      if (!detail.focusComposer || !detail.result?.ok) return;
+      if (detail.targetSessionId !== selectionScopeId || detail.workspaceKey !== workspaceKey)
+        return;
+      requestComposerFocus();
+    };
+    window.addEventListener(getConversationSelectionAddEventName(), handleSelectionAdd);
+    return () =>
+      window.removeEventListener(getConversationSelectionAddEventName(), handleSelectionAdd);
+  }, [requestComposerFocus, selectionScopeId, workspaceKey]);
 
   const handleCodeCommentRemoved = useCallback(
     (comment: Parameters<typeof removeCodeCommentPreview>[0]) => {

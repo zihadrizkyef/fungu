@@ -117,6 +117,7 @@ export function ConversationSelectionTooltip({
   annotationWorkspaceKey?: string;
   onAddToCurrentTask: (
     reference: ConversationSelectionReference,
+    options?: { focusComposer?: boolean },
   ) => ConversationSelectionAppendResult | undefined;
   /** 不提供时不显示“在辅助对话中提问”：辅助对话自身的时间线不能再开辅助对话。 */
   onAskInSideChat?: (reference: ConversationSelectionReference) => void;
@@ -428,8 +429,10 @@ export function ConversationSelectionTooltip({
         error={commentLimit}
         onCancel={closeDraft}
         onSave={(comment) => {
+          // 问题原因：浮层卸载后焦点落到 body，Enter 到不了 composer，用户得先点输入框。
           const result = onAddToCurrentTask(
             comment ? { ...commentDraft.reference, comment } : commentDraft.reference,
+            { focusComposer: true },
           );
           if (result && !result.ok) {
             // 注释条数或总长已满时追加会被原子拒绝；保留浮层与输入，让用户先删掉旧注释再保存。
