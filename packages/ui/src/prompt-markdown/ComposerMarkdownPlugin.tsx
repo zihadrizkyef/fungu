@@ -12,6 +12,7 @@ import { $getPromptCursor, $getPromptEditorText, type PromptEditorSegment } from
 
 const HIGHLIGHT_MARKER = "prompt-md-marker";
 const HIGHLIGHT_INLINE_CODE = "prompt-md-code";
+const HIGHLIGHT_LIST_MARKER = "prompt-md-list";
 // Kotak latar melebar sedikit ke luar area teks supaya teks tidak menempel di tepinya.
 const BOX_BLEED_PX = 6;
 
@@ -123,7 +124,7 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
 
     for (const block of parsePromptMarkdown(text)) {
       if (block.type === "code") {
-        addBox(block.start, block.end, "rounded-md bg-markdown-inline-code/80");
+        addBox(block.start, block.end, "rounded-md border border-border-hover bg-background/80");
         mark(HIGHLIGHT_MARKER, block.start, block.start + block.fenceLength);
         if (block.closeStart !== undefined) mark(HIGHLIGHT_MARKER, block.closeStart, block.end);
         for (const segment of segments) {
@@ -134,11 +135,11 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
         continue;
       }
       if (block.type === "quote") {
-        addBox(block.start, block.end, "border-l-2 border-foreground-subtle/60");
+        addBox(block.start, block.end, "rounded-r-md border-l-[3px] border-brand bg-brand/10");
         for (const start of block.markerStarts) mark(HIGHLIGHT_MARKER, start, start + 1);
       } else if (block.type === "list") {
         for (const item of block.items) {
-          mark(HIGHLIGHT_MARKER, item.start, item.start + item.marker.length);
+          mark(HIGHLIGHT_LIST_MARKER, item.start, item.start + item.marker.length);
         }
       }
       markInline(block.start, block.end);

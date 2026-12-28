@@ -2650,7 +2650,12 @@ body {
 }
 
 ::highlight(prompt-md-code) {
-  background-color: var(--color-markdown-inline-code);
+  background-color: var(--color-background);
+  color: var(--color-brand);
+}
+
+::highlight(prompt-md-list) {
+  color: var(--color-brand);
 }
 
 [data-md-code] {
