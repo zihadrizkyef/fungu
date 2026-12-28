@@ -34,6 +34,9 @@
   --fungu-canvas-brand-ink: #fff8ec;
   --fungu-canvas-danger: #c0432f;
   --fungu-canvas-group-mix: 22%;
+  /* Chat yang terbuka: cincin, tali, dan cahaya netral; beda dari "perlu jawaban" yang berwarna. */
+  --fungu-canvas-active: var(--color-foreground);
+  --fungu-canvas-active-glow: color-mix(in oklab, var(--color-foreground) 38%, transparent);
   /* Fungu: warna per project (docs/fungu/gaya-racikan.md). */
   --fungu-hue-0: #f2b544;
   --fungu-hue-1: #8ec9ee;
@@ -727,7 +730,7 @@
   border-color: color-mix(in oklab, var(--fungu-canvas-danger) 65%, var(--color-panel));
 }
 
-/* Satu-satunya node yang berpendar: perlu jawaban user. */
+/* Berpendar sewarna project: perlu jawaban user. Pendar netral + tali = chat yang terbuka. */
 .fungu-canvas-node--task.is-attention {
   border-color: color-mix(in oklab, var(--fungu-canvas-hue-now) 75%, var(--color-panel));
   background: linear-gradient(
@@ -738,21 +741,96 @@
   box-shadow:
     var(--fungu-lit),
     inset 0 -4px 0 color-mix(in oklab, var(--fungu-shade) 35%, transparent),
-    0 0 26px -2px color-mix(in oklab, var(--fungu-canvas-hue-now) var(--fungu-glow), transparent);
+    0 0 30px 1px color-mix(in oklab, var(--fungu-canvas-hue-now) 58%, transparent);
 }
 
 /*
- * Terpilih, dan chat yang terbuka di workspace aktif (docs/fungu/gaya-racikan.md): yang lain
- * diredupkan, garis ke pilihan menyala. Ganti border atau isi saja terbukti tidak cukup beda
- * (2026-12-27). Tanpa cahaya karena pendar hanya untuk yang menunggu user.
- * `is-active` hanya untuk chat yang sedang terbuka di chat room.
+ * Terpilih (docs/fungu/gaya-racikan.md): yang lain diredupkan, garis ke pilihan menyala. Ganti
+ * border atau isi saja terbukti tidak cukup beda (2026-12-27).
  */
-.fungu-canvas-node--task:is(.is-selected, .is-active):not(.is-attention) {
+.fungu-canvas-node--task.is-selected:not(.is-attention) {
   background: color-mix(in oklab, var(--color-foreground) 22%, var(--color-panel));
 }
 
-.fungu-canvas-node--task.is-attention:is(.is-selected, .is-active) {
+.fungu-canvas-node--task.is-attention.is-selected {
   border-color: var(--color-foreground);
+}
+
+/*
+ * Chat yang terbuka di chat room: cincin + cahaya netral, disambung tali ke kartu chat
+ * (gaya-racikan.md, bagian Chat aktif). Tidak meredupkan node lain: yang bekerja dan perlu jawaban
+ * dikecualikan dari peredupan, sehingga dulu justru lebih mencolok daripada chat ini (2026-12-28).
+ * Cincin memakai box-shadow supaya outline tetap milik fokus keyboard; !important karena reset fokus
+ * global di styles.css membuang box-shadow begitu node diklik.
+ */
+.fungu-canvas .fungu-canvas-node--task.is-active {
+  --fungu-canvas-ring: calc(3px * max(1, 0.8 / var(--fungu-canvas-k, 1)));
+  box-shadow:
+    var(--fungu-lit),
+    0 0 0 var(--fungu-canvas-ring) var(--fungu-canvas-active),
+    0 0 32px 6px var(--fungu-canvas-active-glow) !important;
+}
+
+/* Tali dan bingkai cahaya kartu chat (canvas-active-rope.tsx); selalu di bawah node. */
+.fungu-canvas-rope {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Menunggu kartu chat selesai bergeser masuk (useChatPanelSlideAnimation, 260 ms). */
+  animation: fungu-canvas-rope-in 0.2s ease-out 0.2s backwards;
+}
+
+.fungu-canvas-rope svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fungu-canvas-rope g {
+  animation: fungu-canvas-rope-in 0.2s ease-out;
+}
+
+.fungu-canvas-rope path {
+  fill: none;
+  stroke: var(--fungu-canvas-active);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+/* Cahaya tali = tiga garis lebar bertumpuk, bukan filter, supaya pan dan zoom tetap ringan. */
+.fungu-canvas-rope path:is(.is-glow-far, .is-glow, .is-glow-near) {
+  stroke: var(--fungu-canvas-active-glow);
+  stroke-width: 34;
+  opacity: 0.09;
+}
+
+.fungu-canvas-rope path.is-glow {
+  stroke-width: 22;
+  opacity: 0.16;
+}
+
+.fungu-canvas-rope path.is-glow-near {
+  stroke-width: 11;
+  opacity: 0.36;
+}
+
+.fungu-canvas-rope circle {
+  fill: var(--fungu-canvas-active);
+}
+
+.fungu-canvas-rope-card {
+  position: absolute;
+  box-shadow:
+    0 0 0 2.5px var(--fungu-canvas-active),
+    0 0 34px 4px var(--fungu-canvas-active-glow);
+}
+
+@keyframes fungu-canvas-rope-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Project, kelompok, dan catatan tidak meredupkan apa pun; penandanya cincin solid. */
@@ -771,7 +849,7 @@
  * hover/fokus mengembalikan node, dan mode memilih banyak node tidak diredupkan.
  */
 .fungu-canvas:not(.is-picking)
-  .fungu-canvas-scene:has(> .fungu-canvas-node--task:is(.is-selected, .is-active))
+  .fungu-canvas-scene:has(> .fungu-canvas-node--task.is-selected)
   > :is(.fungu-canvas-node--task, .fungu-canvas-node--note):not(
     .is-selected,
     .is-active,

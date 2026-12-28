@@ -37,6 +37,7 @@ import {
 import { useCanvasNodeInteractions } from "@/project-sidebar/canvas/canvas-node-interactions.js";
 import { useCanvasNotePaletteSync } from "@/project-sidebar/canvas/canvas-note-palette.js";
 import { useCanvasPaste } from "@/project-sidebar/canvas/canvas-paste.js";
+import { CanvasActiveRope } from "@/project-sidebar/canvas/canvas-active-rope.js";
 import { CanvasScene, CanvasToolbar } from "@/project-sidebar/canvas/canvas-scene.js";
 import { useCanvasTaskMenu } from "@/project-sidebar/canvas/canvas-node-menu.js";
 import { useCanvasTaskRename } from "@/project-sidebar/canvas/canvas-task-rename.js";
@@ -682,6 +683,12 @@ export const CanvasView = memo(function CanvasView({
       />
 
       <div ref={ghostRef} className="fungu-canvas-ghosts" aria-hidden="true" />
+      <CanvasActiveRope
+        containerRef={containerRef}
+        model={model}
+        camera={camera}
+        isTaskActive={isTaskActive}
+      />
       <CanvasScene
         model={model}
         camera={camera}

@@ -148,6 +148,8 @@ Rencana pencarian langsung dari kanvas (Ctrl+K untuk project dan chat, mengetik 
   Judul yang lebih panjang dipotong dengan **elipsis** pada jumlah baris yang muat di tinggi node
   (`-webkit-line-clamp` dihitung dari tinggi node); teks lengkap tetap tersedia lewat tooltip
   native `title` saat kursor di atas node.
+- **2026-12-28:** tampilan chat aktif diganti cincin, pendar, dan tali ke kartu chat
+  ([gaya-racikan.md](gaya-racikan.md#chat-aktif)); aturan kapan `is-active` berlaku di bawah tetap.
 - Node terpilih **dan** chat yang sedang terbuka di workspace aktif menjadi **kartu solid brand**:
   border dan isi memakai `--fungu-canvas-brand-strong`, teks/penanda/tombol `+` ikut
   `--fungu-canvas-brand-ink`. Aturan penanda (2026-12-02): node solid merepresentasikan sesi yang

@@ -16,13 +16,15 @@ upstream boleh dirombak penuh; akibatnya pembaruan UI dari upstream lebih sering
 | Taktil | Benda yang bisa disentuh: composer, tombol utama, bubble, kartu, node | Terang di atas, gelap di bawah; tombol utama turun 3px saat ditekan |
 | Aurora | Suasana latar jendela, samar | Statis, tidak dianimasikan |
 | Kaca | Hanya bilah yang melayang di atas kanvas | Tidak pernah dipasang per node |
-| Pendar | Hanya hal yang menunggu user | Padam begitu dijawab |
+| Pendar | Hal yang menunggu user, dan chat yang sedang terbuka | Dua warna, dua arti; lihat di bawah |
 
-Pendar hanya boleh muncul di: node "Perlu jawaban", kartu pertanyaan/izin yang terbuka, dan tombol
-Kirim saat pesan siap dikirim. Memakainya di tempat lain merusak artinya.
+Pendar **berwarna** = menunggu user: node "Perlu jawaban" (warna project), kartu pertanyaan/izin yang
+terbuka, dan tombol Kirim saat pesan siap dikirim; padam begitu dijawab. Pendar **netral** (warna teks)
+= chat yang sedang terbuka, selalu bersama cincin dan tali. Memakai pendar di tempat lain merusak
+artinya. Dipilih user 2026-12-28.
 
 Urutan perhatian: perlu jawaban (berpendar) → bekerja (timbul, bergerak) → selesai dan draf (lebih
-datar dan redup). Terpilih tanpa menunggu = yang lain diredupkan, tanpa cahaya.
+datar dan redup). Terpilih lewat menu = yang lain diredupkan, tanpa cahaya.
 
 ## Palet Hutan (tema gelap)
 
@@ -51,7 +53,7 @@ dan gerak yang sama. Versi terang Racikan belum pernah dinilai user.
 - Tiap project punya satu dari enam warna, tetap berdasarkan kuncinya. Node project adalah topi jamur
   sewarna itu; garis, penanda, dan status chat-nya ikut. Merah hanya untuk masalah.
 - Node chat radius 18px: datar saat selesai, timbul saat bekerja atau galat, berpendar saat perlu jawaban.
-- Chat atau draf yang terpilih dan yang sedang terbuka: isinya lebih terang, garis dari induknya
+- Chat atau draf yang terpilih (menu klik kanan, dicentang): isinya lebih terang, garis dari induknya
   menyala, sedangkan chat, draf, catatan, dan garis lain diredupkan. Yang perlu jawaban, bekerja, dan
   galat tidak diredupkan; hover atau fokus keyboard mengembalikan node; mode memilih banyak node tidak
   meredupkan. Project, kelompok, dan catatan terpilih hanya diberi cincin solid. Dipilih user
@@ -60,6 +62,22 @@ dan gerak yang sama. Versi terang Racikan belum pernah dinilai user.
   bingkai saja yang nyaris tidak beda dari node biasa.
 - Terukur 2026-12-27 pada 134 node saat menggeser kanvas: 51 FPS dengan bahan ini, 48 FPS tanpa kaca,
   gradien, dan bayangan (selisihnya dalam ragam ukur).
+
+### Chat aktif
+
+Dipilih user 2026-12-28: opsi B di [design/chat-aktif-opsi.html](../../design/chat-aktif-opsi.html)
+ditambah pendar. Chat aktif = `is-active` ([kanvas.md](kanvas.md)).
+
+- Node-nya diberi cincin 3px dan pendar netral. Tali tebal menyambungkannya ke kartu chat, dan kartu
+  chat diberi cincin serta pendar yang sama.
+- Node lain **tidak** diredupkan. Sebelumnya chat aktif hanya abu-abu lebih terang dengan yang lain
+  redup, tetapi yang bekerja, perlu jawaban, dan galat dikecualikan dari redup sehingga lebih mencolok.
+- Chat aktif yang juga perlu jawaban tetap berisi warna project dan titik statusnya; cincinnya netral.
+- Tali digambar di bawah node dan mengikuti geser/zoom. Bila node berada di luar layar, tali tetap
+  mengarah ke sana. Bila node tidak tampil (project dilipat, di luar cabang) atau panel chat ditutup,
+  tali, cincin, dan pendar kartu tidak ada.
+- Pemilik: `canvas-active-rope.tsx`. Posisi kartu dibaca dari DOM (`#conversation-column`), tanpa state
+  baru di Shell.
 
 ## Gerak Lentur
 
