@@ -219,8 +219,12 @@ export interface CanvasModel {
   tree: CanvasTree;
   /** Semua node di pohon; x/y hanya bermakna untuk node yang juga ada di `nodeByKey`. */
   allNodes: ReadonlyMap<string, CanvasNode>;
-  /** Cabang yang benar-benar tampil; null = Semua. */
+  /** Cabang yang benar-benar tampil; null = Semua. Bisa berupa tampilan gabungan. */
   branch: string | null;
+  /** Node pilihan cabang yang digambar paling atas; kosong = Semua. */
+  roots: readonly string[];
+  /** Geseran node di tampilan gabungan terhadap letaknya di Semua; kosong di tampilan lain. */
+  shifts: ReadonlyMap<string, CanvasPoint>;
   /** Chat di luar cabang yang butuh user. */
   outsideAttention: CanvasTaskNode[];
 }

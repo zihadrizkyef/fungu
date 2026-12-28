@@ -251,6 +251,7 @@ export const CanvasView = memo(function CanvasView({
     expand,
     reveal: setRevealKey,
     setSelectedKey,
+    keepShown: treeActions.keepShown,
     record,
   });
 
@@ -670,7 +671,15 @@ export const CanvasView = memo(function CanvasView({
         onFit={fitView}
       />
 
-      <CanvasBranchBar model={model} onEnter={enterBranch} onOpenTask={activateNode} />
+      <CanvasBranchBar
+        model={model}
+        chatPanelHidden={chatPanelHidden}
+        onEnter={enterBranch}
+        onLeave={leaveBranch}
+        onAdd={treeActions.showAlso}
+        onRemove={(key) => treeActions.replaceShown([key], [])}
+        onOpenTask={activateNode}
+      />
 
       <div ref={ghostRef} className="fungu-canvas-ghosts" aria-hidden="true" />
       <CanvasScene
@@ -715,6 +724,7 @@ export const CanvasView = memo(function CanvasView({
         model={model}
         feedback={feedback}
         picks={picks}
+        onShowOnly={(keys) => (picks.clear(), treeActions.showOnly(keys))}
         onGroup={groupPicks}
         onMove={(keys, target) => {
           picks.clear();

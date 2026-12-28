@@ -19,6 +19,7 @@ import {
   type CanvasModel,
   type CanvasNode,
   type CanvasNoteNode,
+  type CanvasPoint,
   type CanvasPositions,
   type CanvasProjectNode,
   type CanvasSizes,
@@ -29,6 +30,11 @@ import {
   canvasChipFlow,
   canvasChipWidth,
 } from "@/project-sidebar/canvas/canvas-compact.js";
+import {
+  canvasBranchKeys,
+  combinedPositionKey,
+  isCombinedCanvasBranch,
+} from "@/project-sidebar/canvas/canvas-combined.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import {
   buildCanvasTree,
@@ -209,15 +215,39 @@ function taskOwnerKey(task: ProjectTask): string | null {
   return task.projectId === null ? null : projectKey({ id: task.projectId, hostId: task.hostId });
 }
 
-/** Cabang yang benar-benar tampil: yang diminta, atau leluhur tersimpannya yang masih ada. */
-function resolveBranch(tree: CanvasTree, parents: CanvasParents, branch: string | null) {
+/** Cabang yang benar-benar tampil: yang diminta, atau leluhur terdekat yang bisa menjadi cabang. */
+function resolveBranch(
+  tree: CanvasTree,
+  parents: CanvasParents,
+  nodes: ReadonlyMap<string, CanvasNode>,
+  branch: string | null,
+): Pick<CanvasModel, "branch" | "roots"> {
+  if (isCombinedCanvasBranch(branch)) {
+    const keys = canvasBranchKeys(branch).filter((key) => tree.parentOf.has(key));
+    // Node yang induknya juga dipilih sudah digambar di dalam induknya.
+    const roots = keys.filter(
+      (key) =>
+        !canvasPath(tree, key)
+          .slice(0, -1)
+          .some((ancestor) => keys.includes(ancestor)),
+    );
+    return { branch: roots.length > 0 ? branch : null, roots };
+  }
+  const canEnter = (key: string) => {
+    const kind = nodes.get(key)?.kind;
+    return (
+      tree.parentOf.has(key) && (kind === "group" || kind === "project" || kind === "unassigned")
+    );
+  };
   const seen = new Set<string>();
   let current = branch;
-  while (current !== null && !tree.parentOf.has(current) && !seen.has(current)) {
+  while (current !== null && !canEnter(current) && !seen.has(current)) {
     seen.add(current);
-    current = parents[current] ?? null;
+    current = tree.parentOf.get(current) ?? parents[current] ?? null;
   }
-  return current !== null && tree.parentOf.has(current) ? current : null;
+  return current !== null && canEnter(current)
+    ? { branch: current, roots: [current] }
+    : { branch: null, roots: [] };
 }
 
 function applyStoredSize(node: CanvasNode, sizes: CanvasSizes): void {
@@ -228,17 +258,20 @@ function applyStoredSize(node: CanvasNode, sizes: CanvasSizes): void {
   Object.assign(node, clampCanvasNodeSize(stored.width, stored.height));
 }
 
+/** Node bebas (catatan yang ditaruh user) tidak ikut alur tata letak. */
+function inFlow(node: CanvasNode): boolean {
+  return node.kind !== "note" || node.note.auto === true;
+}
+
 /**
  * Tata letak pohon mendatar. Node tanpa posisi tersimpan diletakkan relatif terhadap posisi akhir
- * induknya, jadi menyeret induk membawa isinya. Mengembalikan node yang digambar, induk lebih dulu.
+ * induknya, jadi menyeret induk membawa isinya. `placed` berisi node yang digambar, induk lebih dulu.
  */
-function layoutNodes(
-  roots: readonly string[],
+function createPlacer(
   visibleChildren: (key: string) => readonly string[],
   nodeByKey: ReadonlyMap<string, CanvasNode>,
   positions: CanvasPositions,
-): CanvasNode[] {
-  const inFlow = (node: CanvasNode) => node.kind !== "note" || node.note.auto === true;
+) {
   const isChip = (node: CanvasNode): node is CanvasProjectNode =>
     node.kind === "project" && node.compact === true;
   const isRow = (node: CanvasNode) => node.kind === "task" || node.kind === "draft";
@@ -292,7 +325,16 @@ function layoutNodes(
     }
     return Math.max(blockHeight, offset);
   };
+  return { place, placed };
+}
 
+function layoutNodes(
+  roots: readonly string[],
+  visibleChildren: (key: string) => readonly string[],
+  nodeByKey: ReadonlyMap<string, CanvasNode>,
+  positions: CanvasPositions,
+): CanvasNode[] {
+  const { place, placed } = createPlacer(visibleChildren, nodeByKey, positions);
   let y = 0;
   for (const root of roots) {
     const node = nodeByKey.get(root);
@@ -303,6 +345,40 @@ function layoutNodes(
   return placed;
 }
 
+/**
+ * Tampilan gabungan (docs/fungu/pohon-kanvas.md §Tampilan gabungan): tiap node pilihan disusun
+ * seperti di Semua, lalu seluruh bloknya digeser supaya rapat. Tinggi blok dihitung dari alur, bukan
+ * dari node yang diseret, supaya blok di bawahnya tidak ikut bergerak selama menyeret.
+ */
+function layoutCombined(
+  { roots, tree }: Pick<CanvasModel, "roots" | "tree">,
+  visibleChildren: (key: string) => readonly string[],
+  nodeByKey: ReadonlyMap<string, CanvasNode>,
+  positions: CanvasPositions,
+): { placed: CanvasNode[]; shifts: Map<string, CanvasPoint> } {
+  // Letak di Semua menjadi acuan geseran, jadi node yang diseret di sini tersimpan dengan benar.
+  layoutNodes(tree.childrenOf.get(null) ?? [], visibleChildren, nodeByKey, positions);
+  const placed: CanvasNode[] = [];
+  const shifts = new Map<string, CanvasPoint>();
+  let y = 0;
+  for (const root of roots) {
+    const node = nodeByKey.get(root);
+    if (!node) continue;
+    const placer = createPlacer(visibleChildren, nodeByKey, positions);
+    const height = placer.place(root, node.x, node.y);
+    const target = positions[combinedPositionKey(root)] ?? { x: CANVAS_SIZES.projectX, y };
+    const shift = { x: target.x - node.x, y: target.y - node.y };
+    for (const item of placer.placed) {
+      item.x += shift.x;
+      item.y += shift.y;
+      shifts.set(item.key, shift);
+      placed.push(item);
+    }
+    y += height + CANVAS_SIZES.blockGap;
+  }
+  return { placed, shifts };
+}
+
 export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
   const { collapsed, positions, sizes, parents, knownProjectIds } = input;
   const { nodes, entries } = collectNodes(input);
@@ -311,7 +387,7 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
     return projectId !== null && (!knownProjectIds || knownProjectIds.has(projectId));
   });
   const allNodes = new Map(nodes.map((node) => [node.key, node]));
-  const branch = resolveBranch(tree, parents, input.branch);
+  const { branch, roots } = resolveBranch(tree, parents, allNodes, input.branch);
 
   for (const node of nodes) {
     if (node.kind === "task") {
@@ -340,7 +416,7 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
       parent &&
       allNodes.get(parent)?.kind === "group" &&
       node.childCount === 0 &&
-      node.key !== branch &&
+      !roots.includes(node.key) &&
       !sizes[node.key]
     ) {
       node.compact = true;
@@ -352,16 +428,27 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
     }
   }
 
-  const placed = layoutNodes(
-    branch === null ? (tree.childrenOf.get(null) ?? []) : [branch],
-    // Cabang yang sedang dimasuki selalu terbuka walau dilipat di tampilan Semua.
-    (key) => (collapsed.has(key) && key !== branch ? [] : (tree.childrenOf.get(key) ?? [])),
-    allNodes,
-    positions,
-  );
+  // Cabang yang sedang dimasuki selalu terbuka walau dilipat di tampilan Semua. Leluhur node
+  // pilihan ikut dibuka supaya letaknya di Semua bisa dihitung; leluhur itu sendiri tidak digambar.
+  const opened = new Set(roots.flatMap((key) => canvasPath(tree, key)));
+  const visibleChildren = (key: string) =>
+    collapsed.has(key) && !opened.has(key) ? [] : (tree.childrenOf.get(key) ?? []);
+  const { placed, shifts } = isCombinedCanvasBranch(branch)
+    ? layoutCombined({ roots, tree }, visibleChildren, allNodes, positions)
+    : {
+        placed: layoutNodes(
+          branch === null ? (tree.childrenOf.get(null) ?? []) : roots,
+          visibleChildren,
+          allNodes,
+          positions,
+        ),
+        shifts: new Map<string, CanvasPoint>(),
+      };
 
   const inBranch = new Set(
-    branch === null ? tree.parentOf.keys() : [branch, ...canvasDescendants(tree, branch)],
+    branch === null
+      ? tree.parentOf.keys()
+      : roots.flatMap((key) => [key, ...canvasDescendants(tree, key)]),
   );
   return {
     nodes: placed,
@@ -373,6 +460,8 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
     tree,
     allNodes,
     branch,
+    roots,
+    shifts,
     outsideAttention: nodes.filter(
       (node): node is CanvasTaskNode =>
         node.kind === "task" &&

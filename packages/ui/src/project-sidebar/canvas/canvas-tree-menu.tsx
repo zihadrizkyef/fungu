@@ -199,19 +199,14 @@ export function CanvasMoveMenu({
   onMove(target: string | null): void;
 }) {
   const { intl } = useZCodeIntl();
-  const [query, setQuery] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const searchLabel = intl.formatMessage({ id: "project.canvasMoveSearch" });
   const noProject = intl.formatMessage({ id: "project.canvasNoProject" });
   const rootLabel = intl.formatMessage({ id: "project.canvasMoveRoot" });
-
-  useEffect(() => inputRef.current?.focus(), []);
 
   const targets = useMemo(() => {
     const parents = new Set(nodeKeys.map((key) => model.tree.parentOf.get(key) ?? null));
     // Induk yang sudah sama untuk semua node bukan tujuan; undefined = induknya campur.
     const current = parents.size === 1 ? [...parents][0] : undefined;
-    const items: Array<{ key: string | null; label: string }> =
+    const items: Array<CanvasTargetItem<string | null>> =
       current === null ? [] : [{ key: null, label: rootLabel }];
     for (const node of model.allNodes.values()) {
       if (node.kind !== "group" && node.kind !== "project") continue;
@@ -225,8 +220,37 @@ export function CanvasMoveMenu({
     return items;
   }, [model, noProject, nodeKeys, rootLabel]);
 
+  return (
+    <CanvasTargetList
+      items={targets}
+      searchLabel={intl.formatMessage({ id: "project.canvasMoveSearch" })}
+      onSelect={onMove}
+    />
+  );
+}
+
+export interface CanvasTargetItem<Key extends string | null> {
+  key: Key;
+  label: string;
+}
+
+/** Daftar node yang bisa dicari; Enter memilih hasil pertama. */
+export function CanvasTargetList<Key extends string | null>({
+  items,
+  searchLabel,
+  onSelect,
+}: {
+  items: ReadonlyArray<CanvasTargetItem<Key>>;
+  searchLabel: string;
+  onSelect(key: Key): void;
+}) {
+  const { intl } = useZCodeIntl();
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => inputRef.current?.focus(), []);
+
   const normalized = query.trim().toLocaleLowerCase();
-  const matches = targets.filter((item) => item.label.toLocaleLowerCase().includes(normalized));
+  const matches = items.filter((item) => item.label.toLocaleLowerCase().includes(normalized));
 
   return (
     <>
@@ -242,7 +266,7 @@ export function CanvasMoveMenu({
           if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
           event.preventDefault();
           const first = matches[0];
-          if (first) onMove(first.key);
+          if (first) onSelect(first.key);
         }}
       />
       <div className="fungu-canvas-move-list">
@@ -252,7 +276,7 @@ export function CanvasMoveMenu({
             type="button"
             role="menuitem"
             title={item.label}
-            onClick={() => onMove(item.key)}
+            onClick={() => onSelect(item.key)}
           >
             <span>{item.label}</span>
           </button>

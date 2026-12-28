@@ -30,6 +30,7 @@ import {
   topCanvasKeys,
   type CanvasDropPlan,
 } from "@/project-sidebar/canvas/canvas-grouping.js";
+import { storedCanvasPoint } from "@/project-sidebar/canvas/canvas-combined.js";
 import type { CanvasPicks } from "@/project-sidebar/canvas/canvas-picks.js";
 import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.js";
 import {
@@ -191,8 +192,14 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
       for (const root of keys) {
         const item = model?.nodeByKey.get(root);
         if (!model || !item) continue;
-        starts.set(root, { x: item.x, y: item.y });
-        before.set(root, placementOf(root));
+        const [placeKey, start] = storedCanvasPoint(model, root, { x: item.x, y: item.y });
+        starts.set(placeKey, start);
+        before.set(placeKey, placementOf(placeKey));
+        if (placeKey !== root) {
+          // Menggeser blok tampilan gabungan: isinya ikut tanpa mengubah posisi tersimpannya.
+          before.set(root, placementOf(root));
+          continue;
+        }
         // Turunan tanpa posisi sendiri sudah mengikuti induknya lewat tata letak pohon.
         for (const key of canvasDescendants(model.tree, root)) {
           const placement = placementOf(key);
@@ -235,10 +242,12 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
         };
       }
       const size = sizesRef.current[key];
-      const placement = placementOf(key);
+      const model = modelRef.current;
+      const [placeKey] = model ? storedCanvasPoint(model, key, { x: 0, y: 0 }) : [key];
+      const placement = placementOf(placeKey);
       return () => {
         const nowSize = sizesRef.current[key];
-        const point = placementOf(key).point;
+        const point = placementOf(placeKey).point;
         if (
           nowSize?.width === size?.width &&
           nowSize?.height === size?.height &&
@@ -248,11 +257,11 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
           return;
         record(() => {
           setSize(key, size);
-          restorePlacements(new Map([[key, placement]]));
+          restorePlacements(new Map([[placeKey, placement]]));
         });
       };
     },
-    [placementOf, record, restorePlacements, setSize, sizesRef],
+    [modelRef, placementOf, record, restorePlacements, setSize, sizesRef],
   );
 
   /** Titik layar → relatif kanvas. */
@@ -404,17 +413,24 @@ export function useCanvasNodeDrag(options: CanvasNodeDragOptions) {
             }
           },
           onNodeResize: (resizeKey, size, position) => {
+            const model = modelRef.current;
+            const [placeKey, place] =
+              position && model
+                ? storedCanvasPoint(model, resizeKey, position)
+                : [resizeKey, position];
             const noteId = noteIdOf(resizeKey);
             if (noteId !== null) {
+              const moved = placeKey === resizeKey ? place : undefined;
               useCanvasNoteStore.getState().updateGeometry(noteId, {
                 width: size.width,
                 height: size.height,
-                ...(position ? { ...position, auto: false } : {}),
+                ...(moved ? { ...moved, auto: false } : {}),
               });
+              if (place && !moved) movePoints([[placeKey, place]]);
               return;
             }
             setSize(resizeKey, size);
-            if (position) movePoints([[resizeKey, position]]);
+            if (place) movePoints([[placeKey, place]]);
           },
           onEnd: () => {
             dragCleanupRef.current?.();

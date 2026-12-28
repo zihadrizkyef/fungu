@@ -58,12 +58,45 @@ Satu mekanisme untuk keduanya:
 7. Bila cabang aktif hilang (kelompok dihapus, project dilepas dari fokus), kanvas naik ke leluhur
    terdekat yang masih tampil.
 
+## Tampilan gabungan
+
+Status: disetujui user, diimplementasikan, dan diuji di Fungu Dev 2026-12-28. Kasusnya: dua project yang sedang dikerjakan ada di dua cabang berbeda,
+dan user ingin hanya keduanya yang tampil, tanpa memindahkannya ke kelompok baru.
+
+1. Centang beberapa node → **Tampilkan ini saja** di bar pilihan. Kanvas hanya menggambar node itu dan
+   turunannya; induknya tidak digambar. Satu kelompok/project yang dicentang = masuk cabang biasa.
+2. **Induk asli tidak berubah.** Tampilan gabungan hanya cara melihat.
+3. Breadcrumb: `Semua › A × + B ×`. **×** melepas satu node dari tampilan, tombol **+** menambah
+   kelompok/project lain. **+** juga ada di cabang biasa dan mengubahnya menjadi tampilan gabungan. Tersisa
+   satu kelompok/project = cabang biasa; tersisa satu chat/draf/catatan = cabang induknya.
+4. Node yang induknya juga ada di tampilan digambar di dalam induknya saja. Node yang sedang tidak ada
+   (project lepas fokus) dilewati dan muncul lagi saat kembali. Bila semuanya tidak ada, tampil Semua.
+5. Tiap node pilihan menjadi satu blok, disusun rapat dari atas ke bawah menurut urutan centang. Isi blok
+   mempertahankan susunannya. Menyeret node pilihan hanya menggeser bloknya di tampilan gabungan
+   (kunci posisi `combined|<kunci>`), posisinya di Semua tetap. Menyeret isi blok berlaku di semua tampilan.
+   Memilih **Tampilkan ini saja** lagi selalu mulai dari susunan rapat.
+6. Chat, project, kelompok, dan catatan baru yang tidak punya induk di dalam tampilan ikut ditambahkan ke
+   tampilan itu; induknya tetap induk bawaan (akar, atau project chat itu).
+7. Mengelompokkan node pilihan menggantinya dengan kelompok barunya; menghapus kelompok pilihan
+   menggantinya dengan isinya. **Urungkan** mengembalikan tampilannya juga.
+8. Naik atau keluar dari tampilan gabungan selalu ke **Semua**. Diingat setelah aplikasi ditutup, seperti cabang.
+
+Disimpan sebagai satu nilai `branch` berbentuk `combined:["<kunci>",…]`; pembacanya `canvas-combined.ts`.
+
+## Keluar cabang dengan tahan Esc
+
+1. Tahan `Esc` 600 ms = keluar cabang, sama dengan `Alt+←` dan tombol panah di awal breadcrumb. Tombol itu
+   menampilkan cincin yang terisi selama ditahan. Tekan singkat tidak keluar cabang.
+2. Bila panel chat terbuka, tahan `Esc` menutup panel lebih dulu ([esc-panel-chat.md](esc-panel-chat.md));
+   tahan sekali lagi untuk keluar cabang. Satu tahanan hanya melakukan satu aksi.
+3. Menu, dialog, kartu baca, bar pilihan, editor nama/catatan, dan seretan memakai `Esc` lebih dulu.
+
 ## Interaksi
 
 | Aksi | Perilaku |
 | --- | --- |
 | Tombol panah di node kelompok/project, atau `Alt+→` | Masuk ke cabang. |
-| Klik breadcrumb, atau `Alt+←` | Naik. |
+| Klik breadcrumb atau panah di awalnya, `Alt+←`, atau tahan `Esc` | Naik. |
 | Seret node ke atas kelompok/project | Target disorot; lepas = pindah induk, dengan **Urungkan**. |
 | Seret node ke tempat kosong | Mengubah posisi saja; turunannya ikut bergeser. |
 | Klik kanan → **Pindahkan ke…** | Daftar tujuan yang bisa dicari; jalur tanpa seret. |
@@ -112,7 +145,7 @@ saat dibutuhkan**, cukup dengan mouse.
 | Menyeret node | Dua zona muncul di bawah kanvas: **Jadikan kelompok baru** dan **Keluarkan dari …**. |
 | Melepas chat/draf/catatan di atas chat/draf/catatan lain | Keduanya jadi kelompok baru di tempat node yang dijatuhi. |
 | Mengarahkan mouse ke node | Centang muncul di tepi atasnya. Setelah satu dicentang, klik node lain menambah/mengurangi pilihan. |
-| Ada yang dicentang | Bar **Kelompokkan · Pindahkan ke… · Batal pilih**. Menyeret salah satunya membawa semuanya. |
+| Ada yang dicentang | Bar **Tampilkan ini saja · Kelompokkan · Pindahkan ke… · Batal pilih**. Menyeret salah satunya membawa semuanya. |
 | Alat **Buat kelompok** | Seret kotak mengelilingi node. Klik atau kotak kosong = kelompok kosong. Tombol HUD-nya dilepas 2026-12-23 ([kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2); penggantinya **Kelompok** di bar bawah. |
 
 Aturan:
@@ -176,7 +209,7 @@ interface CanvasGroup {
 
 interface CanvasTreeScope {
   parents: Record<string, string | null>; // kunci node → kunci induk; tidak ada = induk bawaan
-  branch: string | null; // cabang aktif; null = Semua
+  branch: string | null; // cabang aktif atau `combined:[…]`; null = Semua
 }
 ```
 
@@ -223,4 +256,7 @@ canvas-storage (posisi, lipatan, kamera) ───┘                       └�
 10. Kelima aksi (masuk, naik, buat anak, buat saudara, ganti nama) bisa dilakukan dengan keyboard.
 11. Saat masuk dan keluar cabang, node jangkar tidak meloncat; menggeser atau zoom di tengah gerakan
     langsung mengikuti tangan; pindah cabang beruntun berakhir di kamera yang benar.
-12. Tema terang dan gelap benar; `pnpm typecheck`, `pnpm lint`, dan `architecture:check --changed` lulus.
+12. Dua project dari cabang berbeda bisa ditampilkan berdua; induk dan posisinya di Semua tidak berubah,
+    dan tampilan itu bertahan setelah reload.
+13. Tahan `Esc` keluar satu cabang; dengan panel chat terbuka, tahanan pertama hanya menutup panel.
+14. Tema terang dan gelap benar; `pnpm typecheck`, `pnpm lint`, dan `architecture:check --changed` lulus.

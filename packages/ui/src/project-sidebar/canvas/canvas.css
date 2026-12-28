@@ -1938,6 +1938,29 @@
   font-weight: 680;
 }
 
+/* Tampilan gabungan: tiap node pilihan satu keping nama + tombol lepas. */
+.fungu-canvas-branch-lists {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.fungu-canvas-crumb-item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.fungu-canvas-crumbs .fungu-canvas-crumb-icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  min-width: 24px;
+  padding: 0;
+}
+
 .fungu-canvas-outside {
   position: relative;
   flex: none;
@@ -1953,6 +1976,11 @@
 
 .fungu-canvas-outside > button:hover {
   border-color: var(--fungu-canvas-danger);
+}
+
+/* Tombol + bukan penanda "butuh kamu", jadi tidak memakai warna bahaya. */
+.fungu-canvas-outside > button[data-testid="fungu-canvas-branch-add"]:hover {
+  border-color: var(--fungu-canvas-brand);
 }
 
 .fungu-canvas-outside > .fungu-canvas-menu {

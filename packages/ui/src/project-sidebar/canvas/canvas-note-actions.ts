@@ -25,6 +25,8 @@ export interface CanvasNoteActionsOptions {
   /** Menggeser kamera seperlunya begitu node digambar. */
   reveal(key: string): void;
   setSelectedKey: Dispatch<SetStateAction<string | null>>;
+  /** Menjaga catatan tanpa induk tetap terlihat di tampilan gabungan. */
+  keepShown(key: string, parent: string | null, world?: CanvasPoint): void;
   record: RecordCanvasUndo;
 }
 
@@ -53,6 +55,7 @@ export function useCanvasNoteActions({
   expand,
   reveal,
   setSelectedKey,
+  keepShown,
   record,
 }: CanvasNoteActionsOptions): CanvasNoteActions {
   const { intl } = useZCodeIntl();
@@ -89,11 +92,12 @@ export function useCanvasNoteActions({
         useCanvasTreeStore.getState().setParent(storageScope, key, parent.key);
       }
       if (parent) expand([parent.key]);
+      keepShown(key, parent?.key ?? null, world);
       setSelectedKey(key);
       reveal(key);
       return note.id;
     },
-    [addNote, expand, reveal, setSelectedKey, storageScope],
+    [addNote, expand, keepShown, reveal, setSelectedKey, storageScope],
   );
 
   const createNote = useCallback(

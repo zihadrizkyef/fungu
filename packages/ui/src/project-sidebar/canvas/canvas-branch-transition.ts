@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { cameraForModel } from "@/project-sidebar/canvas/canvas-fit.js";
+import { isCombinedCanvasBranch } from "@/project-sidebar/canvas/canvas-combined.js";
 import type { CanvasModel, CanvasNode } from "@/project-sidebar/canvas/canvas-model.js";
 import { CANVAS_DRAG_THRESHOLD_PX } from "@/project-sidebar/canvas/canvas-pointer-drag.js";
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
@@ -95,19 +96,43 @@ function elementsByKey(root: Element, attribute: string): Map<string, HTMLElemen
   return found;
 }
 
+function shownAncestor(model: CanvasModel, key: string): CanvasNode | undefined {
+  return canvasPath(model.tree, key)
+    .map((item) => model.nodeByKey.get(item))
+    .findLast((node) => node !== undefined);
+}
+
 /** Node yang sama di kedua tampilan; saat keluar dari cabang terlipat, leluhurnya yang tampil. */
 function findAnchor(before: CanvasModel, after: CanvasModel): Anchor | null {
-  if (after.branch !== null) {
-    const entered = before.nodeByKey.get(after.branch);
-    const shown = after.nodeByKey.get(after.branch);
+  for (const key of after.roots) {
+    const entered = before.nodeByKey.get(key);
+    const shown = after.nodeByKey.get(key);
     if (entered && shown) return { before: entered, after: shown };
   }
-  if (before.branch === null) return null;
-  const left = before.nodeByKey.get(before.branch);
-  const shown = canvasPath(after.tree, before.branch)
-    .map((key) => after.nodeByKey.get(key))
-    .findLast((node) => node !== undefined);
-  return left && shown ? { before: left, after: shown } : null;
+  for (const key of before.roots) {
+    const left = before.nodeByKey.get(key);
+    const shown = shownAncestor(after, key);
+    if (left && shown) return { before: left, after: shown };
+  }
+  return null;
+}
+
+/**
+ * Isi tampilan gabungan bertambah/berkurang: kamera tetap di tempat. Node lama yang ditambahkan lewat
+ * tombol + dikecualikan karena bisa berada di luar layar; seluruh isi dimuat ulang.
+ */
+function keepsCamera(before: CanvasModel, after: CanvasModel): boolean {
+  return (
+    isCombinedCanvasBranch(before.branch) &&
+    isCombinedCanvasBranch(after.branch) &&
+    after.roots.some((key) => before.roots.includes(key)) &&
+    !after.roots.some((key) => !before.roots.includes(key) && before.allNodes.has(key))
+  );
+}
+
+/** Kamera yang membuat jangkar tetap di titik layar yang sama setelah tata letak berganti. */
+function anchoredCamera({ x, y, k }: CanvasCamera, { before, after }: Anchor): CanvasCamera {
+  return { k, x: x + (before.x - after.x) * k, y: y + (before.y - after.y) * k };
 }
 
 function fadeIn(element: Element, duration: number): void {
@@ -287,15 +312,22 @@ export function useCanvasBranchTransition({
     const container = containerRef.current;
     const live = container?.querySelector<HTMLElement>(SCENE);
     if (!container || !live) return;
-    branchCamerasRef.current.set(previous ?? "", cameraRef.current);
+    // Kombinasi tampilan gabungan tidak terbatas; kameranya hanya diingat selama sedang dibuka.
+    if (previous !== null && isCombinedCanvasBranch(previous))
+      branchCamerasRef.current.delete(previous);
+    else branchCamerasRef.current.set(previous ?? "", cameraRef.current);
     shownBranchRef.current = model.branch;
-    const saved = branchCamerasRef.current.get(model.branch ?? "");
+    const snapshot = snapshotRef.current;
+    const anchor = snapshot ? findAnchor(snapshot.model, model) : null;
+    const saved =
+      snapshot && anchor && keepsCamera(snapshot.model, model)
+        ? anchoredCamera(snapshot.camera, anchor)
+        : branchCamerasRef.current.get(model.branch ?? "");
     const to = saved ?? cameraForModel(container, model) ?? cameraRef.current;
     userAdjustedRef.current = Boolean(saved);
     stopGlide();
     commitCamera(to);
 
-    const snapshot = snapshotRef.current;
     snapshotRef.current = null;
     const host = ghostRef.current;
     // Tanpa salinan = cabang dipulihkan saat kanvas dibuka, bukan perpindahan oleh user.
@@ -305,8 +337,10 @@ export function useCanvasBranchTransition({
       return;
     }
 
-    const anchor = findAnchor(snapshot.model, model);
-    const leaving = anchor !== null && anchor.before.key === snapshot.model.branch;
+    const leaving =
+      anchor !== null &&
+      snapshot.model.roots.includes(anchor.before.key) &&
+      !model.roots.includes(anchor.before.key);
     const duration = leaving ? LEAVE_MS : ENTER_MS;
     animateContent(live, snapshot, model, anchor, duration);
     if (!anchor) {
@@ -316,12 +350,15 @@ export function useCanvasBranchTransition({
     const dx = anchor.before.x - anchor.after.x;
     const dy = anchor.before.y - anchor.after.y;
     const visible = snapshot.camera;
-    const from = { k: visible.k, x: visible.x + dx * visible.k, y: visible.y + dy * visible.k };
+    const from = anchoredCamera(visible, anchor);
     startGlide(from, to, duration, alignDots(from, visible));
     // Koordinat lama digeser supaya salinan tetap menempel pada jangkar selama memudar.
     const ghostTo = { k: to.k, x: to.x - dx * to.k, y: to.y - dy * to.k };
     fadeOutSnapshot(host, live, snapshot, { to: ghostTo, duration });
-    if (leaving) highlight(live, anchor.after.key);
+    if (!leaving) return;
+    for (const node of new Set(snapshot.model.roots.map((key) => shownAncestor(model, key)))) {
+      if (node) highlight(live, node.key);
+    }
   }, [
     cameraRef,
     commitCamera,

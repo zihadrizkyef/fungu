@@ -28,6 +28,9 @@ Berlaku hanya saat panel chat mengambang di kanvas dan terlihat (bukan full view
 8. Saat panel tersembunyi `Esc` tidak menghentikan AI: giliran yang berjalan di belakang tidak boleh
    mati oleh tombol yang tidak terlihat sasarannya.
 
+Saat panel tersembunyi dan kanvas berada di dalam cabang, tahan `Esc` keluar dari cabang lewat pemilik
+tekan/tahan yang sama ([pohon-kanvas.md](pohon-kanvas.md#keluar-cabang-dengan-tahan-esc)).
+
 Chat layar penuh, chat di side pane, dan web/HP tidak berubah: `Esc` langsung menghentikan giliran
 ([esc-stop-dan-batal-edit.md](esc-stop-dan-batal-edit.md)).
 

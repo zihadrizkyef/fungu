@@ -20,12 +20,14 @@ export function CanvasGroupingOverlay({
   model,
   feedback,
   picks,
+  onShowOnly,
   onGroup,
   onMove,
 }: {
   model: CanvasModel;
   feedback: CanvasDragFeedback | null;
   picks: CanvasPicks;
+  onShowOnly(keys: readonly string[]): void;
   onGroup(keys: readonly string[]): void;
   onMove(keys: readonly string[], target: string | null): void;
 }) {
@@ -123,7 +125,15 @@ export function CanvasGroupingOverlay({
     );
   }
   if (picks.topKeys.length === 0) return null;
-  return <CanvasPickBar model={model} picks={picks} onGroup={onGroup} onMove={onMove} />;
+  return (
+    <CanvasPickBar
+      model={model}
+      picks={picks}
+      onShowOnly={onShowOnly}
+      onGroup={onGroup}
+      onMove={onMove}
+    />
+  );
 }
 
 function CanvasDragTip({
@@ -154,17 +164,27 @@ function CanvasDragTip({
 function CanvasPickBar({
   model,
   picks,
+  onShowOnly,
   onGroup,
   onMove,
 }: {
   model: CanvasModel;
   picks: CanvasPicks;
+  onShowOnly(keys: readonly string[]): void;
   onGroup(keys: readonly string[]): void;
   onMove(keys: readonly string[], target: string | null): void;
 }) {
   const { intl } = useZCodeIntl();
   const [moveOpen, setMoveOpen] = useState(false);
   const keys = picks.topKeys;
+  const [first] = keys;
+  const firstKind = first === undefined ? undefined : model.allNodes.get(first)?.kind;
+  // Satu chat/draf/catatan tidak bisa menjadi cabang.
+  const canShowOnly =
+    keys.length > 1 ||
+    firstKind === "group" ||
+    firstKind === "project" ||
+    firstKind === "unassigned";
   return (
     <div
       className="fungu-canvas-pick-bar"
@@ -175,6 +195,15 @@ function CanvasPickBar({
       <span>
         {intl.formatMessage({ id: "project.canvasPickedCount" }, { count: String(keys.length) })}
       </span>
+      {canShowOnly ? (
+        <button
+          type="button"
+          data-testid="fungu-canvas-pick-show-only"
+          onClick={() => onShowOnly(keys)}
+        >
+          {intl.formatMessage({ id: "project.canvasPickShowOnly" })}
+        </button>
+      ) : null}
       <button
         type="button"
         className="is-primary"

@@ -19,6 +19,8 @@ export const projectSidebarModule = {
     "task-row-hover",
     // 主导航挂 nav.primary 插槽组件（docs/plugins/extension-host.md §16.4）。
     "extension-slots",
+    // Fungu: tahan Esc untuk keluar cabang kanvas (docs/fungu/pohon-kanvas.md).
+    "chat-panel-escape",
   ],
   provides: ["project-sidebar"],
   publicEntrypoints: [

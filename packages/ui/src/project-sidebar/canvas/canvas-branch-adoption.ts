@@ -7,6 +7,11 @@ import type { ProjectTask, ProjectTree } from "@/project-sidebar/contract.js";
 import { taskFocusKey, taskProjectKey } from "@/project-sidebar/focus.js";
 import { projectKey } from "@/project-sidebar/view.js";
 import {
+  canvasBranchKeys,
+  isCombinedCanvasBranch,
+  toCanvasBranch,
+} from "@/project-sidebar/canvas/canvas-combined.js";
+import {
   canvasGroupKey,
   selectCanvasParents,
   useCanvasTreeStore,
@@ -50,10 +55,18 @@ export function useCanvasBranchAdoption({
       const target = requested ?? store.branches[scope] ?? null;
       if (target === null) return;
       // Cabang tersimpan bisa sedang tidak tampil (project lepas fokus); jangan taruh node di sana.
-      const shown =
-        focusedRef.current.includes(target) ||
-        store.groups.some((group) => canvasGroupKey(group.id) === target);
-      if (!shown) return;
+      const isShown = (holder: string) =>
+        focusedRef.current.includes(holder) ||
+        store.groups.some((group) => canvasGroupKey(group.id) === holder);
+      if (isCombinedCanvasBranch(target)) {
+        // Tampilan gabungan bukan induk: yang baru ditambahkan ke tampilan, induknya tetap bawaan.
+        const keys = canvasBranchKeys(target);
+        if (!keys.some(isShown)) return;
+        if (keys.some((holder) => isPlacedUnder(parents, defaultParent, holder))) return;
+        store.setBranch(scope, toCanvasBranch([...keys, key]));
+        return;
+      }
+      if (!isShown(target)) return;
       // Sudah berada di cabang lewat project-nya: biarkan di tempat bawaannya.
       if (requested === null && isPlacedUnder(parents, defaultParent, target)) return;
       store.setParent(scope, key, target);

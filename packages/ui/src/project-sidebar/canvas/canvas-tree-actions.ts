@@ -20,6 +20,13 @@ import {
   type CanvasNoteGeometry,
 } from "@/project-sidebar/canvas/canvas-note-store.js";
 import { sharedCanvasParent, topCanvasKeys } from "@/project-sidebar/canvas/canvas-grouping.js";
+import {
+  canvasBranchKeys,
+  combinedPositionKey,
+  isCombinedCanvasBranch,
+  isInCanvasBranch,
+  toCanvasBranch,
+} from "@/project-sidebar/canvas/canvas-combined.js";
 import { canMoveCanvasNode, canvasPath } from "@/project-sidebar/canvas/canvas-tree.js";
 import {
   canvasGroupKey,
@@ -181,6 +188,60 @@ export function useCanvasTreeActions({
     [expand, select, storageScope],
   );
 
+  /** Hanya node ini yang digambar; susunannya selalu mulai rapat. Induknya tidak diubah. */
+  const showOnly = useCallback(
+    (keys: readonly string[]) => {
+      for (const key of keys) setPosition(combinedPositionKey(key), undefined);
+      select(null);
+      expand(keys);
+      useCanvasTreeStore.getState().setBranch(storageScope, toCanvasBranch(keys));
+    },
+    [expand, select, setPosition, storageScope],
+  );
+
+  /** Menambah node ke cabang/tampilan gabungan yang sedang dibuka. */
+  const showAlso = useCallback(
+    (key: string, world?: CanvasPoint) => {
+      const current = useCanvasTreeStore.getState().branches[storageScope] ?? null;
+      const keys = canvasBranchKeys(current);
+      if (current === null || keys.includes(key)) return;
+      if (!isCombinedCanvasBranch(current)) setPosition(combinedPositionKey(current), undefined);
+      setPosition(combinedPositionKey(key), world);
+      expand([key]);
+      useCanvasTreeStore.getState().setBranch(storageScope, toCanvasBranch([...keys, key]));
+    },
+    [expand, setPosition, storageScope],
+  );
+
+  /**
+   * Mengganti node pilihan tampilan gabungan. Kembaliannya mengurungkan, kecuali user sudah
+   * berpindah tampilan sejak itu.
+   */
+  const replaceShown = useCallback(
+    (removed: readonly string[], added: readonly string[]): (() => void) => {
+      const before = useCanvasTreeStore.getState().branches[storageScope] ?? null;
+      const keys = canvasBranchKeys(before).filter((key) => !removed.includes(key));
+      const after = toCanvasBranch([...keys, ...added]);
+      useCanvasTreeStore.getState().setBranch(storageScope, after);
+      return () => {
+        const store = useCanvasTreeStore.getState();
+        if ((store.branches[storageScope] ?? null) === after) store.setBranch(storageScope, before);
+      };
+    },
+    [storageScope],
+  );
+
+  /** Node baru yang induknya di luar tampilan gabungan tetap harus terlihat di sana. */
+  const keepShown = useCallback(
+    (key: string, parent: string | null, world?: CanvasPoint) => {
+      const model = modelRef.current;
+      if (!model || !isCombinedCanvasBranch(model.branch) || isInCanvasBranch(model, parent))
+        return;
+      showAlso(key, world);
+    },
+    [modelRef, showAlso],
+  );
+
   const leaveBranch = useCallback(() => {
     const model = modelRef.current;
     if (!model || model.branch === null) return false;
@@ -196,7 +257,7 @@ export function useCanvasTreeActions({
       const path = canvasPath(model.tree, key);
       if (path.length === 0) return;
       const ancestors = path.slice(0, -1);
-      if (model.branch !== null && !path.includes(model.branch)) {
+      if (!isInCanvasBranch(model, key)) {
         enterBranch(ancestors.at(-1) ?? null);
       }
       expand(ancestors);
@@ -207,17 +268,20 @@ export function useCanvasTreeActions({
   );
 
   const createGroup = useCallback(
-    (parent: string | null, world?: CanvasPoint) => {
+    (holder: string | null, world?: CanvasPoint) => {
+      // Tampilan gabungan bukan node, jadi tidak bisa menjadi induk.
+      const parent = isCombinedCanvasBranch(holder) ? null : holder;
       const group = useCanvasTreeStore.getState().addGroup(storageScope, "", parent);
       const key = canvasGroupKey(group.id);
       if (world) setPosition(key, world);
       if (parent !== null) expand([parent]);
+      keepShown(key, parent, world);
       freshGroupRef.current = { id: group.id };
       select(key);
       setEditingGroupId(group.id);
       reveal(key);
     },
-    [expand, reveal, select, setPosition, storageScope],
+    [expand, keepShown, reveal, select, setPosition, storageScope],
   );
 
   /**
@@ -244,6 +308,10 @@ export function useCanvasTreeActions({
       for (const member of members) place(member, { point: undefined });
       if (model.tree.parentOf.get(first) === home) setPosition(key, placements.get(first)?.point);
       if (home !== null) expand([home]);
+      const restoreShown =
+        isCombinedCanvasBranch(model.branch) && !isInCanvasBranch(model, home)
+          ? replaceShown(members, [key])
+          : null;
       freshGroupRef.current = {
         id: group.id,
         filled: {
@@ -253,6 +321,7 @@ export function useCanvasTreeActions({
             useCanvasTreeStore.getState().setParents(storageScope, previous);
             setPosition(key, undefined);
             restorePlacements(placements);
+            restoreShown?.();
           },
         },
       };
@@ -267,6 +336,7 @@ export function useCanvasTreeActions({
       modelRef,
       place,
       placementsOf,
+      replaceShown,
       restorePlacements,
       reveal,
       select,
@@ -384,10 +454,7 @@ export function useCanvasTreeActions({
         for (const [key, target] of targets) settle(key, target);
         const [entry] = targets;
         // Keluar dari cabang aktif berarti node tidak tampil lagi; jangan ikut berpindah cabang.
-        if (
-          entry &&
-          (model.branch === null || canvasPath(model.tree, entry[1]).includes(model.branch))
-        )
+        if (entry && (isInCanvasBranch(model, entry[1]) || model.roots.includes(entry[0])))
           reveal(entry[0]);
       }
       undoToast(
@@ -405,8 +472,14 @@ export function useCanvasTreeActions({
 
   const deleteGroup = useCallback(
     (node: CanvasGroupNode) => {
-      const wasBranch = modelRef.current?.branch === node.key;
+      const model = modelRef.current;
+      const wasBranch = model?.branch === node.key;
       if (wasBranch) leaveBranch();
+      // Isi kelompok pilihan naik ke induknya, yang tidak digambar; tampilkan isinya langsung.
+      const restoreShown =
+        model && isCombinedCanvasBranch(model.branch) && model.roots.includes(node.key)
+          ? replaceShown([node.key], model.tree.childrenOf.get(node.key) ?? [])
+          : null;
       const removed = useCanvasTreeStore.getState().removeGroup(node.group.id);
       if (!removed) return;
       select(null);
@@ -416,12 +489,13 @@ export function useCanvasTreeActions({
         onAction: record(() => {
           useCanvasTreeStore.getState().restoreGroup(removed);
           if (wasBranch) enterBranch(node.key);
+          restoreShown?.();
         }),
         durationMs: 7000,
         dedupeKey: `fungu-canvas-group:${node.group.id}`,
       });
     },
-    [enterBranch, intl, leaveBranch, modelRef, record, select],
+    [enterBranch, intl, leaveBranch, modelRef, record, replaceShown, select],
   );
 
   /** Chat baru di kelompok/project ini; project-nya adalah project terdekat di atasnya. */
@@ -453,6 +527,10 @@ export function useCanvasTreeActions({
     placementOf,
     enterBranch,
     leaveBranch,
+    showOnly,
+    showAlso,
+    replaceShown,
+    keepShown,
     showNode,
     createGroup,
     renameGroup,

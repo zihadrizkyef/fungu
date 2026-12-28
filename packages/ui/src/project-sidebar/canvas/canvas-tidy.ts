@@ -9,6 +9,7 @@ import type {
   CanvasSizes,
 } from "@/project-sidebar/canvas/canvas-model.js";
 import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.js";
+import { combinedPositionKey } from "@/project-sidebar/canvas/canvas-combined.js";
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
 import { canvasDescendants } from "@/project-sidebar/canvas/canvas-tree.js";
 
@@ -62,8 +63,14 @@ export function useCanvasTidy({
     const adjustedBefore = userAdjustedRef.current;
     const nextPositions = { ...positionsBefore };
     const nextSizes = { ...sizesBefore };
-    const inside = canvasDescendants(current.tree, current.branch);
-    const keys = [...(current.branch === null ? inside : [current.branch, ...inside])];
+    const keys =
+      current.branch === null
+        ? canvasDescendants(current.tree, null)
+        : current.roots.flatMap((root) => [
+            // Letak node pilihan di Semua bukan bagian tampilan gabungan; hanya bloknya yang dirapikan.
+            root === current.branch ? root : combinedPositionKey(root),
+            ...canvasDescendants(current.tree, root),
+          ]);
     const notesBefore: Array<[id: string, geometry: { x: number; y: number; auto: boolean }]> = [];
     for (const key of keys) {
       delete nextPositions[key];
