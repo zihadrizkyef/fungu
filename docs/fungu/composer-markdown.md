@@ -6,10 +6,14 @@ Format yang didukung: blok kode (```` ``` ```` atau `~~~`), kode inline, kutipan
 ## Aturan produk
 
 - Teks yang dikirim ke model persis sama dengan yang diketik. Markdown hanya tampilan.
-- **Composer** tetap editor teks polos; penandanya terlihat. Warnanya harus tegas di atas latar
-  composer, termasuk di tema gelap: blok kode kotak `background` berbingkai dan monospace; kode inline
-  latar `background` dengan teks `brand`; kutipan garis kiri dan latar `brand`; penanda daftar
-  berwarna `brand`. Pagar dan penanda kutipan diredupkan.
+- **Composer** menampilkan format tanpa syntax: pagar ```` ``` ````, backtick kode inline, dan `>`
+  tidak terlihat; `-`, `*`, `+` tampil sebagai bullet `•`; baris daftar berpoin dan bernomor diberi
+  indent. Bahasa blok kode tetap terlihat sebagai label. Warnanya tegas di tema gelap: blok kode kotak
+  `background` berbingkai dan monospace; kode inline latar `background` dengan teks `brand`; kutipan
+  garis kiri dan latar `brand`; bullet dan nomor berwarna `brand`.
+- Penanda hanya disembunyikan, tidak dihapus: ruangnya tetap ada, kursor bisa melewatinya, dan
+  Backspace menghapusnya seperti karakter biasa. Format yang jadi tidak utuh menampilkan lagi
+  karakternya.
 - **Bubble terkirim** (termasuk halaman share) merender formatnya; penanda disembunyikan. Satu baris
   baru tetap baris baru. Bahasa blok kode tampil sebagai label.
 - **Enter** tanpa tombol modifier di dalam blok kode (belum ditutup, atau di antara pagar pembuka dan

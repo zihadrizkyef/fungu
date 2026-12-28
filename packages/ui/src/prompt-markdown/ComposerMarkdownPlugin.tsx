@@ -81,7 +81,6 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
     const { text, segments } = editor.getEditorState().read($getPromptEditorText);
     clearRanges();
     const boxes: HTMLElement[] = [];
-    const monospace = new Set<string>();
     // Lapisan menutup persis area input, sehingga kotak terpotong saat input di-scroll.
     layer.style.top = `${root.offsetTop}px`;
     layer.style.left = `${root.offsetLeft - BOX_BLEED_PX}px`;
@@ -111,6 +110,20 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
       box.style.height = `${bottom - top}px`;
       boxes.push(box);
     };
+    // Penanda "-" disembunyikan highlight; bullet digambar tepat di posisinya.
+    const addBullet = (start: number) => {
+      const rect = createDomRange(editor, segments, start, start + 1)?.getClientRects()[0];
+      if (!rect) return;
+      const origin = layer.getBoundingClientRect();
+      const bullet = document.createElement("span");
+      bullet.className = "absolute text-center text-brand";
+      bullet.textContent = "•";
+      bullet.style.top = `${rect.top - origin.top}px`;
+      bullet.style.left = `${rect.left - origin.left - BOX_BLEED_PX}px`;
+      bullet.style.width = `${rect.width}px`;
+      bullet.style.lineHeight = `${rect.height}px`;
+      boxes.push(bullet);
+    };
     const markInline = (start: number, end: number) => {
       for (const part of parsePromptInline(text.slice(start, end))) {
         if (part.type !== "code") continue;
@@ -122,16 +135,29 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
       }
     };
 
-    for (const block of parsePromptMarkdown(text)) {
+    const blocks = parsePromptMarkdown(text);
+    // Atribut dipasang sebelum mengukur, karena indent daftar menggeser posisi teks.
+    const listStarts = blocks.flatMap((block) =>
+      block.type === "list" ? block.items.map((item) => item.start) : [],
+    );
+    for (const segment of segments) {
+      if (segment.kind !== "text") continue;
+      const element = editor.getElementByKey(segment.key);
+      const inCode = blocks.some(
+        (block) => block.type === "code" && segment.start >= block.start && segment.end <= block.end,
+      );
+      element?.toggleAttribute("data-md-code", inCode);
+      element?.toggleAttribute(
+        "data-md-list",
+        listStarts.some((start) => start >= segment.start && start < segment.end),
+      );
+    }
+
+    for (const block of blocks) {
       if (block.type === "code") {
         addBox(block.start, block.end, "rounded-md border border-border-hover bg-background/80");
         mark(HIGHLIGHT_MARKER, block.start, block.start + block.fenceLength);
         if (block.closeStart !== undefined) mark(HIGHLIGHT_MARKER, block.closeStart, block.end);
-        for (const segment of segments) {
-          if (segment.kind === "text" && segment.start >= block.start && segment.end <= block.end) {
-            monospace.add(segment.key);
-          }
-        }
         continue;
       }
       if (block.type === "quote") {
@@ -139,18 +165,18 @@ function registerComposerMarkdownDecoration(editor: LexicalEditor, root: HTMLEle
         for (const start of block.markerStarts) mark(HIGHLIGHT_MARKER, start, start + 1);
       } else if (block.type === "list") {
         for (const item of block.items) {
-          mark(HIGHLIGHT_LIST_MARKER, item.start, item.start + item.marker.length);
+          const end = item.start + item.marker.length;
+          if (block.ordered) {
+            mark(HIGHLIGHT_LIST_MARKER, item.start, end);
+          } else {
+            mark(HIGHLIGHT_MARKER, item.start, end);
+            addBullet(item.start);
+          }
         }
       }
       markInline(block.start, block.end);
     }
 
-    for (const segment of segments) {
-      if (segment.kind !== "text") continue;
-      editor
-        .getElementByKey(segment.key)
-        ?.toggleAttribute("data-md-code", monospace.has(segment.key));
-    }
     layer.replaceChildren(...boxes);
   };
 
