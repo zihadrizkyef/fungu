@@ -225,7 +225,8 @@ function FunguEmptyStateLogo({ className }: { className?: string }) {
       )}
       width="400"
       height="320"
-      viewBox="160 206 704 610"
+      // 菌盖顶点与左右边缘正好在图形边界上，viewBox 需外扩半个描边（4），否则描边被裁平。
+      viewBox="156 202 712 618"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >

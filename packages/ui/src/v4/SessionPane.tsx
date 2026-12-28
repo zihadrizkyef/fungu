@@ -7213,6 +7213,10 @@ export function SessionPane({
                     // 浮窗形态只露出底部输入区，空会话也必须贴底，不能居中。
                     centerEmptyStateWithDock={isDraft && !isFloatingPresentation}
                     floatingComposerDock={isFloatingPresentation}
+                    // 只有草稿首发才滑动；从草稿打开已有会话保持直接切换。
+                    shouldGlideComposerDock={() =>
+                      sessionId === null || newlyCreatedSessionIdRef.current === sessionId
+                    }
                     onComposerDockHeightChange={
                       isFloatingPresentation && focused
                         ? panePresentation.reportComposerDockHeight

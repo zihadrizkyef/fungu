@@ -43,6 +43,7 @@ import {
 import { ConversationPendingGuideList } from "@/v4/ConversationPendingGuideList.js";
 import type { AssistantFeedbackHandler, UserInputEditHandler } from "@/v4/ConversationRowView.js";
 import { ConversationTurnNavigator } from "@/v4/ConversationTurnNavigator.js";
+import { useComposerDockGlide } from "@/motion-presence/index.js";
 import { syncConversationShareSelectionPanelLayout } from "@/v4/conversationShareSelectionPanelLayout.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 import {
@@ -333,6 +334,8 @@ export interface ConversationTimelineProps {
    * 输入区脱离滚动流贴在时间线底部，滚动容器（含滚动条）止于输入框上方。
    */
   floatingComposerDock?: boolean;
+  /** 离开居中草稿布局时是否让 dock 滑到底部（仅首发产生的切换，见 docs/fungu/animasi.md）。 */
+  shouldGlideComposerDock?: () => boolean;
   /** 浮窗形态下上报底部输入区实测高度，宿主据此裁剪收起态。 */
   onComposerDockHeightChange?: (heightPx: number) => void;
   /**
@@ -404,6 +407,7 @@ function ConversationTimelineImpl({
   centerEmptyStateWithDock = false,
   compactEmptyStateWithDock = false,
   floatingComposerDock = false,
+  shouldGlideComposerDock,
   onComposerDockHeightChange,
   onLatestTurnSummaryChange,
   conversationFindQuery = "",
@@ -678,6 +682,8 @@ function ConversationTimelineImpl({
       resizeObserver?.disconnect();
     };
   }, [backgroundScrollLocked, selectionPanelLayoutContainerRef, syncShareSelectionPanelLayout]);
+
+  useComposerDockGlide(composerDockRef, centeredEmptyLayout, shouldGlideComposerDock);
 
   const hasBottomDock = Boolean(bottomDock);
   useLayoutEffect(() => {

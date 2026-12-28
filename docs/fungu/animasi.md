@@ -74,6 +74,7 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 
 | Bagian | Gerak | Status |
 | --- | --- | --- |
+| Prompt pertama dikirim dari draf: composer pindah dari tengah ke bawah | Geser `translateY` + lebar 280ms `cubic-bezier(0.23, 1, 0.32, 1)`, tanpa pantulan (pantulan akan keluar layar). Lebar ikut dianimasikan karena draf lebih sempit dan lompatannya terlihat. Membuka sesi lama dari draf tidak meluncur; `prefers-reduced-motion`: langsung pindah | Selesai |
 | Mode edit: bubble dan jawaban giliran yang diedit | Redup 200ms (`filter`), garis putus-putus brand | Selesai |
 | Mode edit: tombol petunjuk dan keterangan di bawah bubble | `collapse` | Selesai |
 | Mode edit: border composer dan bar edit | Transisi warna; bar masuk `rise`, keluar `collapse` | Selesai |

@@ -8,3 +8,4 @@ Invarian:
 - Hanya opacity dan transform; tinggi hanya pada varian `collapse`.
 - `prefers-reduced-motion` menjatuhkan semua varian ke fade.
 - Mount pertama tidak dianimasikan kecuali diminta lewat `appear`.
+- `useComposerDockGlide` adalah satu-satunya pengecualian: lebar composer ikut dianimasikan saat prompt pertama.
