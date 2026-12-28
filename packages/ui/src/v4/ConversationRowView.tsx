@@ -1078,6 +1078,16 @@ const SingleUserInputRowView = memo(function SingleUserInputRowView({
       },
     });
   }, [editSessionKey, editWorkspaceRewindAvailability, editingInComposer]);
+  const replyShown = useComposerEditStore(
+    (state) =>
+      editingInComposer &&
+      editSessionKey !== null &&
+      state.sessions[editSessionKey]?.replyShown === true,
+  );
+  const handleToggleReply = useCallback(() => {
+    if (!editSessionKey) return;
+    useComposerEditStore.getState().update(editSessionKey, { replyShown: !replyShown });
+  }, [editSessionKey, replyShown]);
   const handleFocusComposerEdit = useCallback(() => {
     if (editSessionKey) useComposerEditStore.getState().requestFocus(editSessionKey);
   }, [editSessionKey]);
@@ -1274,7 +1284,7 @@ const SingleUserInputRowView = memo(function SingleUserInputRowView({
           导致复制和编辑入口不可发现；远控直接显示，桌面端继续通过 hover/focus 降噪。 */}
       <MessageActions
         className={cn(
-          "mt-1",
+          "fungu-user-actions mt-1",
           context.compactForRemoteControl
             ? "opacity-100"
             : "opacity-0 transition-opacity group-hover/user-row:opacity-100 focus-within:opacity-100",
@@ -1296,32 +1306,32 @@ const SingleUserInputRowView = memo(function SingleUserInputRowView({
           </MessageAction>
         ) : null}
       </MessageActions>
-      {/* Fungu: keterangan mode edit membuka tinggi dengan halus (docs/fungu/animasi.md). */}
-      <Presence show={editingInComposer} variant="collapse" className="flex flex-col items-end">
+      {/* Fungu: bubble pindah ke composer; baris ini menandai tempatnya (docs/fungu/animasi.md). */}
+      <Presence
+        show={editingInComposer}
+        variant="collapse"
+        className="fungu-edit-strip flex w-full flex-wrap items-center justify-center gap-x-1 text-ui-sm"
+      >
         <button
           type="button"
           data-testid={testId(TID_V4_EDIT_IN_COMPOSER_HINT, String(row.rowId))}
-          className="mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-ui-sm text-brand hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-foreground-subtle hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
           onClick={handleFocusComposerEdit}
         >
           <PencilIcon className="size-3.5" aria-hidden />
           {intl.formatMessage({ id: "chat.composerEdit.inComposerHint" })}
         </button>
         {row.actions?.canEdit === true ? (
-          <p className="max-w-xl px-1.5 text-right text-ui-sm text-foreground-subtle">
-            {intl.formatMessage(
-              {
-                // "noFiles"/"reverted" berarti giliran ini tidak meninggalkan perubahan file.
-                id:
-                  editWorkspaceRewindAvailability &&
-                  editWorkspaceRewindAvailability.reason !== "noFiles" &&
-                  editWorkspaceRewindAvailability.reason !== "reverted"
-                    ? "chat.composerEdit.replyNoteFiles"
-                    : "chat.composerEdit.replyNote",
-              },
-              { action: intl.formatMessage({ id: "chat.edit.resetConversationAndFiles" }) },
-            )}
-          </p>
+          <button
+            type="button"
+            aria-expanded={replyShown}
+            className="fungu-edit-reply-toggle rounded-md px-1.5 py-0.5 text-foreground underline underline-offset-4 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+            onClick={handleToggleReply}
+          >
+            {intl.formatMessage({
+              id: replyShown ? "chat.composerEdit.hideReply" : "chat.composerEdit.showReply",
+            })}
+          </button>
         ) : null}
       </Presence>
     </RowShell>

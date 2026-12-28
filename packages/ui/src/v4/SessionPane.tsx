@@ -219,6 +219,7 @@ import {
   composerEditSessionKey,
   getComposerEditSession,
   useComposerEditMode,
+  useEditBubbleFlight,
   useComposerEditStore,
   type ComposerEditSession,
   useQueueConfigApplyPrompt,
@@ -5651,6 +5652,14 @@ export function SessionPane({
   const timelineRows = timelineSnapshot
     ? (state.editPresentation?.rows ?? timelineSnapshot.rows)
     : null;
+  const latestUserRow = timelineRows?.window.findLast((row) => row.kind === "userInput");
+  useEditBubbleFlight({
+    containerRef: conversationLayoutContainerRef,
+    sessionId,
+    editSession: composerEdit.editSession,
+    latestUserRowId: latestUserRow?.rowId,
+    latestUserEntityId: latestUserRow?.entityId,
+  });
   // worktree 创建视图盖在本会话上，直到时间线出现内容或订阅出错（docs/git/worktree.md §3.3）。
   const finishWorktreeHandoff = useZCodeSessionStore((store) => store.finishWorktreeHandoff);
   const timelineHasRows = (timelineRows?.totalCount ?? 0) > 0;

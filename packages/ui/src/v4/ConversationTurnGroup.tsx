@@ -28,7 +28,6 @@ import {
   TID_CHAT_ASSISTANT_HISTORY_TRIGGER,
   TID_CHAT_BACKGROUND_RESULT_TITLE,
   TID_CHAT_LOADING,
-  TID_V4_STOPPED_CANCEL_AND_EDIT,
   testId,
 } from "@zcode/shared/test-ids";
 import type { ApiRetryState, ConversationRowTarget } from "@zcode/shared/zcode-protocol-v4";
@@ -719,7 +718,6 @@ function ConversationWorkSegmentFlow({
 }) {
   // 外层过程收纳由工作段独立控制，不能由内部工具分组隐藏入口或强制展开。
   const [historyOpen, setHistoryOpen] = useState(segment.assistantHistoryDefaultOpen);
-  const { intl } = useZCodeIntl();
   const flowItemKeys = useContinuousGroupKeys(segment.flowItems, (item) =>
     item.kind === "userInput" || item.kind === "assistantText"
       ? { kind: item.kind, rowIds: [item.row.rowId], key: `${item.kind}:${item.row.rowId}` }
@@ -736,19 +734,6 @@ function ConversationWorkSegmentFlow({
   const firstAssistantFlowItemIndex = segment.flowItems.findIndex(
     (item) => item.kind !== "userInput",
   );
-  // Fungu: giliran yang dihentikan boleh dibatalkan-dan-edit, termasuk yang sudah punya jawaban
-  // sebagian (docs/fungu/animasi.md). Selama belum dikirim tidak ada yang dihapus.
-  const cancelAndEditInputIndex =
-    segment.workStatus?.state === "interrupted"
-      ? segment.flowItems.findIndex(
-          (item) =>
-            item.kind === "userInput" &&
-            item.row.actions?.canEdit === true &&
-            !!item.row.entityId &&
-            // Fungu: instruksi lanjutan kuota tersembunyi; tidak ada teks user untuk diedit.
-            item.row.source?.kind !== "quotaResume",
-        )
-      : -1;
   let historyChunkIndex = 0;
   const open = turnRunning || segment.assistantHistoryDefaultOpen || historyOpen;
 
@@ -766,7 +751,7 @@ function ConversationWorkSegmentFlow({
         let content: React.ReactNode;
 
         if (item.kind === "userInput") {
-          const userRow = (
+          content = (
             <ConversationTurnRow
               row={item.row}
               context={context}
@@ -774,24 +759,6 @@ function ConversationWorkSegmentFlow({
               editWorkspaceRewindAvailability={editWorkspaceRewindAvailability}
             />
           );
-          const entityId = item.row.entityId;
-          content =
-            index === cancelAndEditInputIndex && onEdit && entityId ? (
-              <div className="flex flex-col items-end gap-1">
-                {userRow}
-                <button
-                  type="button"
-                  data-fungu-cancel-and-edit=""
-                  data-testid={testId(TID_V4_STOPPED_CANCEL_AND_EDIT, String(item.row.rowId))}
-                  className="rounded-md px-1.5 py-0.5 text-ui-sm text-foreground-subtle hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)]"
-                  onClick={() => void onEdit({ rowId: item.row.rowId, entityId })}
-                >
-                  {intl.formatMessage({ id: "chat.history.cancelAndEdit" })}
-                </button>
-              </div>
-            ) : (
-              userRow
-            );
         } else if (item.kind === "assistantHistory") {
           const chunkKey =
             historyChunkIndex === 0 ? segment.key : `${segment.key}:chunk-${historyChunkIndex}`;
@@ -1489,9 +1456,9 @@ function ConversationTurnGroupImpl({
     unit.isRunning,
   ]);
 
-  // Fungu: mode edit meredupkan jawaban giliran ini (docs/fungu/animasi.md). Selector boolean
-  // supaya hanya giliran yang diedit yang re-render; `canEdit` memadamkan redup bila target
-  // sudah tidak valid. entityId dicocokkan agar baris pengganti dengan rowId sama tidak redup.
+  // Fungu: mode edit melipat pesan dan jawaban giliran ini (docs/fungu/animasi.md). Selector boolean
+  // supaya hanya giliran yang diedit yang re-render; `canEdit` membuka lipatan bila target
+  // sudah tidak valid. entityId dicocokkan agar baris pengganti dengan rowId sama tidak ikut terlipat.
   const editSessionKey = context.sessionId
     ? composerEditSessionKey(
         context.workspaceIdentity?.trim() || context.workspacePath,
@@ -1510,6 +1477,12 @@ function ConversationTurnGroupImpl({
       )
     );
   });
+  const editReplyShown = useComposerEditStore(
+    (state) =>
+      editingThisTurn &&
+      editSessionKey !== null &&
+      state.sessions[editSessionKey]?.replyShown === true,
+  );
   // Atribut tetap "false" setelah edit selesai agar transisi keluarnya ikut halus.
   const [wasEdited, setWasEdited] = useState(editingThisTurn);
   if (editingThisTurn && !wasEdited) setWasEdited(true);
@@ -1544,7 +1517,12 @@ function ConversationTurnGroupImpl({
     <SummaryGroupBoundaryContext.Provider value={summaryGroupBoundary}>
       <section
         data-turn-id={unit.turnId}
-        data-fungu-edit-turn={editingThisTurn ? "true" : wasEdited ? "false" : undefined}
+        data-fungu-edit-turn={
+          editingThisTurn ? (editReplyShown ? "shown" : "hidden") : wasEdited ? "false" : undefined
+        }
+        data-fungu-turn-reply={hasAssistantTurnContent || unit.workStatus ? "" : undefined}
+        // Pesan yang dihentikan: tombol pensil selalu terlihat (docs/fungu/esc-stop-dan-batal-edit.md).
+        data-fungu-turn-stopped={unit.workStatus?.state === "interrupted" ? "" : undefined}
         data-turn-key={unit.key}
         data-highspeed-gradient={showHighspeedAnimatedGradient ? "true" : undefined}
         className={cn(

@@ -40,6 +40,8 @@ export interface ComposerEditSession {
   workspaceRewind?: ComposerEditWorkspaceRewind;
   /** 「对话 + 文件重置」遇到文件冲突时的预览，状态条打开冲突对话框。 */
   conflictPreview?: V4ConversationFileRewindPreviewResult;
+  /** Fungu: jawaban lama dibuka lagi selama mengedit (default: dilipat, docs/fungu/animasi.md). */
+  replyShown?: boolean;
   /** 每次点击占位递增；composer 订阅后聚焦输入框。 */
   focusRequest: number;
 }

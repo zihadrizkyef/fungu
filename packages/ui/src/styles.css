@@ -2598,50 +2598,81 @@ body {
 }
 
 /*
- * Fungu (docs/fungu/animasi.md): mode edit meredupkan jawaban giliran yang diedit.
- * `filter` dipakai, bukan `opacity`, supaya tidak menimpa opacity hover pada bilah aksi.
- * Baris user (class group/user-row) dikecualikan.
+ * Fungu (docs/fungu/animasi.md#mode-edit): bubble pindah ke composer, jawaban giliran itu dilipat.
+ * Baris user (class group/user-row) tidak dilipat; hanya isinya, supaya baris penandanya tetap ada.
  */
+[data-fungu-edit-turn] {
+  interpolate-size: allow-keywords;
+}
+
 [data-fungu-edit-turn]
+  :is(
+    .history-message > *,
+    .group\/assistant-turn > :not(:first-child),
+    .group\/user-row > :not(.fungu-edit-strip)
+  ):not([class~="group/user-row"], :has([class~="group/user-row"])) {
+  transition:
+    height 280ms cubic-bezier(0.45, 0.05, 0.15, 1),
+    margin 280ms cubic-bezier(0.45, 0.05, 0.15, 1),
+    padding 280ms cubic-bezier(0.45, 0.05, 0.15, 1),
+    opacity 220ms ease 80ms,
+    overflow 0s 280ms allow-discrete;
+}
+
+[data-fungu-edit-turn="hidden"]
   :is(.history-message > *, .group\/assistant-turn > :not(:first-child)):not(
     [class~="group/user-row"],
     :has([class~="group/user-row"])
-  ) {
-  transition:
-    filter 200ms cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 150ms ease;
-}
-
-[data-fungu-edit-turn="true"]
-  :is(.history-message > *, .group\/assistant-turn > :not(:first-child)):not(
-    [class~="group/user-row"],
-    :has([class~="group/user-row"])
-  ) {
-  filter: opacity(0.4);
-}
-
-[data-v4-user-input-bubble],
-[data-v4-user-input-attachments] {
-  outline: 1px dashed transparent;
-  outline-offset: -1px;
-  transition:
-    filter 200ms cubic-bezier(0.23, 1, 0.32, 1),
-    outline-color 200ms ease;
-}
-
-.fungu-edit-target :is([data-v4-user-input-bubble], [data-v4-user-input-attachments]) {
-  filter: opacity(0.5);
-}
-
-/* Outline, bukan border: bubble bawaan tidak punya border dan ukurannya tidak boleh berubah. */
-.fungu-edit-target [data-v4-user-input-bubble] {
-  outline-color: var(--color-brand);
-}
-
-/* Tombol "Batalkan dan edit" tidak perlu saat pesannya sudah diedit; ruangnya tetap. */
-:has(> .fungu-edit-target) > [data-fungu-cancel-and-edit] {
+  ),
+.fungu-edit-target > :not(.fungu-edit-strip) {
+  height: 0;
+  min-height: 0;
+  margin-block: 0 !important;
+  padding-block: 0;
+  border-block-width: 0;
+  overflow: clip;
+  opacity: 0 !important;
   visibility: hidden;
-  opacity: 0;
+  transition:
+    height 280ms cubic-bezier(0.45, 0.05, 0.15, 1),
+    margin 280ms cubic-bezier(0.45, 0.05, 0.15, 1),
+    padding 280ms cubic-bezier(0.45, 0.05, 0.15, 1),
+    opacity 140ms ease,
+    visibility 0s 280ms;
+}
+
+/* Induknya memakai gap-5; elemen setinggi 0 tidak boleh menyisakan jarak itu. */
+[data-fungu-edit-turn="hidden"] .group\/assistant-turn > :not(:first-child) {
+  margin-bottom: calc(var(--spacing) * -5) !important;
+}
+
+[data-fungu-edit-turn]:not([data-fungu-turn-reply]) .fungu-edit-reply-toggle {
+  display: none;
+}
+
+[data-fungu-turn-stopped] .fungu-user-actions {
+  opacity: 1;
+}
+
+/* Teks bar edit muncul setelah bubble lewat, supaya keduanya tidak bertumpuk. */
+.fungu-edit-bar[data-edit-target-kind="userQuery"] {
+  animation: fungu-edit-bar-in 180ms ease 240ms backwards;
+}
+
+@keyframes fungu-edit-bar-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fungu-edit-turn] :is(.history-message > *, .group\/assistant-turn > *, .group\/user-row > *) {
+    transition: opacity 140ms ease !important;
+  }
+
+  .fungu-edit-bar[data-edit-target-kind="userQuery"] {
+    animation-delay: 0s;
+  }
 }
 
 /* Fungu (docs/fungu/composer-markdown.md): dekorasi markdown di composer. */

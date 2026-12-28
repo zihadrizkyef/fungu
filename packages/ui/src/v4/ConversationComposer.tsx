@@ -2818,8 +2818,7 @@ function ConversationComposerImpl({
       <Presence
         key={`edit-bar:${sessionId}`}
         show={editPresentationReady && Boolean(editBar)}
-        variant="rise"
-        exitVariant="collapse"
+        variant="collapse"
         className={cn("w-full", attachmentsTopContentNode && "-mb-1")}
       >
         {editBar}

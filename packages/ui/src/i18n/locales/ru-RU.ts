@@ -6384,7 +6384,6 @@ const ruRU: Record<string, string> = {
   "chat.topicPreparation.retry": "Повторить",
   "chat.history.topicInterrupted": "Прервано новым сообщением",
   "chat.history.stopped": "Остановлено",
-  "chat.history.cancelAndEdit": "Отменить и изменить",
   "chat.history.duration.day": "д",
   "chat.history.duration.hour": "ч",
   "chat.history.duration.minute": "мин",
@@ -6419,6 +6418,8 @@ const ruRU: Record<string, string> = {
   "chat.composerEdit.invalid.editLockLost":
     "Редактирование снято с другого устройства. При отправке будет создано новое сообщение.",
   "chat.composerEdit.inComposerHint": "Редактируется ниже",
+  "chat.composerEdit.showReply": "Показать ответ",
+  "chat.composerEdit.hideReply": "Скрыть ответ",
   "chat.composerEdit.replyNote": "При отправке ответ будет заменён. Отмена сохранит его.",
   "chat.composerEdit.replyNoteFiles":
     "При отправке ответ будет заменён. Отмена сохранит его. Изменённые файлы не восстанавливаются, если не использовать «{action}».",

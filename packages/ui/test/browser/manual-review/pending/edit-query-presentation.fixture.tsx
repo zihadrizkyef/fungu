@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import type {
   CommandAck,
@@ -20,7 +20,11 @@ import { ServiceProvider } from "@/hooks/useServices.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { StoreContext } from "@/store/StoreProvider.js";
 import { createZCodeStore } from "@/store/index.js";
-import { composerEditSessionKey, useComposerEditStore } from "@/composer-edit-mode/index.js";
+import {
+  composerEditSessionKey,
+  useComposerEditStore,
+  useEditBubbleFlight,
+} from "@/composer-edit-mode/index.js";
 import "@/styles.css";
 
 const query = new URLSearchParams(location.search);
@@ -275,10 +279,11 @@ Object.assign(window, { editProbe: probe });
 // 原行显示「正在下方编辑」。真实 composer 依赖 SessionPane 全量服务，这里用最小替身执行同一
 // 提交契约：editUserQuery ACK 后等待显示交接完成才退出编辑态，失败保留可重试的编辑内容。
 const editKey = composerEditSessionKey("/fixture", "edit");
+let editNonce = 0;
 const beginEdit = (target: { rowId: number; entityId: string }) => {
   useComposerEditStore.getState().begin(editKey, {
     target: { kind: "userQuery", rowId: target.rowId, entityId: target.entityId },
-    scopeId: "edit::composer-edit:fixture",
+    scopeId: `edit::composer-edit:fixture-${(editNonce += 1)}`,
     inputKind: "sendText",
     loadedText: "",
     lockConfirmed: false,
@@ -287,37 +292,70 @@ const beginEdit = (target: { rowId: number; entityId: string }) => {
 const submitEdit = async (text: string) => {
   editedText = text;
   probe.submitted = true;
+  useComposerEditStore.getState().update(editKey, { submitting: true });
   store.markCommandPending({ commandId, type: "editUserQuery", issuedAt: Date.now() });
   const ack = await new Promise<CommandAck | false>((resolve) => {
     resolveAck = resolve;
   });
   if (ack) await store.waitForEditPresentation(commandId);
   if (ack) useComposerEditStore.getState().end(editKey);
+  else useComposerEditStore.getState().update(editKey, { submitting: false });
   return ack;
 };
+/** 与真实 composer 相同：正文晚一帧（rAF）载入可编辑区，飞行与高度过渡才走真实时序。 */
+function FixtureInput({ editing }: { editing: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (!ref.current) return;
+      ref.current.textContent = editing ? (rows.at(-2) as { text: string }).text : "";
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editing]);
+  return (
+    <div data-composer-layout="stacked" className="bg-input p-3">
+      <div
+        ref={ref}
+        contentEditable
+        suppressContentEditableWarning
+        data-testid="fixture-input"
+        className="min-h-10 whitespace-pre-wrap px-1 py-1 text-ui-base outline-none"
+      />
+    </div>
+  );
+}
 function FixtureComposer() {
   const editing = useComposerEditStore((state) => state.sessions[editKey] !== undefined);
   const [submitting, setSubmitting] = useState(false);
-  if (!editing) {
-    return (
-      <div className="h-16 w-full bg-background" data-testid="fixture-composer">
-        Composer
-      </div>
-    );
-  }
   return (
-    <div className="h-16 w-full bg-background" data-testid="fixture-composer">
-      <button
-        type="button"
-        data-testid="fixture-edit-submit"
-        disabled={submitting}
-        onClick={() => {
-          setSubmitting(true);
-          void submitEdit("E2E_EDIT_PRESENTATION 编辑后的问题").finally(() => setSubmitting(false));
-        }}
-      >
-        Send
-      </button>
+    <div className="w-full bg-background" data-testid="fixture-composer">
+      <FixtureInput editing={editing} />
+      <div className="h-8">
+        {editing ? (
+          <>
+            <button
+              type="button"
+              data-testid="fixture-edit-submit"
+              disabled={submitting}
+              onClick={() => {
+                setSubmitting(true);
+                void submitEdit("E2E_EDIT_PRESENTATION 编辑后的问题").finally(() =>
+                  setSubmitting(false),
+                );
+              }}
+            >
+              Send
+            </button>
+            <button
+              type="button"
+              data-testid="fixture-edit-cancel"
+              onClick={() => useComposerEditStore.getState().end(editKey)}
+            >
+              Cancel
+            </button>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -328,12 +366,22 @@ function Fixture() {
     (listener) => active.subscribe(listener),
     () => active.getState(),
   );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const editSession = useComposerEditStore((store) => store.sessions[editKey]);
   const snapshot = state.snapshot;
-  if (!snapshot) return null;
-  const displayed = state.editPresentation?.rows ?? snapshot.rows;
+  const displayed = state.editPresentation?.rows ?? snapshot?.rows;
+  const latestUserRow = displayed?.window.findLast((row) => row.kind === "userInput");
+  useEditBubbleFlight({
+    containerRef,
+    sessionId: snapshot?.sessionId ?? null,
+    editSession: snapshot?.sessionId === "edit" ? editSession : undefined,
+    latestUserRowId: latestUserRow?.rowId,
+    latestUserEntityId: latestUserRow?.entityId,
+  });
+  if (!snapshot || !displayed) return null;
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <div className="flex min-h-0 flex-1">
+      <div ref={containerRef} className="@container/conversation relative flex min-h-0 flex-1">
         <ConversationTimeline
           rows={displayed.window}
           totalCount={displayed.totalCount}

@@ -21,26 +21,37 @@ Banyak bagian composer dan kanvas muncul atau hilang seketika sehingga terasa ka
 5. `prefers-reduced-motion`: fade saja, tanpa gerak posisi, skala, atau tinggi.
 6. Komponen bersama: `packages/ui/src/motion-presence/`.
 
-## Mode edit (opsi A)
+## Mode edit
 
-Mockup: [design/composer-mode-edit.html](../../design/composer-mode-edit.html).
+Mockup: [design/edit-bubble-terbang.html](../../design/edit-bubble-terbang.html), disetujui user 2026-12-28.
+Menggantikan opsi A (redup dan garis putus-putus) dari 2026-12-26.
 
-- Bubble user yang diedit **dan seluruh jawaban giliran itu** (sebagian maupun penuh) diredupkan
-  dengan transisi opacity; bubble diberi garis putus-putus warna brand.
-- Keterangan di bawahnya: jawaban akan diganti saat dikirim; batal = tetap ada. Bila giliran itu
-  sudah mengubah file, keterangan menyebut bahwa file tidak ikut dikembalikan kecuali memakai
-  "Reset chat + files".
-- Composer diberi border brand dan bar edit masuk dengan `rise`.
-- Tidak ada yang dihapus sebelum kirim. Batal mengembalikan semuanya.
-- "Batalkan dan edit" tampil untuk giliran `interrupted` yang pesan user-nya `canEdit`, **termasuk
-  yang sudah punya jawaban sebagian** (menggantikan aturan 3 di
-  [esc-stop-dan-batal-edit.md](esc-stop-dan-batal-edit.md)).
-- State tetap milik `useComposerEditStore`; tidak ada salinan kedua.
+- **Edit**: bubble terbang ke kotak tulis dalam 420ms dan melebur menjadi teks yang bisa diedit. Jawaban
+  giliran itu memudar 140ms lalu ruangnya menutup 280ms. Tinggi kotak tulis ikut membuka 280ms.
+- Di tempat pesan tersisa satu baris: "Editing below" (klik = fokus composer) dan "Show reply" untuk
+  membuka jawaban lama tanpa keluar dari mode edit (`ComposerEditSession.replyShown`).
+- **Batal**: bubble terbang balik, jawaban terbuka lagi, posisi baca kembali seperti sebelum mengedit.
+- **Kirim**: pesan baru terbang ke chat begitu baris penggantinya tiba dari proyeksi, bukan saat ACK.
+- Jawaban hanya disembunyikan. Tidak ada yang dihapus sebelum kirim.
+- Bar edit menyebut bahwa jawaban akan diganti, dan bila giliran itu mengubah file, bahwa file tidak
+  ikut dikembalikan kecuali memakai "Reset chat + files".
+- Tanpa penerbangan, cukup fade: `prefers-reduced-motion`, bubble di luar layar, pesan tanpa teks.
+- Pindah sesi saat mode edit terbuka tidak memutar animasi.
+- Kurva penerbangan `cubic-bezier(0.45, 0.05, 0.15, 1)`: benda yang berpindah di layar perlu awal yang
+  pelan; kurva `ease-out` biasa melompat jauh di frame pertama dan terasa sebagai kedipan.
+- State tetap milik `useComposerEditStore`; penerbangan (`useEditBubbleFlight`) hanya membacanya.
+
+```text
+klik pensil -> store.begin --commit--> toComposer (ukur bubble sebelum lipatan bergerak)
+Batal       -> store.end   --commit--> toChat (baris yang sama)
+Kirim       -> submitting -> baris pengganti tiba --commit--> toChat (baris baru)
+                          -> composer selesai -> store.end (tidak terbang lagi)
+```
 
 ## Verifikasi
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm architecture:check --changed`.
-- Uji jendela Fungu Dev, tema terang dan gelap: batal-edit dengan jawaban sebagian (redup, batal
+- Uji jendela Fungu Dev, tema terang dan gelap: edit pesan dengan jawaban sebagian (bubble terbang, batal
   memulihkan, kirim mengganti), lampiran, antrean, banner, buat/hapus node di kanvas, kartu dan bar
   kanvas, serta membuka sesi/kanvas tanpa animasi massal.
 
@@ -75,9 +86,10 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 | Bagian | Gerak | Status |
 | --- | --- | --- |
 | Prompt pertama dikirim dari draf: composer pindah dari tengah ke bawah | Geser `translateY` + lebar 280ms `cubic-bezier(0.23, 1, 0.32, 1)`, tanpa pantulan (pantulan akan keluar layar). Lebar ikut dianimasikan karena draf lebih sempit dan lompatannya terlihat. Membuka sesi lama dari draf tidak meluncur; `prefers-reduced-motion`: langsung pindah | Selesai |
-| Mode edit: bubble dan jawaban giliran yang diedit | Redup 200ms (`filter`), garis putus-putus brand | Selesai |
-| Mode edit: tombol petunjuk dan keterangan di bawah bubble | `collapse` | Selesai |
-| Mode edit: border composer dan bar edit | Transisi warna; bar masuk `rise`, keluar `collapse` | Selesai |
+| Mode edit: bubble pesan | Terbang ke/dari composer 420ms | Selesai |
+| Mode edit: jawaban giliran yang diedit | Fade 140ms lalu tinggi menutup 280ms | Selesai |
+| Mode edit: baris penanda di tempat pesan | `collapse` | Selesai |
+| Mode edit: border composer, tinggi kotak tulis, dan bar edit | Transisi warna; tinggi 280ms; bar `collapse` | Selesai |
 | Panel antrean | `rise` | Selesai |
 | Baris antrean dan banner antrean terjeda | `collapse` | Selesai |
 | Banner: error, auto retry, gagal inisialisasi, kuota, kuota Claude, runtime keluar, pemulihan | `collapse`, di-key per sesi | Selesai |

@@ -6789,7 +6789,6 @@ const enUS: Record<string, string> = {
   "chat.topicPreparation.retry": "Retry",
   "chat.history.topicInterrupted": "Interrupted by a new message",
   "chat.history.stopped": "Stopped",
-  "chat.history.cancelAndEdit": "Cancel & edit",
   "chat.history.duration.day": "d",
   "chat.history.duration.hour": "h",
   "chat.history.duration.minute": "m",
@@ -6823,6 +6822,8 @@ const enUS: Record<string, string> = {
   "chat.composerEdit.invalid.editLockLost":
     "Editing was released from another device. Sending will create a new message.",
   "chat.composerEdit.inComposerHint": "Editing below",
+  "chat.composerEdit.showReply": "Show reply",
+  "chat.composerEdit.hideReply": "Hide reply",
   "chat.composerEdit.replyNote": "The reply will be replaced when you send. Cancel to keep it.",
   "chat.composerEdit.replyNoteFiles":
     'The reply will be replaced when you send. Cancel to keep it. Changed files aren\'t reverted unless you use "{action}".',

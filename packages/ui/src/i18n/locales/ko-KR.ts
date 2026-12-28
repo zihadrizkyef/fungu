@@ -6258,7 +6258,6 @@ const koKR: Record<string, string> = {
   "chat.topicPreparation.retry": "다시 시도",
   "chat.history.topicInterrupted": "새 메시지로 중단됨",
   "chat.history.stopped": "중지됨",
-  "chat.history.cancelAndEdit": "취소하고 편집",
   "chat.history.duration.day": "일",
   "chat.history.duration.hour": "시간",
   "chat.history.duration.minute": "분",
@@ -6290,6 +6289,8 @@ const koKR: Record<string, string> = {
   "chat.composerEdit.invalid.editLockLost":
     "다른 기기에서 편집이 해제되었습니다. 보내면 새 메시지가 됩니다.",
   "chat.composerEdit.inComposerHint": "아래에서 편집 중",
+  "chat.composerEdit.showReply": "답변 보기",
+  "chat.composerEdit.hideReply": "답변 숨기기",
   "chat.composerEdit.replyNote": "보내면 이 답변이 교체됩니다. 취소하면 그대로 남습니다.",
   "chat.composerEdit.replyNoteFiles":
     '보내면 이 답변이 교체됩니다. 취소하면 그대로 남습니다. 변경된 파일은 "{action}"을(를) 사용하지 않으면 되돌려지지 않습니다.',

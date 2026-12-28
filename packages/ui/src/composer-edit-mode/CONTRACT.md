@@ -11,4 +11,5 @@
   （`planQueueConfigApply`），只在发起端提示；确认时重算并发 `applyQueueItemsConfig`。
 - **时序**：排队消息先等 lock ACK 再进入编辑态；ACK 前切走 task 则立即释放锁。刷新后投影中属于本编辑器（`editorId`，
   sessionStorage）但本地无编辑态的锁立即释放，不使用超时。编辑态在 composer 结算（附件 adopt）后才退出。
+- **气泡飞行**：`useEditBubbleFlight` 只读编辑态与 rows，画气泡副本；不写状态，见 `docs/fungu/animasi.md`。
 - **多端**：编辑态不进入 snapshot/relay；其他端只看到 `editLock`。

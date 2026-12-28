@@ -6406,7 +6406,6 @@ const jaJP: Record<string, string> = {
   "chat.topicPreparation.retry": "再試行",
   "chat.history.topicInterrupted": "新しいメッセージにより中断されました",
   "chat.history.stopped": "停止しました",
-  "chat.history.cancelAndEdit": "取り消して編集",
   "chat.history.duration.day": "日",
   "chat.history.duration.hour": "時間",
   "chat.history.duration.minute": "分",
@@ -6439,6 +6438,8 @@ const jaJP: Record<string, string> = {
   "chat.composerEdit.invalid.editLockLost":
     "別のデバイスで編集が解除されました。送信すると新しいメッセージになります。",
   "chat.composerEdit.inComposerHint": "下で編集中",
+  "chat.composerEdit.showReply": "回答を表示",
+  "chat.composerEdit.hideReply": "回答を隠す",
   "chat.composerEdit.replyNote": "送信するとこの回答は置き換えられます。キャンセルすると残ります。",
   "chat.composerEdit.replyNoteFiles":
     "送信するとこの回答は置き換えられます。キャンセルすると残ります。変更されたファイルは「{action}」を使わない限り元に戻りません。",

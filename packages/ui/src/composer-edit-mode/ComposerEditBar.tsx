@@ -45,6 +45,11 @@ export function ComposerEditBar({
             : "chat.composerEdit.editingQueueItem",
       });
   const showRewind = target.kind === "userQuery" && invalidReason === null;
+  // "noFiles"/"reverted" berarti giliran ini tidak meninggalkan perubahan file.
+  const keepsFiles =
+    workspaceRewind !== undefined &&
+    workspaceRewind.reason !== "noFiles" &&
+    workspaceRewind.reason !== "reverted";
   const rewindDisabled = submitting || workspaceRewind?.enabled !== true;
   const rewindLabel = intl.formatMessage({ id: "chat.edit.resetConversationAndFiles" });
   const rewindButton = (
@@ -67,12 +72,22 @@ export function ComposerEditBar({
       data-edit-target-id={targetId}
       data-edit-state={invalidReason ? "invalid" : "editing"}
       {...(invalidReason ? { "data-edit-invalid-reason": invalidReason } : {})}
-      className="flex w-full min-w-0 items-center gap-2 rounded-md bg-surface px-2 py-1"
+      className="fungu-edit-bar flex w-full min-w-0 items-center gap-2 rounded-md bg-surface px-2 py-1"
     >
       <PencilIcon className="size-3.5 shrink-0 text-foreground-subtle" aria-hidden />
-      <span role="status" className="min-w-0 flex-1 truncate text-ui-sm text-foreground-subtle">
-        {label}
-      </span>
+      <div className="min-w-0 flex-1 text-ui-sm text-foreground-subtle">
+        <span role="status" className="block truncate">
+          {label}
+        </span>
+        {showRewind ? (
+          <span className="block">
+            {intl.formatMessage(
+              { id: keepsFiles ? "chat.composerEdit.replyNoteFiles" : "chat.composerEdit.replyNote" },
+              { action: rewindLabel },
+            )}
+          </span>
+        ) : null}
+      </div>
       {showRewind ? (
         <ControlHintTooltip
           title={intl.formatMessage({ id: "chat.edit.resetConversationAndFiles.tooltip" })}
