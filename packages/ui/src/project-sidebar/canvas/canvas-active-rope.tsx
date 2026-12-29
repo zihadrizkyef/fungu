@@ -3,9 +3,6 @@ import type { CanvasModel, CanvasTaskNode } from "@/project-sidebar/canvas/canva
 import { readCanvasReservedRightPx } from "@/project-sidebar/canvas/canvas-fit.js";
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
 
-/** Tinggi colokan tali dari tepi atas kartu chat: sejajar judul chat. */
-const PLUG_TOP_PX = 26;
-
 interface CardRect {
   left: number;
   top: number;
@@ -36,7 +33,8 @@ function readCardRect(container: HTMLElement): CardRect | null {
 
 function ropePath(node: CanvasTaskNode, camera: CanvasCamera, card: CardRect): string {
   const x2 = card.left;
-  const y2 = card.top + PLUG_TOP_PX;
+  // Colokan di tengah vertikal kartu, bukan sejajar judul (dipilih user 2026-12-29).
+  const y2 = card.top + card.height / 2;
   // Node yang tertutup kartu: tali mulai dari tepi kartu supaya tidak melingkar balik.
   const x1 = Math.min(camera.x + (node.x + node.width) * camera.k, x2);
   const y1 = camera.y + (node.y + node.height / 2) * camera.k;
@@ -95,7 +93,7 @@ export function CanvasActiveRope({
           <path className="is-glow-near" d={path} />
           <path d={path} />
         </g>
-        <circle cx={card.left} cy={card.top + PLUG_TOP_PX} r={8} />
+        <circle cx={card.left} cy={card.top + card.height / 2} r={8} />
       </svg>
       <div className="fungu-canvas-rope-card" style={{ ...box, borderRadius: radius }} />
     </div>

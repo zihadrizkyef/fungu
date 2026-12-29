@@ -76,6 +76,8 @@ ditambah pendar. Chat aktif = `is-active` ([kanvas.md](kanvas.md)).
 - Tali digambar di bawah node dan mengikuti geser/zoom. Bila node berada di luar layar, tali tetap
   mengarah ke sana. Bila node tidak tampil (project dilipat, di luar cabang) atau panel chat ditutup,
   tali, cincin, dan pendar kartu tidak ada.
+- Colokan tali di kartu berada di tengah vertikal tepi kiri kartu (dipilih user 2026-12-29;
+  sebelumnya 26px dari tepi atas, sejajar judul chat).
 - Pemilik: `canvas-active-rope.tsx`. Posisi kartu dibaca dari DOM (`#conversation-column`), tanpa state
   baru di Shell.
 
