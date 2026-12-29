@@ -215,6 +215,11 @@ import {
 import { useChatPanelEscape } from "@/chat-panel-escape/index.js";
 import { shouldIgnoreEscapeForStopGeneration } from "@/v4/composer/escapeStop.js";
 import {
+  deletePendingGuides,
+  withdrawablePendingGuides,
+  type WithdrawnInputRequest,
+} from "@/composer-edit-mode/index.js";
+import {
   ComposerEditBar,
   composerEditSessionKey,
   getComposerEditSession,
@@ -5451,6 +5456,48 @@ export function SessionPane({
     });
   }, [dispatchCommand, sessionId]);
 
+  // Fungu: Esc lebih dulu menarik pesan yang menunggu disisipkan; Esc berikutnya baru menghentikan.
+  const [withdrawnInput, setWithdrawnInput] = useState<WithdrawnInputRequest | null>(null);
+  const withdrawingGuideIdsRef = useRef(new Set<string>());
+  const withdrawnRequestIdRef = useRef(0);
+  const editingInComposer = composerEdit.editSession !== undefined;
+  const handleEscape = useCallback(() => {
+    const current = snapshotRef.current;
+    const guides = withdrawablePendingGuides(current?.queue.items ?? []).filter(
+      (item) => !withdrawingGuideIdsRef.current.has(item.queueItemId),
+    );
+    if (!sessionId || editingInComposer || guides.length === 0) {
+      handleStop("escape");
+      return;
+    }
+    for (const item of guides) withdrawingGuideIdsRef.current.add(item.queueItemId);
+    void deletePendingGuides(
+      guides,
+      () => snapshotRef.current?.revision ?? 0,
+      (queueItemId, baseRevision) =>
+        dispatchCommand("deleteQueueItem", { queueItemId }, sessionId, baseRevision),
+    )
+      .then((deleted) => {
+        if (deleted.length === 0) return;
+        for (const item of deleted) {
+          pendingCommandRegistry.settle(sessionId, item.sourceCommandId);
+        }
+        withdrawnRequestIdRef.current += 1;
+        setWithdrawnInput({
+          requestId: withdrawnRequestIdRef.current,
+          sessionId,
+          items: deleted,
+        });
+      })
+      .catch((error) => {
+        logger.warn(`[v4-pane] 撤回待引导消息失败: ${String(error)}`);
+      })
+      .finally(() => {
+        for (const item of guides) withdrawingGuideIdsRef.current.delete(item.queueItemId);
+      });
+  }, [dispatchCommand, editingInComposer, handleStop, sessionId]);
+  const handleWithdrawnInputApplied = useCallback(() => setWithdrawnInput(null), []);
+
   // 主、辅对话可同时 focused（各自布局的可见态），不能据此争抢窗口 Esc。
   // 面板打开时按 DOM 归属隔离；关闭时由 Shell 授权主区接收对话外 Esc，避免焦点离开输入框后无法停止。
   // 保留窗口冒泡阶段，让 mention/slash 的 preventDefault 和 dialog 优先处理。
@@ -5466,15 +5513,16 @@ export function SessionPane({
     if (!focused || readOnly) return;
     if (!sessionId || !snapshot?.control.canStop) return;
     if (chatPanelEscape) {
-      return chatPanelEscape.registerStopTarget({ sessionId, stop: () => handleStop("escape") });
+      return chatPanelEscape.registerStopTarget({ sessionId, stop: handleEscape });
     }
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      // Tombol yang ditahan tidak boleh menarik pesan lalu langsung menghentikan giliran.
+      if (event.key !== "Escape" || event.repeat) return;
       if (!paneRef.current) return;
       if (!allowEscapeStopOutsidePane && !event.composedPath().includes(paneRef.current)) return;
       if (shouldIgnoreEscapeForStopGeneration(event)) return;
       event.preventDefault();
-      handleStop("escape");
+      handleEscape();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -5482,7 +5530,7 @@ export function SessionPane({
     allowEscapeStopOutsidePane,
     chatPanelEscape,
     focused,
-    handleStop,
+    handleEscape,
     readOnly,
     sessionId,
     snapshot?.control.canStop,
@@ -6693,6 +6741,8 @@ export function SessionPane({
       blockingRequestId={blockingInteractionId}
       listenAddToChatEvents={focused}
       externalTextInsertRequest={focused && sessionId === null ? composerTextInsertRequest : null}
+      withdrawnInputRequest={withdrawnInput?.sessionId === sessionId ? withdrawnInput : null}
+      onWithdrawnInputApplied={handleWithdrawnInputApplied}
       onExternalTextInsertApplied={handleExternalTextInsertApplied}
       autoFocusEnabled={focused}
       ownsKeyboardShortcut={ownsComposerKeyboardShortcut}

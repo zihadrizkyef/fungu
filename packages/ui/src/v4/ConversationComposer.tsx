@@ -203,6 +203,10 @@ import {
   serializeComposerPromptContexts,
 } from "@/v4/composer/composerPromptContexts.js";
 import { useCodeCommentContexts } from "@/v4/composer/useCodeCommentContexts.js";
+import {
+  withdrawnInputContent,
+  type WithdrawnInputRequest,
+} from "@/composer-edit-mode/index.js";
 import { useWebElementContexts } from "@/v4/composer/useWebElementContexts.js";
 import {
   webElementScreenshotFiles,
@@ -220,6 +224,10 @@ import { PptxElementReferenceChip } from "@/v4/composer/PptxElementReferenceChip
 import { useOpenPptxElementReference } from "@/v4/composer/useOpenPptxElementReference.js";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import { useConversationSelectionReferences } from "@/v4/composer/useConversationSelectionReferences.js";
+import {
+  getConversationSelectionReferenceScope,
+  setConversationSelectionReferenceScope,
+} from "@/lib/conversationSelectionReference.js";
 import {
   dispatchConversationSelectionEdit,
   updateConversationSelectionCommentInScope,
@@ -560,6 +568,9 @@ export interface ConversationComposerProps {
    * requestId 保证同一文本可连续取回两次时仍能触发回填。
    */
   externalTextInsertRequest?: ExternalTextInsertRequest | null;
+  /** Fungu: pesan yang ditarik dengan Esc, ditambahkan sekali ke draf yang sedang tampil. */
+  withdrawnInputRequest?: WithdrawnInputRequest | null;
+  onWithdrawnInputApplied?: (requestId: number) => void;
   onExternalTextInsertApplied?: (requestId: number) => void;
   /**
    * composer 编辑态（docs/ui/composer-edit-mode.md）：草稿切到 edit scope，原草稿留在原 scope；
@@ -669,6 +680,8 @@ function ConversationComposerImpl({
   onOpenCodeViewer,
   listenAddToChatEvents = true,
   externalTextInsertRequest = null,
+  withdrawnInputRequest = null,
+  onWithdrawnInputApplied,
   onExternalTextInsertApplied,
   draftScopeId: draftScopeIdProp,
   selectionCommentEnabled = false,
@@ -1419,6 +1432,52 @@ function ConversationComposerImpl({
     requestComposerFocus,
     scheduleDraftPersist,
     updateText,
+  ]);
+
+  // Fungu: harus sesudah pemulihan draf per scope di atas, supaya tidak tertimpa.
+  const appliedWithdrawnRequestRef = useRef(0);
+  const { restoreSessionOwnedAttachments } = attachmentsApi;
+  useEffect(() => {
+    const request = withdrawnInputRequest;
+    const api = inputApiRef.current;
+    if (!request || !api || appliedWithdrawnRequestRef.current === request.requestId) return;
+    appliedWithdrawnRequestRef.current = request.requestId;
+    const content = withdrawnInputContent(request.items, request.sessionId, {
+      workspacePath,
+      workspaceIdentity,
+    });
+    if (!api.getText().trim()) api.setTextWithPluginMentions(content.text);
+    else if (content.text) api.appendText(`\n\n${content.text}`);
+    updateText(api.getMarkdown());
+    scheduleDraftPersist();
+    restoreSessionOwnedAttachments(content.attachments);
+    if (content.quotes.length > 0) {
+      const current = getConversationSelectionReferenceScope(
+        selectionScopeId,
+        workspaceKey,
+        rootDraftScopeKey,
+      );
+      setConversationSelectionReferenceScope(
+        selectionScopeId,
+        workspaceKey,
+        [...current, ...content.quotes],
+        rootDraftScopeKey,
+      );
+    }
+    requestComposerFocus();
+    onWithdrawnInputApplied?.(request.requestId);
+  }, [
+    restoreSessionOwnedAttachments,
+    onWithdrawnInputApplied,
+    requestComposerFocus,
+    rootDraftScopeKey,
+    scheduleDraftPersist,
+    selectionScopeId,
+    updateText,
+    withdrawnInputRequest,
+    workspaceIdentity,
+    workspaceKey,
+    workspacePath,
   ]);
 
   // 新建任务（含已在草稿态重复 Cmd/Ctrl+N，scope 未变）：startDraft 递增 nonce 即重新聚焦。

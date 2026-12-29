@@ -105,7 +105,7 @@ export interface ComposerAttachmentsApi {
   /** 草稿跨工作区时重新准备附件，不能继承旧 session 的上传引用。 */
   restoreDraftAttachments: (attachments: readonly ChatComposerAttachment[]) => void;
   /** 把已由 session 接管的 queue refs 原样恢复为 ready chips；不触发 upload/adopt。 */
-  restoreSessionOwnedAttachments: (attachments: readonly AttachmentRef[]) => boolean;
+  restoreSessionOwnedAttachments: (attachments: readonly AttachmentRef[]) => void;
   /** 只返回已 ready ref；任一附件未就绪时返回 null 作 submit 二次门禁。 */
   prepareForSend: () => Promise<AttachmentRef[] | null>;
   /** sendText accepted 后才移交远端暂存内容，发送失败时仍由草稿持有。 */
@@ -1230,15 +1230,14 @@ export function useComposerAttachments(
   );
 
   const restoreSessionOwnedAttachments = useCallback(
-    (attachmentRefs: readonly AttachmentRef[]): boolean => {
-      if (attachmentRefs.length === 0) return true;
-      if (readComposerAttachmentScope(scopeKey).length > 0) return false;
+    (attachmentRefs: readonly AttachmentRef[]) => {
+      if (attachmentRefs.length === 0) return;
       const restored = createSessionOwnedAttachmentItems(attachmentRefs);
       // queue 中的 AttachmentRef 已在首次发送时由 session 接管；若按普通
       // composer 文件重建，会在撤回后重复 upload/adopt，并在 runtime restart 时误清引用。
-      commitScope(scopeKey, () => restored);
+      // Fungu: ditambahkan di belakang, lampiran draf yang sedang disusun tidak boleh hilang.
+      commitScope(scopeKey, (current) => [...current, ...restored]);
       setAttachmentError(null);
-      return true;
     },
     [commitScope, scopeKey],
   );

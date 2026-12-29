@@ -24,6 +24,29 @@ giliran tanpa balasan. Pengguna lalu mengirim ulang teks yang sama sebagai chat 
 3. Selama belum dikirim tidak ada yang dihapus: jawabannya hanya dilipat
    ([animasi.md](animasi.md#mode-edit)) dan Batal mengembalikan semuanya.
 
+## Esc menarik pesan yang menunggu
+
+Pesan yang dikirim saat AI masih bekerja tampil sebagai bubble "Waiting to steer the current run…"
+sampai disisipkan ke giliran. Selama bubble itu ada:
+
+1. `Esc` menghapus pesan dari antrean dan mengembalikannya ke composer. AI **tetap jalan**; `Esc`
+   berikutnya baru menghentikan. Tombol Stop tidak berubah.
+2. Beberapa pesan ditarik sekaligus, urut waktu kirim, dipisah baris kosong. Draf yang sedang diketik
+   tidak hilang: pesan ditambahkan di belakangnya, begitu juga lampiran dan kutipan.
+3. Pesan yang sudah terlanjur dipakai model tidak muncul lagi di composer (`deleteQueueItem` = `noop`).
+4. Yang tidak ditarik: pesan antrean biasa (untuk giliran berikutnya), pesan yang sedang diedit atau
+   dikirim sekarang. Saat composer dalam mode edit, `Esc` langsung menghentikan.
+5. Aturan pengabaian `Esc` di atas dan tekan/tahan di [panel chat kanvas](esc-panel-chat.md) tetap
+   berlaku; tombol yang ditahan (auto-repeat) diabaikan.
+6. Kutipan kembali sebagai chip. Komentar kode, elemen web, dan elemen PPTX kembali sebagai blok teks.
+
+```text
+Esc ─ SessionPane.handleEscape
+        ├─ ada pesan menunggu? ─ tidak ─► stop
+        └─ ya ─► deleteQueueItem (CLI) ─ accepted ─► composer: teks + lampiran + kutipan
+                                        └ noop ────► tidak ada perubahan
+```
+
 ## Pemilik state
 
 - Penghentian: `SessionPane` (`handleStop`), dengan keputusan Esc di `escapeStop.ts`.
