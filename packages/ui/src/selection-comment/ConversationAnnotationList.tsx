@@ -172,8 +172,11 @@ function AnnotationRow({
       {reference.text}
     </span>
   );
+  // 修复：行内顺序应为「原文引用 → 评论」，与选区弹窗编辑器一致；
+  // 此前评论在上、引用在下，读起来像先有评论后有被评论的原文。
   const content = (
     <>
+      {quote}
       {comment ? (
         <span
           data-conversation-selection-comment="true"
@@ -191,7 +194,6 @@ function AnnotationRow({
           {intl.formatMessage({ id: "chat.selections.commentAdd" })}
         </span>
       ) : null}
-      {quote}
     </>
   );
   return (
@@ -230,6 +232,7 @@ function AnnotationRow({
       <div className="min-w-0 flex-1">
         {editing && onCommentChange && id ? (
           <>
+            {quote}
             <AnnotationCommentInput
               initialValue={comment ?? ""}
               onFinish={(value, restoreFocus) => {
@@ -243,7 +246,6 @@ function AnnotationRow({
                 );
               }}
             />
-            {quote}
           </>
         ) : editable ? (
           <button

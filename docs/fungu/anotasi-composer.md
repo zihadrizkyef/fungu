@@ -15,8 +15,9 @@ terlihat saat pil disorot, jadi user tidak bisa memeriksa komentarnya sebelum ki
 
 ## Aturan
 
-1. Composer menampilkan satu baris per anotasi: nomor, komentar (maksimal dua baris), dan kutipannya
-   (satu baris). Tidak perlu hover.
+1. Composer menampilkan satu baris per anotasi: nomor, kutipannya (satu baris), lalu komentar
+   (maksimal dua baris). Urutan ini sama dengan popup editor di jawaban: kutipan dulu, komentar di
+   bawahnya (revisi 2026-12-29; sebelumnya komentar di atas kutipan). Tidak perlu hover.
 2. Anotasi tanpa komentar menampilkan "Tambah komentar" di tempat komentar.
 3. Klik isi baris mengedit komentar di tempat. `Enter` menyimpan, `Shift+Enter` baris baru, `Esc`
    batal, klik di luar menyimpan. Dikosongkan = tinggal kutipan; anotasinya tidak terhapus.
