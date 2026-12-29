@@ -116,6 +116,30 @@ describe("model id and model list", () => {
     expect(selectQwenEffortLevels(null)).toEqual([]);
   });
 
+  it("reads effort levels from 0.30.6 object options ({value,name,description})", () => {
+    // Bentuk nyata probe 2026-12-29 terhadap qwen 0.30.6: options bukan lagi string polos.
+    const result = {
+      configOptions: [
+        { id: "mode", category: "mode", currentValue: "auto", options: [{ value: "auto" }] },
+        {
+          id: "reasoning_effort",
+          category: "thought_level",
+          currentValue: "medium",
+          options: [
+            { value: "none", name: "Thinking off", description: "Disable thinking for this session" },
+            { value: "low", name: "Low", description: "4,096 tokens" },
+            { value: "medium", name: "Medium", description: "16,384 tokens" },
+            { value: "xhigh", name: "Extra high", description: "262,144 tokens" },
+            { name: "tanpa value" },
+            { value: "" },
+            42,
+          ],
+        },
+      ],
+    };
+    expect(selectQwenEffortLevels(result)).toEqual(["none", "low", "medium", "xhigh"]);
+  });
+
   it("parses the reactive subscription quota from JSON-RPC error data (Q16)", () => {
     // Bentuk nyata: data.subscriptionQuota {type, memberType, resetAt(unix detik), requestId}.
     expect(

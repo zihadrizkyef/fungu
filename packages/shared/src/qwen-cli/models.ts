@@ -64,8 +64,10 @@ export function selectQwenModels(result: unknown): QwenModel[] {
 
 /**
  * Membaca level effort dari configOption `reasoning_effort` hasil `session/new` secara lenient
- * (Q15): opsi Qwen array string polos (bukan `{value,name}` seperti opencode); entri tak
- * dikenal/bentuk tak diharapkan → daftar kosong, tidak pernah melempar.
+ * (Q15): bentuk `options` berubah antar versi binary — 0.29.8 array string polos, 0.30.6+
+ * objek `{value,name,description}` seperti opencode (probe 2026-12-29). Keduanya diterima
+ * (pola `readAcpThoughtLevel`); entri tak dikenal/bentuk tak diharapkan → daftar kosong,
+ * tidak pernah melempar.
  */
 export function selectQwenEffortLevels(result: unknown): string[] {
   if (typeof result !== "object" || result === null) return [];
@@ -75,9 +77,11 @@ export function selectQwenEffortLevels(result: unknown): string[] {
     if (typeof entry !== "object" || entry === null) continue;
     const option = entry as Record<string, unknown>;
     if (option.id !== QWEN_REASONING_EFFORT_CONFIG_ID) continue;
-    return Array.isArray(option.options)
-      ? option.options.filter((value): value is string => typeof value === "string" && value !== "")
-      : [];
+    return (Array.isArray(option.options) ? option.options : [])
+      .map((item) =>
+        typeof item === "object" && item !== null ? (item as { value?: unknown }).value : item,
+      )
+      .filter(hasText);
   }
   return [];
 }

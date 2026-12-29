@@ -10,7 +10,10 @@ import { fetchQwenModels } from "@zcode/shared/qwen-cli/node";
 
 /**
  * Fake `qwen --acp`. Perilaku dipilih lewat env FUNGU_FAKE_QWEN:
- * - "models" (default): jawab `initialize` + `session/new` dengan fixture Q0 (2 model berlangganan).
+ * - "models" (default): jawab `initialize` + `session/new` dengan fixture Q0 (2 model berlangganan,
+ *   effort options string polos ala 0.29.8).
+ * - "models-0306": sama, tetapi effort options objek `{value,name,description}` ala 0.30.6
+ *   (probe 2026-12-29; level none/low/medium/xhigh).
  * - "needs-login": `session/new` ditolak `-32000` "Authentication required: …" (jebakan Q0:
  *   kredensial tanpa settings.json `security.auth.selectedType` pun ditolak seperti ini).
  * - "exit": proses langsung mati non-zero (mewakili qwen rusak/crash saat fetch).
@@ -56,7 +59,14 @@ process.stdin.on("data", (chunk) => {
           configOptions: [
             { id: "model", category: "model", currentValue: "qwen4-max(qwen-subscription)", options: [] },
             { id: "workflow_mode", category: "workflow_mode", currentValue: "sequential", options: ["sequential", "loop"] },
-            { id: "reasoning_effort", category: "thought_level", currentValue: "medium", options: ["none", "low", "medium", "high"] },
+            { id: "reasoning_effort", category: "thought_level", currentValue: "medium", options: mode === "models-0306"
+              ? [
+                  { value: "none", name: "Thinking off", description: "Disable thinking for this session" },
+                  { value: "low", name: "Low", description: "4,096 tokens" },
+                  { value: "medium", name: "Medium", description: "16,384 tokens" },
+                  { value: "xhigh", name: "Extra high", description: "262,144 tokens" },
+                ]
+              : ["none", "low", "medium", "high"] },
           ],
         } });
       }
@@ -113,6 +123,13 @@ describe("fetchQwenModels (fake ACP peer)", () => {
     const { env, command } = await fakeQwen("models");
     const list = await fetchQwenModels(env, command);
     expect(list.effortLevels).toEqual(["none", "low", "medium", "high"]);
+  });
+
+  it("reads effort levels from 0.30.6 object options ({value,name,description})", async () => {
+    const { env, command } = await fakeQwen("models-0306");
+    const list = await fetchQwenModels(env, command);
+    expect(list.source).toBe("qwen");
+    expect(list.effortLevels).toEqual(["none", "low", "medium", "xhigh"]);
   });
 
   it("maps session/new rejection -32000 to needs-login (a status, not an error)", async () => {
