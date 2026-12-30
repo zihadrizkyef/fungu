@@ -937,14 +937,15 @@
 
 /*
  * Tombol chat baru di node project (docs/fungu/kanvas.md): di luar tepi kanan, di pangkal garis ke
- * chat. Selalu terlihat samar supaya lebih dulu ditemukan daripada tombol masuk cabang.
+ * chat. Selalu terlihat supaya lebih dulu ditemukan daripada tombol masuk cabang. Harus padat (tanpa
+ * opacity) dan dikelilingi celah sewarna kanvas: garis yang tembus membuat gambar `+` sulit dibaca.
  */
 .fungu-canvas-create {
   position: absolute;
   z-index: 2;
   top: 50%;
-  /* Area klik (canvas-hit) mulai 5 px dari tepi, jadi tidak menutupi handel resize kanan. */
-  left: calc(100% + 5px + (var(--fungu-canvas-hit) - 20px) / 2);
+  /* Area klik (canvas-hit) mulai 8 px dari tepi: bebas dari handel resize dan cincin node terpilih. */
+  left: calc(100% + 8px + (var(--fungu-canvas-hit) - 20px) / 2);
   margin-top: -10px;
   display: grid;
   flex: none;
@@ -952,15 +953,16 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1.5px solid color-mix(in srgb, var(--fungu-canvas-node-color) 70%, transparent);
+  border: 1.5px solid
+    color-mix(in oklab, var(--fungu-canvas-cap-ink) 55%, var(--fungu-canvas-hue-now));
   border-radius: 50%;
-  background: color-mix(in oklab, var(--fungu-canvas-hue-now) 55%, #fff);
+  background: var(--fungu-canvas-hue-now);
+  box-shadow: 0 0 0 3px var(--fungu-canvas-bg);
   color: var(--fungu-canvas-cap-ink);
   cursor: pointer;
-  opacity: 0.62;
   transition:
-    opacity 0.13s,
     background 0.13s,
+    box-shadow 0.13s,
     color 0.13s,
     border-color 0.13s;
 }
@@ -969,19 +971,23 @@
 .fungu-canvas-node:focus-within .fungu-canvas-create,
 .fungu-canvas-node.is-selected .fungu-canvas-create,
 .fungu-canvas-create:focus-visible {
-  opacity: 1;
+  background: color-mix(in oklab, var(--fungu-canvas-hue-now) 55%, #fff);
 }
 
 /* Di luar node latarnya kanvas: tinta gelap akan hilang di tema gelap, jadi hover memakai cincin. */
-.fungu-canvas-create:hover {
-  background: var(--fungu-canvas-hue-now);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--fungu-canvas-hue-now) 40%, transparent);
+.fungu-canvas-node .fungu-canvas-create:hover {
+  background: color-mix(in oklab, var(--fungu-canvas-hue-now) 35%, #fff);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--fungu-canvas-hue-now) 50%, var(--fungu-canvas-bg));
+}
+
+/* Di dalam chip tidak ada garis di baliknya, jadi tanpa celah. */
+.fungu-canvas-node.is-chip .fungu-canvas-create {
+  box-shadow: none;
 }
 
 .fungu-canvas-node.is-chip .fungu-canvas-create:hover {
   background: var(--fungu-canvas-cap-ink);
   border-color: var(--fungu-canvas-cap-ink);
-  box-shadow: none;
   color: #fff;
 }
 
