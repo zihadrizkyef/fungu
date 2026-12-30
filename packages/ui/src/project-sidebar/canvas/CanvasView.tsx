@@ -72,7 +72,7 @@ const NO_PROMPT_DRAFTS: readonly PromptDraft[] = [];
  * Fungu canvas view (docs/fungu/kanvas.md).
  *
  * Reads the focus-filtered sidebar tree; writes only renderer-local layout state
- * (drag positions, collapsed projects, camera). Opening a chat uses the same
+ * (drag positions, camera). Opening a chat uses the same
  * navigation path as a task row. No DB, protocol, or Host change. Layout is keyed
  * by the project-panel scope (`storageScope`), not the active workspace tab, so
  * opening a project chat (which switches tabs) does not re-fit the camera.
@@ -111,7 +111,6 @@ export const CanvasView = memo(function CanvasView({
   const [initialState] = useState(() => readCanvasState(storageScope, legacyStorageKeys));
   const [positions, setPositions] = useState<CanvasPositions>(initialState.positions);
   const [sizes, setSizes] = useState<CanvasSizes>(initialState.sizes);
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(initialState.collapsed));
   const [camera, setCamera] = useState<CanvasCamera>(initialState.camera ?? { x: 0, y: 0, k: 1 });
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
@@ -129,7 +128,6 @@ export const CanvasView = memo(function CanvasView({
   const modelRef = useRef<CanvasModel | null>(null);
   const positionsRef = useRef(positions);
   const sizesRef = useRef(sizes);
-  const collapsedRef = useRef(collapsed);
   const dragCleanupRef = useRef<(() => void) | null>(null);
   const markerId = `fungu-canvas-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
@@ -186,13 +184,6 @@ export const CanvasView = memo(function CanvasView({
     positionsRef.current = next;
     setPositions(next);
   }, []);
-  const expand = useCallback((keys: readonly string[]) => {
-    if (!keys.some((key) => collapsedRef.current.has(key))) return;
-    const next = new Set(collapsedRef.current);
-    for (const key of keys) next.delete(key);
-    collapsedRef.current = next;
-    setCollapsed(next);
-  }, []);
   const clearReveal = useCallback(() => setRevealKey(null), []);
   const focusNode = useCallback((key: string) => {
     // Klik di luar editor memindahkan fokus dengan sengaja; hanya pulihkan bila fokus benar-benar hilang.
@@ -218,7 +209,6 @@ export const CanvasView = memo(function CanvasView({
     modelRef,
     positionsRef,
     setPosition,
-    expand,
     select: setSelectedKey,
     reveal: setRevealKey,
     focusNode,
@@ -249,7 +239,6 @@ export const CanvasView = memo(function CanvasView({
     deleteNote,
   } = useCanvasNoteActions({
     storageScope,
-    expand,
     reveal: setRevealKey,
     setSelectedKey,
     keepShown: treeActions.keepShown,
@@ -261,7 +250,6 @@ export const CanvasView = memo(function CanvasView({
       buildCanvasModel({
         tree: shownTree,
         projects,
-        collapsed,
         positions,
         sizes,
         drafts: promptDrafts,
@@ -274,7 +262,6 @@ export const CanvasView = memo(function CanvasView({
     [
       shownTree,
       projects,
-      collapsed,
       positions,
       sizes,
       promptDrafts,
@@ -369,9 +356,6 @@ export const CanvasView = memo(function CanvasView({
   useEffect(() => {
     sizesRef.current = sizes;
   }, [sizes]);
-  useEffect(() => {
-    collapsedRef.current = collapsed;
-  }, [collapsed]);
 
   const saveLayout = useCallback(() => {
     const cameras = new Map(branchCamerasRef.current);
@@ -381,7 +365,6 @@ export const CanvasView = memo(function CanvasView({
     writeCanvasState(storageScope, {
       positions: positionsRef.current,
       sizes: sizesRef.current,
-      collapsed: Array.from(collapsedRef.current),
       camera: rootCamera,
       branchCameras: Object.fromEntries(cameras),
     });
@@ -390,7 +373,7 @@ export const CanvasView = memo(function CanvasView({
   useEffect(() => {
     const timer = window.setTimeout(saveLayout, CANVAS_SAVE_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [camera, collapsed, positions, saveLayout, sizes]);
+  }, [camera, positions, saveLayout, sizes]);
 
   useEffect(
     () => () => {
@@ -416,7 +399,7 @@ export const CanvasView = memo(function CanvasView({
     if (selectedKey && !model.nodeByKey.has(selectedKey)) {
       setSelectedKey(null);
     }
-    // Catatan yang disembunyikan (project lepas fokus/dilipat) atau dihapus harus keluar dari mode edit.
+    // Catatan yang disembunyikan (project lepas fokus) atau dihapus harus keluar dari mode edit.
     if (editingNoteId && !model.nodeByKey.has(`note:${editingNoteId}`)) {
       clearEditingNote();
     }
@@ -437,16 +420,6 @@ export const CanvasView = memo(function CanvasView({
     markSceneMoving,
   });
 
-  const toggleCollapsed = useCallback((key: string) => {
-    setCollapsed((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      collapsedRef.current = next;
-      return next;
-    });
-  }, []);
-
   // Aksi node (klik, klik ganda, keyboard) dipisah ke hook; aturannya sama untuk semua jenis node.
   const { activateNode, openDraftCard, handleDoubleClick, handleNodeKeyDown } =
     useCanvasNodeInteractions({
@@ -455,7 +428,6 @@ export const CanvasView = memo(function CanvasView({
       showDraftCard,
       toggleDraftCard,
       startNoteEdit,
-      toggleCollapsed,
       selectedKey,
       treeActions,
       onSelectTask,
@@ -698,7 +670,6 @@ export const CanvasView = memo(function CanvasView({
         markerId={markerId}
         laterTaskKeys={laterTaskKeys}
         laterProjectKeys={laterProjectKeys}
-        collapsed={collapsed}
         selectedKey={selectedKey}
         draggingKey={draggingKey}
         resizingKey={resizingKey}
@@ -721,7 +692,6 @@ export const CanvasView = memo(function CanvasView({
         onOpenNoteMenu={openNoteMenu}
         onNoteCommit={commitNoteEdit}
         {...(onCreateTaskInProject ? { onCreateChat: createChatIn } : {})}
-        onToggleCollapse={toggleCollapsed}
         onEnterBranch={enterBranch}
         onOpenGroupMenu={openGroupMenu}
         onGroupNameCommit={treeActions.commitGroupName}

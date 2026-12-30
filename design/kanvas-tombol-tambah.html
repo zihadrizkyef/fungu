@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="id" data-zcode-design>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu — Tombol + dan Masuk di node kanvas (mockup interaktif)</title>
+<style>
+  /* Nilai node disalin dari packages/ui/src/project-sidebar/canvas/canvas.css */
+  :root {
+    --bg: #0f1a14; --dot: rgba(237,245,236,.1); --edge: #5f8a6c;
+    --ink: #edf5ec; --muted: #a3b8a8; --panel: #1b2a21; --line: rgba(237,245,236,.16);
+    --plain: #a3b8a8; --brand: #f2b544; --brand-ink: #231803;
+    --cap: #1d1610; --shade: rgba(0,0,0,.5); --mix: 28%;
+    --h0: #f2b544; --h1: #8ec9ee; --h2: #cda8f2; --h3: #7fd6c2; --h4: #c6d66b;
+  }
+  body.light {
+    --bg: #f4efe6; --dot: rgba(43,38,32,.16); --edge: rgba(43,38,32,.5);
+    --ink: #2b2620; --muted: #62594c; --panel: #fffdf9; --line: rgba(43,38,32,.18);
+    --plain: #7c7466; --brand: #9d5a04; --brand-ink: #fff8ec;
+    --shade: rgba(72,58,20,.26); --mix: 22%;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 13px/1.35 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); user-select: none; }
+  button, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+  #stage { position: absolute; inset: 0; cursor: grab; touch-action: none;
+    background-image: radial-gradient(circle, var(--dot) 0 1px, transparent 1.15px); background-size: 22px 22px; }
+  #stage.pan { cursor: grabbing; }
+  #scene { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  #edges path { stroke: var(--edge); stroke-width: 1.6; opacity: .6; }
+  #edges path.draft { stroke-dasharray: 5 4; }
+
+  .wrap { position: absolute; }
+  .wrap:hover, .wrap:focus-within { z-index: 5; }
+  .node, .tool, .add { --hit: calc(20px / max(.5, min(1, var(--k, 1)))); }
+  .node { position: absolute; inset: 0; display: flex; align-items: center; gap: 7px; padding: 0 14px;
+    border: 2px solid transparent; border-radius: 18px; background: var(--panel);
+    box-shadow: inset 0 1px color-mix(in oklab, var(--ink) 9%, transparent); }
+  .title { flex: 1; min-width: 0; font-size: 12.4px; font-weight: 600; line-height: 1.36; overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .project .node { border-width: 0; padding: 0 14px 0 18px; border-radius: 40px 40px 14px 14px; color: var(--cap);
+    background: radial-gradient(130% 150% at 35% 0 in oklab, color-mix(in oklab, var(--hue) 62%, #fff), var(--hue) 48%, color-mix(in oklab, var(--hue) 82%, #000));
+    box-shadow: inset 0 1px #ffffff80, inset 0 -5px 8px -4px color-mix(in oklab, var(--hue) 45%, #000), 0 10px 18px -8px var(--shade); }
+  .project .title { font-size: 14px; font-weight: 680; }
+  .group .node { background: color-mix(in srgb, var(--hue) var(--mix), var(--bg)); }
+  .group .title { font-size: 14px; font-weight: 680; }
+  .plain .node { padding: 0 14px; border-width: 2px; border-radius: 18px; color: var(--ink); background: var(--panel);
+    box-shadow: inset 0 1px color-mix(in oklab, var(--ink) 9%, transparent); }
+  .chip .node { gap: 2px; padding: 0 4px 0 12px; border-radius: 99px; }
+  .chip .title { display: block; font-size: 12.4px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+  .task .node { border-color: transparent; }
+  .task:hover .node, .group:hover .node { border-color: color-mix(in oklab, var(--hue) 45%, transparent); }
+  .task.draft .node { border: 2px dashed color-mix(in oklab, var(--hue) 65%, transparent); }
+
+  .count { flex: none; display: flex; align-items: center; justify-content: center; min-width: var(--hit); height: var(--hit); padding: 0; border: 0; background: none; }
+  .count span { display: flex; align-items: center; gap: 2px; padding: 2px 5px; border-radius: 99px; font-size: 10px; line-height: 1;
+    background: color-mix(in srgb, currentColor 14%, transparent); }
+  .count svg { width: 9px; height: 9px; transition: transform .15s; }
+  .count.closed svg { transform: rotate(-90deg); }
+
+  .add { position: relative; flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0;
+    border: 1.5px solid color-mix(in srgb, var(--cap) 70%, transparent); border-radius: 50%;
+    background: color-mix(in oklab, var(--hue) 55%, #fff); color: var(--cap); transition: opacity .13s, background .13s, color .13s; }
+  .add svg { width: 12px; height: 12px; }
+  .add:hover { background: var(--cap); color: #fff; }
+  .add:active { transform: scale(.94); }
+  .add::after, .arrow::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--hit)); height: max(100%, var(--hit)); transform: translate(-50%, -50%); }
+
+  .arrow { position: relative; flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0;
+    border: 0; border-radius: 5px; background: none; color: inherit; opacity: .55; }
+  .arrow:hover { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .arrow svg { width: 13px; height: 13px; }
+
+  /* Centang pilih, sama seperti aplikasi sekarang. */
+  .tools { position: absolute; left: 10px; top: 0; display: flex; gap: 5px; transform: translateY(-65%);
+    opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .chip .tools { left: -6px; }
+  .wrap:hover .tools, .wrap:focus-within .tools { opacity: 1; pointer-events: auto; }
+  .tool { height: calc(20px * max(1, .8 / var(--k, 1))); border: 2px solid var(--brand); border-radius: 99px; background: var(--panel); color: var(--ink); }
+  .pick { width: calc(20px * max(1, .8 / var(--k, 1))); padding: 0; display: grid; place-items: center; color: transparent; }
+  .pick svg { width: 65%; height: 65%; stroke-width: 3; }
+  .pick[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+  .more { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-right: -3px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; opacity: 0; transition: opacity .13s; }
+  .wrap:hover .more, .more:focus-visible, .more[aria-expanded="true"] { opacity: .8; }
+  .more:hover, .more[aria-expanded="true"] { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .more svg { width: 15px; height: 15px; stroke-width: 3; }
+  #menu { position: absolute; z-index: 30; min-width: 214px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 30px -10px var(--shade); }
+  #menu button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 0 9px; border: 0; border-radius: 7px; background: none; text-align: start; }
+  #menu button:hover:not(:disabled), #menu button:focus-visible { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  #menu button:disabled { color: var(--muted); cursor: default; }
+  #menu svg { width: 15px; height: 15px; flex: none; }
+  #menu kbd { margin-left: auto; font: inherit; font-size: 12px; color: var(--muted); }
+  #menu hr { margin: 5px 4px; border: 0; border-top: 1px solid var(--line); }
+
+  /* Usulan: + selalu ada di ujung kanan, samar saat diam. */
+  body.new .add { opacity: .62; }
+  body.new .wrap:hover .add, body.new .add:focus-visible { opacity: 1; }
+  body.new .project:not(.chip) .node { padding-right: 10px; }
+  /* Sekarang: + tersembunyi dan melayang di ujung nama. */
+  body.old .slot { position: relative; flex: none; width: 0; height: 20px; margin-left: -7px; z-index: 2; }
+  body.old .slot .add { position: absolute; right: 0; top: 0; }
+  body.old .chip .slot { width: 20px; margin-left: 0; }
+  body.old .add { opacity: 0; pointer-events: none; }
+  body.old .wrap:hover .add, body.old .add:focus-visible { opacity: 1; pointer-events: auto; }
+  body.new .slot { display: contents; }
+
+  .bar { position: absolute; z-index: 20; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .bar button { white-space: nowrap; min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; }
+  .bar button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  .bar button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
+  /* A: + di luar node, di pangkal garis ke chat. */
+  .wrap .out { position: absolute; left: calc(100% + 7px); top: 50%; margin-top: -11px; width: 22px; height: 22px; z-index: 2; }
+  .focus { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; opacity: 0; transition: opacity .13s; }
+  .wrap:hover .focus, .focus:focus-visible { opacity: .75; }
+  .focus:hover { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .focus svg { width: 14px; height: 14px; }
+  .focus::after, .more::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--hit)); height: max(100%, var(--hit)); transform: translate(-50%, -50%); }
+  .node { --hit: calc(20px / max(.5, min(1, var(--k, 1)))); }
+  /* C: nama sebagai tautan. */
+  .link { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; text-underline-offset: 3px; }
+  .link:hover, .link:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; }
+  /* D: toolbar di atas node terpilih; ukurannya tetap saat zoom diperkecil. */
+  .wrap.selected { z-index: 6; }
+  .wrap.selected .node { outline: 2px solid var(--brand); outline-offset: 3px; }
+  .float { position: absolute; left: 50%; bottom: calc(100% + 16px); display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink);
+    box-shadow: 0 12px 26px -10px var(--shade); transform-origin: 0 100%; transform: scale(max(1, 1 / var(--k, 1))) translateX(-50%); }
+  .float button { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; white-space: nowrap; }
+  .float button:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .float svg { width: 15px; height: 15px; }
+  #note { position: absolute; z-index: 19; top: 68px; left: 50%; transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100vw - 48px); color: var(--muted); font-size: 14px; line-height: 1.45; text-align: center; }
+  #mode { top: 14px; left: 50%; transform: translateX(-50%); }
+  #view { left: 24px; bottom: 24px; }
+  #zoom { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+  #crumbs { top: 14px; left: 24px; }
+
+  #chat { position: absolute; z-index: 15; top: 14px; right: 14px; bottom: 14px; width: min(360px, calc(100vw - 28px)); display: flex; flex-direction: column;
+    padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: 0 18px 40px -14px var(--shade); }
+  #chat header { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 14px; }
+  #chat header button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; }
+  #chat header button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  #chat header svg { width: 16px; height: 16px; }
+  #where { align-self: flex-start; margin: auto 0 8px; padding: 3px 9px; border-radius: 99px; background: var(--hue); color: var(--cap); font-weight: 600; font-size: 12px; }
+  #chat textarea { height: 92px; resize: none; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); color: var(--ink); user-select: text; }
+  #chat textarea::placeholder { color: var(--muted); opacity: 1; }
+  @media (max-width: 900px) { #crumbs { top: 118px; } #mode button { padding: 0 8px; } #mode .long { display: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body class="new" data-variant="a">
+<div id="stage"><div id="scene"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></div>
+
+<div class="bar" id="mode" role="group" aria-label="Versi">
+  <button type="button" data-mode="old" aria-pressed="false">Sekarang</button>
+  <button type="button" data-mode="a" aria-pressed="true">A<span class="long"> · + di garis</span></button>
+  <button type="button" data-mode="b" aria-pressed="false">B<span class="long"> · Menu ⋯</span></button>
+  <button type="button" data-mode="c" aria-pressed="false">C<span class="long"> · Klik nama</span></button>
+  <button type="button" data-mode="d" aria-pressed="false">D<span class="long"> · Toolbar</span></button>
+</div>
+<p id="note"></p>
+<nav class="bar" id="crumbs" aria-label="Cabang" hidden><button type="button" id="up">Semua</button><b id="here" style="padding:0 10px 0 4px"></b></nav>
+<div class="bar" id="view">
+  <button type="button" id="out" aria-label="Perkecil">−</button><span id="zoom"></span><button type="button" id="in" aria-label="Perbesar">+</button>
+  <button type="button" id="fit">Paskan</button><button type="button" id="theme">Tema</button>
+</div>
+<div id="menu" role="menu" hidden></div>
+<aside id="chat" aria-label="Chat baru" hidden>
+  <header><span>Chat baru</span><button type="button" id="close" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <span id="where"></span>
+  <textarea aria-label="Pesan" placeholder="Tulis pesan…"></textarea>
+</aside>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ICON = {
+    plus: "M5 12h14M12 5v14", arrow: "M5 12h14M12 5l7 7-7 7", check: "M20 6 9 17l-5-5", down: "m6 9 6 6 6-6",
+    more: "M5 12h.01M12 12h.01M19 12h.01", note: "M5 3h14v12l-6 6H5zM13 21v-6h6", folder: "M3 6h6l2 2h10v11H3zM12 11v5M9.5 13.5h5", move: "M4 12h15M13 6l6 6-6 6M4 5v14",
+    focus: "M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3",
+  };
+  const t = (name) => ({ kind: "task", name, kids: [] });
+  const p = (name, hue, ...kids) => ({ kind: "project", name, hue, kids: kids.map(t) });
+  const g = (name, hue, ...kids) => ({ kind: "group", name, hue, kids });
+  // Data contoh.
+  const root = { kids: [
+    g("Kerja", "var(--h1)",
+      p("Toko Online", "var(--h0)", "Perbaiki halaman checkout", "Rapikan filter produk"),
+      p("Aplikasi Inventaris Gudang dan Pengiriman Antar Cabang", "var(--h1)", "Impor stok dari Excel"),
+      p("API", "var(--h2)", "Tambah batas permintaan"),
+      p("Laporan", "var(--h3)"), p("Situs profil", "var(--h4)"), p("Eksperimen", "var(--h0)")),
+    g("Pribadi", "var(--h2)",
+      p("Catatan Keuangan", "var(--h3)", "Grafik pengeluaran bulanan"),
+      p("Blog", "var(--h4)")),
+    { kind: "project", name: "Tanpa proyek", hue: "var(--plain)", none: true, kids: [t("Tanya soal regex")] },
+  ] };
+  const closed = new Set(), picked = new Set();
+  let selected = null, branch = null, k = 1, tx = 0, ty = 0, box = { w: 1, h: 1 };
+
+  const pen = document.createElement("canvas").getContext("2d");
+  const textWidth = (s, font) => { pen.font = font + ' "Segoe UI", system-ui, sans-serif'; return Math.ceil(pen.measureText(s).width); };
+  const icon = (name) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+    const d = document.createElementNS("http://www.w3.org/2000/svg", "path"); d.setAttribute("d", ICON[name]); s.append(d); return s; };
+  const button = (cls, name, label, run) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.title = label; b.setAttribute("aria-label", label);
+    b.append(icon(name)); b.onclick = run; return b; };
+
+  const isChip = (n, parent) => n.kind === "project" && !n.none && n.kids.length === 0 && parent && parent.kind === "group";
+  function size(n) {
+    if (n.kind === "task") return { w: Math.min(230, textWidth(n.name, "600 12.4px") + 36), h: 38 };
+    return { w: Math.min(340, textWidth(n.name, "680 14px") + (n.kind === "group" ? { old: 118, a: 122, b: 118, c: 92, d: 92 } : { old: 122, a: 122, b: 148, c: 122, d: 96 })[document.body.dataset.variant]), h: 48 };
+  }
+
+  function render() {
+    const nodes = $("nodes"), edges = $("edges"); nodes.replaceChildren(); edges.replaceChildren();
+    const mode = document.body.dataset.variant;
+    let maxX = 0;
+    const edge = (a, b, draft) => { const e = document.createElementNS("http://www.w3.org/2000/svg", "path"); const m = (a.x + b.x) / 2;
+      e.setAttribute("d", `M${a.x} ${a.y}C${m} ${a.y} ${m} ${b.y} ${b.x} ${b.y}`); if (draft) e.setAttribute("class", "draft"); edges.append(e); };
+
+    function draw(n, x, y, w, h, chip) {
+      const wrap = document.createElement("div"); wrap.className = `wrap ${n.kind}${chip ? " chip" : ""}${n.none ? " plain" : ""}${n.draft ? " draft" : ""}`;
+      wrap.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--hue:${n.hue}`;
+      const el = document.createElement("div"); el.className = "node"; el.title = n.name;
+      const title = document.createElement("span"); title.className = "title"; el.append(title);
+      const add = () => { const s = document.createElement("span"); s.className = "slot"; s.append(button("add", "plus", `Chat baru · ${n.name}`, () => create(n))); return s; };
+      const canEnter = !n.none && !chip && n.kind !== "task" && n !== branch;
+      if (mode === "c" && canEnter) { const l = document.createElement("button"); l.type = "button"; l.className = "link"; l.textContent = n.name; l.title = `Masuk ke cabang · ${n.name}`; l.onclick = () => enter(n); title.append(l); }
+      else title.textContent = n.name;
+      if (n.kind === "project" && mode === "old") el.append(add());
+      if (n.kids.length) {
+        const c = document.createElement("button"); c.type = "button"; c.className = "count" + (closed.has(n) ? " closed" : "");
+        c.title = closed.has(n) ? "Buka isi" : "Lipat isi"; c.setAttribute("aria-label", `${c.title} · ${n.name}`); c.setAttribute("aria-expanded", String(!closed.has(n)));
+        const s = document.createElement("span"); s.append(String(total(n)), icon("down")); c.append(s);
+        c.onclick = () => { closed.has(n) ? closed.delete(n) : closed.add(n); render(); }; el.append(c);
+      }
+      if (!chip && n.kind !== "task" && mode === "b") {
+        const m = button("more", "more", `Menu · ${n.name}`, () => openMenu(n, m, canEnter)); m.setAttribute("aria-haspopup", "menu"); m.setAttribute("aria-expanded", "false"); el.append(m);
+      }
+      if (mode === "a" && canEnter) el.append(button("focus", "focus", `Masuk ke cabang · ${n.name} (Alt+→)`, () => enter(n)));
+      if (n.kind === "project" && (mode === "b" || mode === "c" || (chip && mode !== "old"))) el.append(add());
+      if (n.kind === "project" && !chip && mode === "a") { const o = button("add out", "plus", `Chat baru · ${n.name}`, () => create(n)); wrap.append(o); }
+      if (mode === "d" && n.kind !== "task" && !chip) {
+        el.style.cursor = "pointer"; el.onclick = (e) => { if (e.target.closest("button")) return; selected = selected === n ? null : n; render(); };
+        if (selected === n) {
+          wrap.classList.add("selected"); const f = document.createElement("div"); f.className = "float"; f.setAttribute("role", "toolbar"); f.setAttribute("aria-label", n.name);
+          const act = (name, label, run) => { const b = button("", name, label, run); b.append(label); f.append(b); };
+          act("plus", "Chat baru", () => create(n)); if (canEnter) act("focus", "Masuk", () => enter(n)); wrap.append(f);
+        }
+      }
+      if (canEnter && mode === "old") el.append(button("arrow", "arrow", `Masuk ke cabang · ${n.name}`, () => enter(n)));
+      wrap.append(el);
+      if (n !== branch) {
+        const tools = document.createElement("div"); tools.className = "tools";
+        const pick = button("tool pick", "check", `Pilih · ${n.name}`, () => { picked.has(n) ? picked.delete(n) : picked.add(n); pick.setAttribute("aria-pressed", String(picked.has(n))); });
+        pick.setAttribute("aria-pressed", String(picked.has(n))); tools.append(pick);
+        wrap.append(tools);
+      }
+      nodes.append(wrap); maxX = Math.max(maxX, x + w);
+    }
+
+    // Mengembalikan tinggi blok dan titik sambung node.
+    function place(n, x, y) {
+      const s = size(n), shown = closed.has(n) ? [] : n.kids;
+      const chips = shown.filter((c) => isChip(c, n)), kids = shown.filter((c) => !isChip(c, n));
+      const chipH = chips.length ? 7 + 26 * Math.ceil(chips.length / 3) + 6 * (Math.ceil(chips.length / 3) - 1) : 0;
+      let chipW = 0; const rows = []; chips.forEach((c, i) => { const w = textWidth(c.name, "500 12.4px") + 40; if (i % 3 === 0) rows.push(0); c._x = rows.at(-1); c._r = rows.length - 1; c._w = w; rows[rows.length - 1] += w + 6; chipW = Math.max(chipW, rows.at(-1)); });
+      const cx = x + Math.max(s.w, chipW) + 70; let cy = y; const ends = [];
+      kids.forEach((c) => { if (!c.hue || c.kind === "task") c.hue = n.hue; const r = place(c, cx, cy); ends.push([r.y, c]); cy += r.h + 20; });
+      const own = s.h + chipH, h = Math.max(own, cy - y - (kids.length ? 20 : 0)), top = y + (h - own) / 2;
+      draw(n, x, top, s.w, s.h, false);
+      chips.forEach((c) => draw(c, x + c._x, top + s.h + 7 + c._r * 32, c._w, 26, true));
+      ends.forEach(([ey, c]) => edge({ x: x + s.w, y: top + s.h / 2 }, { x: cx, y: ey }, c.draft));
+      return { h, y: top + s.h / 2 };
+    }
+    let y = 0; (branch ? [branch] : root.kids).forEach((n) => { y += place(n, 0, y).h + 44; });
+    box = { w: maxX, h: y - 44 };
+    $("crumbs").hidden = !branch; $("here").textContent = branch ? branch.name : "";
+  }
+  const total = (n) => n.kids.reduce((sum, c) => sum + (c.kind === "task" ? 1 : total(c)), 0);
+
+  function move() { $("scene").style.transform = `translate(${tx}px,${ty}px) scale(${k})`; $("scene").style.setProperty("--k", k); $("zoom").textContent = Math.round(k * 100) + "%";
+    $("stage").style.backgroundPosition = `${tx}px ${ty}px`; }
+  function fit() { const w = innerWidth - ($("chat").hidden || innerWidth < 900 ? 0 : 380), h = innerHeight - 200; k = Math.max(.3, Math.min(1.1, (w - 80) / box.w, h / box.h)); tx = (w - box.w * k) / 2; ty = 120 + (h - box.h * k) / 2; move(); }
+  function zoom(next, x = innerWidth / 2, y = innerHeight / 2) { next = Math.max(.3, Math.min(2, next)); tx = x - (x - tx) * next / k; ty = y - (y - ty) * next / k; k = next; move(); }
+  // Urutan mengikuti menu klik kanan aplikasi; yang nonaktif hanya contoh.
+  let opener = null;
+  function closeMenu(focus) { if (!opener) return; $("menu").hidden = true; opener.setAttribute("aria-expanded", "false"); if (focus) opener.focus(); opener = null; }
+  function openMenu(n, from, canEnter) {
+    const again = opener === from; closeMenu(); if (again) return;
+    const menu = $("menu"); menu.replaceChildren(); opener = from; from.setAttribute("aria-expanded", "true");
+    const item = (name, label, run, key) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.append(icon(name), label);
+      if (key) { const h = document.createElement("kbd"); h.textContent = key; b.append(h); } b.disabled = !run; b.onclick = () => { closeMenu(); run(); }; menu.append(b); };
+    item("plus", "Chat baru", () => create(n)); item("note", "Catatan baru"); if (!n.none) item("folder", "Kelompok baru");
+    if (!n.none) { menu.append(document.createElement("hr")); if (canEnter) item("focus", "Masuk ke cabang", () => enter(n), "Alt+→"); item("move", "Pindahkan ke…"); }
+    menu.hidden = false; const r = from.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + "px";
+    menu.style.top = (r.bottom + 6 + menu.offsetHeight > innerHeight ? r.top - 6 - menu.offsetHeight : r.bottom + 6) + "px";
+    menu.querySelector("button").focus({ focusVisible: false });
+  }
+  addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu, .more")) closeMenu(); }, true);
+  addEventListener("wheel", () => closeMenu(), { passive: true });
+  $("menu").addEventListener("keydown", (e) => { const all = [...$("menu").querySelectorAll("button:enabled")], i = all.indexOf(document.activeElement);
+    if (e.key === "Escape") closeMenu(true); else if (e.key === "ArrowDown") all[(i + 1) % all.length].focus(); else if (e.key === "ArrowUp") all[(i - 1 + all.length) % all.length].focus(); });
+  function enter(n) { selected = null; branch = n; closed.delete(n); render(); fit(); }
+  function leave() { branch = null; render(); fit(); }
+  function create(n) {
+    selected = null;
+    closed.delete(n); if (!n.kids.some((c) => c.draft)) n.kids.push({ ...t("Chat baru"), draft: true });
+    render(); $("where").textContent = n.name; $("chat").style.setProperty("--hue", n.hue);
+    const wasHidden = $("chat").hidden; $("chat").hidden = false; if (wasHidden) fit(); $("chat").querySelector("textarea").focus();
+  }
+
+  const NOTE = {
+    old: "Panah selalu terlihat, + baru muncul saat hover dan menutupi nama.",
+    a: "+ berada di luar node, di tempat chat baru akan muncul. Masuk cabang: ikon ⛶ di dalam node saat hover.",
+    b: "+ di ujung kanan. Masuk cabang: ⋯ saat hover, lalu pilih dari menu.",
+    c: "+ di ujung kanan. Masuk cabang: klik nama project atau kelompok.",
+    d: "Klik node dulu, lalu pilih tombol berlabel di atasnya.",
+  };
+  function setMode(m) { closeMenu(); selected = null; document.body.dataset.variant = m; document.body.classList.toggle("old", m === "old"); document.body.classList.toggle("new", m !== "old"); $("note").textContent = NOTE[m];
+    document.querySelectorAll("[data-mode]").forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.mode === m))); render(); fit(); }
+  document.querySelectorAll("[data-mode]").forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
+  $("up").onclick = leave; $("fit").onclick = fit; $("in").onclick = () => zoom(k * 1.2); $("out").onclick = () => zoom(k / 1.2);
+  $("theme").onclick = () => document.body.classList.toggle("light");
+  $("close").onclick = () => { $("chat").hidden = true; fit(); };
+  addEventListener("keydown", (e) => { if (e.altKey && e.key === "ArrowLeft" && branch) { e.preventDefault(); leave(); } });
+  addEventListener("resize", fit);
+  const stage = $("stage"); let drag = null;
+  stage.addEventListener("wheel", (e) => { e.preventDefault(); zoom(k * Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); }, { passive: false });
+  stage.addEventListener("pointerdown", (e) => { if (e.target.closest(".wrap")) return; if (selected) { selected = null; render(); } drag = { x: e.clientX - tx, y: e.clientY - ty }; stage.setPointerCapture(e.pointerId); stage.classList.add("pan"); });
+  stage.addEventListener("pointermove", (e) => { if (drag) { tx = e.clientX - drag.x; ty = e.clientY - drag.y; move(); } });
+  stage.addEventListener("pointerup", () => { drag = null; stage.classList.remove("pan"); });
+  setMode("a");
+})();
+</script>
+</body>
+</html>

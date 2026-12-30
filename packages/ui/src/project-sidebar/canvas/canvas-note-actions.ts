@@ -20,8 +20,6 @@ import { useCanvasTreeStore } from "@/project-sidebar/canvas/canvas-tree-store.j
 export interface CanvasNoteActionsOptions {
   /** Scope kanvas = Host, nilai yang sama dengan kunci tata letak. */
   storageScope: string;
-  /** Membuka lipatan induk supaya catatan baru langsung terlihat. */
-  expand(keys: readonly string[]): void;
   /** Menggeser kamera seperlunya begitu node digambar. */
   reveal(key: string): void;
   setSelectedKey: Dispatch<SetStateAction<string | null>>;
@@ -34,7 +32,7 @@ export interface CanvasNoteActions {
   notes: CanvasNote[];
   /** Catatan yang sedang diedit inline; node-nya dirender sebagai textarea. */
   editingNoteId: string | null;
-  /** Catatan hilang dari model (project lepas fokus/dilipat, atau dihapus): keluar dari mode edit. */
+  /** Catatan hilang dari model (project lepas fokus, atau dihapus): keluar dari mode edit. */
   clearEditingNote(): void;
   /** Dengan `world` catatan berada di titik kursor; tanpa itu mengikuti susunan induknya. */
   createNote(parent: CanvasNode | null, world?: CanvasPoint): void;
@@ -52,7 +50,6 @@ function releaseSelection(key: string) {
 
 export function useCanvasNoteActions({
   storageScope,
-  expand,
   reveal,
   setSelectedKey,
   keepShown,
@@ -91,13 +88,12 @@ export function useCanvasNoteActions({
       if (parent && projectId === null) {
         useCanvasTreeStore.getState().setParent(storageScope, key, parent.key);
       }
-      if (parent) expand([parent.key]);
       keepShown(key, parent?.key ?? null, world);
       setSelectedKey(key);
       reveal(key);
       return note.id;
     },
-    [addNote, expand, keepShown, reveal, setSelectedKey, storageScope],
+    [addNote, keepShown, reveal, setSelectedKey, storageScope],
   );
 
   const createNote = useCallback(

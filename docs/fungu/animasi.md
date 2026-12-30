@@ -63,8 +63,8 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 
 | Bagian | Gerak | Status |
 | --- | --- | --- |
-| Node baru / dihapus (chat, draf, catatan, project, kelompok, lipat/buka, Urungkan) | Masuk fade + naik 10px berpegas; keluar fade 160ms di tempatnya | Selesai |
-| Node bergeser karena susunan berubah (Rapikan, lipat, pindah lewat menu, data baru) | Geser `translate` berpegas 480ms | Selesai; tidak berlaku selama seret/resize, termasuk saat dilepas |
+| Node baru / dihapus (chat, draf, catatan, project, kelompok, Urungkan) | Masuk fade + naik 10px berpegas; keluar fade 160ms di tempatnya | Selesai |
+| Node bergeser karena susunan berubah (Rapikan, pindah lewat menu, data baru) | Geser `translate` berpegas 480ms | Selesai; tidak berlaku selama seret/resize, termasuk saat dilepas |
 | Garis baru, hilang, atau berpindah | Fade | Selesai |
 | Menu klik kanan, daftar "Pindahkan ke", daftar chat luar cabang | Masuk fade + skala 0.9 berpegas; keluar fade | Selesai |
 | Kartu baca draf, zona lepas, bar pilihan, petunjuk alat, bar bawah | Masuk fade + naik 10px; keluar fade | Selesai |
@@ -72,7 +72,7 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 | Centang pilih node | Fade 150ms | Selesai |
 | Isi grup di dialog Fokus | `Presence` `collapse` | Selesai |
 | Pindah cabang dan bilah cabang | Transisi cabang yang sudah ada | Sudah ada |
-| Warna/redup node, redup garis, tombol `+`, panah lipat, petunjuk bawah, pita "berjalan" | Transisi CSS yang sudah ada | Sudah ada |
+| Warna/redup node, redup garis, tombol `+`, tombol masuk cabang, petunjuk bawah, pita "berjalan" | Transisi CSS yang sudah ada | Sudah ada |
 | Panel chat mengambang, dropdown pengaturan, buka dialog, konfirmasi hapus, toast | Komponen yang sudah ada | Sudah ada |
 | Buka kanvas, mount ulang, data pertama tiba | - | Dilewati: aturan 4 |
 | Pan, zoom, seret, resize, kotak seleksi, label di kursor, sorotan tujuan lepas | - | Dilewati: mengikuti pointer |

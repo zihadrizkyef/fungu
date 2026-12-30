@@ -29,7 +29,6 @@ export interface CanvasNodeInteractionsOptions {
   showDraftCard(node: CanvasDraftNode): void;
   toggleDraftCard(node: CanvasDraftNode): void;
   startNoteEdit(note: CanvasNote): void;
-  toggleCollapsed(key: string): void;
   /** Fungu: pilihan saat ini; Tab/Enter hanya membuat kelompok bila node sudah dipilih. */
   selectedKey: string | null;
   treeActions: Pick<CanvasTreeActions, "createGroup" | "enterBranch" | "renameGroup">;
@@ -53,7 +52,6 @@ export function useCanvasNodeInteractions({
   showDraftCard,
   toggleDraftCard,
   startNoteEdit,
-  toggleCollapsed,
   selectedKey,
   treeActions,
   onSelectTask,
@@ -113,7 +111,7 @@ export function useCanvasNodeInteractions({
     (event: ReactMouseEvent<HTMLDivElement>) => {
       const target = event.target as HTMLElement;
       if (target.closest("button")) return;
-      // Klik ganda di handel tepi hanya resize; jangan melipat project.
+      // Klik ganda di handel tepi hanya resize; jangan mengubah pilihan.
       if (target.closest("[data-canvas-resize]")) return;
       const nodeElement = target.closest<HTMLElement>("[data-canvas-node-key]");
       const key = nodeElement?.dataset.canvasNodeKey;
@@ -126,21 +124,20 @@ export function useCanvasNodeInteractions({
         startNoteEdit(node.note);
         return;
       }
-      // Fungu: klik ganda kelompok = ganti nama; melipatnya lewat pill jumlah.
+      // Fungu: klik ganda kelompok = ganti nama.
       if (node.kind === "group") {
         renameGroup(node);
         return;
       }
+      // Klik ganda project hanya memilih; dua kliknya tidak boleh saling membatalkan.
       setSelectedKey(node.key);
-      // Project tanpa isi tidak punya yang dilipat; melipatnya akan menyembunyikan isi baru nanti.
-      if (node.childCount > 0) toggleCollapsed(node.key);
     },
-    [modelRef, renameGroup, setSelectedKey, startNoteEdit, toggleCollapsed],
+    [modelRef, renameGroup, setSelectedKey, startNoteEdit],
   );
 
   const handleNodeKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode) => {
-      // Tombol di dalam node (pill lipat, +) punya aksi sendiri; jangan ikut membuka node.
+      // Tombol di dalam node (masuk cabang, +) punya aksi sendiri; jangan ikut membuka node.
       if (event.target !== event.currentTarget) return;
       // Fungu: Enter/F2 pada catatan membuka edit inline; Spasi tetap hanya memilih.
       if (node.kind === "note" && (event.key === "Enter" || event.key === "F2")) {

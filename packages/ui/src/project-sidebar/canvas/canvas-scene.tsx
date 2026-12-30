@@ -42,7 +42,6 @@ export interface CanvasSceneProps {
   laterTaskKeys?: ReadonlySet<string>;
   /** Fungu: project "Nanti" (docs/fungu/chat-nanti.md); seluruh klaster diredupkan. */
   laterProjectKeys?: ReadonlySet<string>;
-  collapsed: ReadonlySet<string>;
   selectedKey: string | null;
   draggingKey: string | null;
   resizingKey: string | null;
@@ -70,7 +69,6 @@ export interface CanvasSceneProps {
   onOpenNoteMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasNoteNode): void;
   onNoteCommit(note: CanvasNote, text: string): void;
   onCreateChat?(node: CanvasProjectNode): void;
-  onToggleCollapse(key: string): void;
   onEnterBranch(key: string): void;
   onOpenGroupMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasNode): void;
   onGroupNameCommit(node: CanvasGroupNode, name: string | null): void;
@@ -89,7 +87,6 @@ export function CanvasScene({
   markerId,
   laterTaskKeys,
   laterProjectKeys,
-  collapsed,
   selectedKey,
   draggingKey,
   resizingKey,
@@ -111,7 +108,6 @@ export function CanvasScene({
   onOpenNoteMenu,
   onNoteCommit,
   onCreateChat,
-  onToggleCollapse,
   onEnterBranch,
   onOpenGroupMenu,
   onGroupNameCommit,
@@ -133,11 +129,6 @@ export function CanvasScene({
       { id: count === 1 ? "project.canvasChatCountOne" : "project.canvasChatCount" },
       { count: String(count) },
     );
-  // Tanpa chat (hanya project kosong atau catatan), "buka chat" menyesatkan.
-  const toggleLabelOf = ({ key, totalTaskCount }: CanvasGroupNode | CanvasProjectNode) => {
-    const verb = collapsed.has(key) ? "canvasExpand" : "canvasCollapse";
-    return intl.formatMessage({ id: `project.${verb}${totalTaskCount > 0 ? "" : "Contents"}` });
-  };
   const enterLabel = intl.formatMessage({ id: "project.canvasEnterBranch" });
 
   const renderTask = (node: CanvasTaskNode) => {
@@ -215,7 +206,6 @@ export function CanvasScene({
         name={name}
         countLabel={countLabelOf(node.totalTaskCount)}
         newChatLabel={intl.formatMessage({ id: "project.canvasNewChat" })}
-        toggleLabel={toggleLabelOf(node)}
         enterLabel={enterLabel}
         selected={selectedKey === node.key || picked.has(node.key)}
         dim={readingDraftKey !== null}
@@ -223,13 +213,11 @@ export function CanvasScene({
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
         dropTarget={dropTargetKey === node.key}
-        collapsed={collapsed.has(node.key)}
         {...(node.kind === "project" && !node.compact && model.branch !== node.key
           ? { onEnter: onEnterBranch }
           : {})}
         onKeyDown={onNodeKeyDown}
         {...(onCreateChat ? { onCreateChat } : {})}
-        onToggleCollapse={onToggleCollapse}
       />
     );
   };
@@ -239,7 +227,6 @@ export function CanvasScene({
       key={node.key}
       node={node}
       countLabel={countLabelOf(node.totalTaskCount)}
-      toggleLabel={toggleLabelOf(node)}
       enterLabel={enterLabel}
       namePlaceholder={intl.formatMessage({ id: "project.canvasGroupPlaceholder" })}
       selected={selectedKey === node.key || picked.has(node.key)}
@@ -247,12 +234,10 @@ export function CanvasScene({
       dragging={draggingKey === node.key}
       resizing={resizingKey === node.key}
       dropTarget={dropTargetKey === node.key}
-      collapsed={collapsed.has(node.key)}
       editing={editingGroupId === node.group.id}
       {...(model.branch !== node.key ? { onEnter: onEnterBranch } : {})}
       onKeyDown={onNodeKeyDown}
       onContextMenu={onOpenGroupMenu}
-      onToggleCollapse={onToggleCollapse}
       onNameCommit={onGroupNameCommit}
     />
   );

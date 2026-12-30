@@ -23,7 +23,8 @@ export const CANVAS_SIZES = {
   groupHeight: 38,
   /** Jarak ke kolom anak, dari kelompok dan dari project/Tanpa proyek. */
   groupLevelGap: 40,
-  projectLevelGap: 32,
+  /** Memuat tombol `+` yang menempel di garis (canvas.css) dan panah garisnya. */
+  projectLevelGap: 52,
   branchGap: 12,
   /** Fungu: ukuran awal catatan (docs/fungu/catatan-kanvas.md). */
   noteWidth: 220,
@@ -52,8 +53,8 @@ export function canvasCharEm(char: string): number {
 const HOLDER_FRAME_PX = 32;
 const HOLDER_DOT_PX = 13;
 const HOLDER_BUTTON_PX = 47;
-/** Tombol `+` melayang di ujung nama (tanpa gap); tetap diberi tempat agar nama tidak tertutup. */
-const HOLDER_CREATE_PX = 40;
+/** Pil jumlah chat sampai tiga angka, ditambah gap 7 px. */
+const HOLDER_COUNT_PX = 36;
 
 /**
  * Fungu: lebar bawaan project/kelompok menurut namanya (docs/fungu/kanvas-nyaman.md). Murni dan
@@ -62,7 +63,7 @@ const HOLDER_CREATE_PX = 40;
 export function canvasHolderWidth(
   kind: "group" | "project" | "unassigned",
   name: string,
-  childCount: number,
+  taskCount: number,
 ): number {
   const fontSize = kind === "group" ? 14 : 13;
   const em = Array.from(name).reduce((sum, char) => sum + canvasCharEm(char), 0);
@@ -72,9 +73,8 @@ export function canvasHolderWidth(
   const extra =
     HOLDER_FRAME_PX +
     HOLDER_DOT_PX +
-    (childCount > 0 ? HOLDER_BUTTON_PX : 0) +
-    (kind === "unassigned" ? 0 : HOLDER_BUTTON_PX) +
-    (kind === "group" ? 0 : HOLDER_CREATE_PX);
+    (taskCount > 0 ? HOLDER_COUNT_PX : 0) +
+    (kind === "unassigned" ? 0 : HOLDER_BUTTON_PX);
   return Math.max(CANVAS_SIZES.projectWidth, Math.min(CANVAS_SIZES.holderMaxWidth, text + extra));
 }
 
@@ -154,10 +154,8 @@ export interface CanvasDraftNode {
 interface CanvasHolderNode {
   key: string;
   name: string;
-  /** Jumlah chat di seluruh turunan, termasuk yang sedang dilipat. */
+  /** Jumlah chat di seluruh turunan. */
   totalTaskCount: number;
-  /** Jumlah anak langsung; 0 = tidak ada yang bisa dilipat. */
-  childCount: number;
   hasAttention: boolean;
   x: number;
   y: number;
@@ -215,7 +213,7 @@ export interface CanvasModel {
   notes: CanvasNoteNode[];
   /** Node yang digambar menurut kunci. */
   nodeByKey: Map<string, CanvasNode>;
-  /** Pohon lengkap, termasuk yang dilipat atau di luar cabang aktif. */
+  /** Pohon lengkap, termasuk yang di luar cabang aktif. */
   tree: CanvasTree;
   /** Semua node di pohon; x/y hanya bermakna untuk node yang juga ada di `nodeByKey`. */
   allNodes: ReadonlyMap<string, CanvasNode>;

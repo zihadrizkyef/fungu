@@ -54,7 +54,6 @@ export interface CanvasTreeActionsOptions {
   positionsRef: RefObject<Record<string, CanvasPoint>>;
   /** Menulis satu posisi tersimpan; undefined menghapusnya. */
   setPosition(key: string, point: CanvasPoint | undefined): void;
-  expand(keys: readonly string[]): void;
   /** Memilih node (atau melepas pilihan dengan null). */
   select(key: string | null): void;
   /** Menggeser kamera seperlunya begitu node ini digambar. */
@@ -74,7 +73,6 @@ export function useCanvasTreeActions({
   modelRef,
   positionsRef,
   setPosition,
-  expand,
   select,
   reveal,
   focusNode,
@@ -182,10 +180,9 @@ export function useCanvasTreeActions({
   const enterBranch = useCallback(
     (key: string | null) => {
       select(null);
-      if (key !== null) expand([key]);
       useCanvasTreeStore.getState().setBranch(storageScope, key);
     },
-    [expand, select, storageScope],
+    [select, storageScope],
   );
 
   /** Hanya node ini yang digambar; susunannya selalu mulai rapat. Induknya tidak diubah. */
@@ -193,10 +190,9 @@ export function useCanvasTreeActions({
     (keys: readonly string[]) => {
       for (const key of keys) setPosition(combinedPositionKey(key), undefined);
       select(null);
-      expand(keys);
       useCanvasTreeStore.getState().setBranch(storageScope, toCanvasBranch(keys));
     },
-    [expand, select, setPosition, storageScope],
+    [select, setPosition, storageScope],
   );
 
   /** Menambah node ke cabang/tampilan gabungan yang sedang dibuka. */
@@ -207,10 +203,9 @@ export function useCanvasTreeActions({
       if (current === null || keys.includes(key)) return;
       if (!isCombinedCanvasBranch(current)) setPosition(combinedPositionKey(current), undefined);
       setPosition(combinedPositionKey(key), world);
-      expand([key]);
       useCanvasTreeStore.getState().setBranch(storageScope, toCanvasBranch([...keys, key]));
     },
-    [expand, setPosition, storageScope],
+    [setPosition, storageScope],
   );
 
   /**
@@ -249,7 +244,7 @@ export function useCanvasTreeActions({
     return true;
   }, [enterBranch, modelRef]);
 
-  /** Membuat node terlihat: berpindah ke cabang induknya dan membuka lipatan bila perlu. */
+  /** Membuat node terlihat: berpindah ke cabang induknya bila perlu. */
   const showNode = useCallback(
     (key: string) => {
       const model = modelRef.current;
@@ -260,11 +255,10 @@ export function useCanvasTreeActions({
       if (!isInCanvasBranch(model, key)) {
         enterBranch(ancestors.at(-1) ?? null);
       }
-      expand(ancestors);
       select(key);
       reveal(key);
     },
-    [enterBranch, expand, modelRef, reveal, select],
+    [enterBranch, modelRef, reveal, select],
   );
 
   const createGroup = useCallback(
@@ -274,14 +268,13 @@ export function useCanvasTreeActions({
       const group = useCanvasTreeStore.getState().addGroup(storageScope, "", parent);
       const key = canvasGroupKey(group.id);
       if (world) setPosition(key, world);
-      if (parent !== null) expand([parent]);
       keepShown(key, parent, world);
       freshGroupRef.current = { id: group.id };
       select(key);
       setEditingGroupId(group.id);
       reveal(key);
     },
-    [expand, keepShown, reveal, select, setPosition, storageScope],
+    [keepShown, reveal, select, setPosition, storageScope],
   );
 
   /**
@@ -307,7 +300,6 @@ export function useCanvasTreeActions({
       const key = canvasGroupKey(group.id);
       for (const member of members) place(member, { point: undefined });
       if (model.tree.parentOf.get(first) === home) setPosition(key, placements.get(first)?.point);
-      if (home !== null) expand([home]);
       const restoreShown =
         isCombinedCanvasBranch(model.branch) && !isInCanvasBranch(model, home)
           ? replaceShown(members, [key])
@@ -331,7 +323,6 @@ export function useCanvasTreeActions({
       return true;
     },
     [
-      expand,
       intl,
       modelRef,
       place,
@@ -409,7 +400,6 @@ export function useCanvasTreeActions({
       useCanvasTreeStore
         .getState()
         .setParents(storageScope, Object.fromEntries(changed.map((key) => [key, target])));
-      if (target !== null) expand([target]);
       const holder = target === null ? undefined : model.allNodes.get(target);
       const name =
         holder?.kind === "group" || holder?.kind === "project"
@@ -422,7 +412,6 @@ export function useCanvasTreeActions({
       return true;
     },
     [
-      expand,
       intl,
       modelRef,
       movedMessage,
@@ -504,8 +493,6 @@ export function useCanvasTreeActions({
       const model = modelRef.current;
       if (!model || !onCreateTaskInProject) return;
       const path = canvasPath(model.tree, node.key);
-      // Lipatan yang tercatat (termasuk pada project kosong) tidak boleh menyembunyikan chat baru.
-      expand(path);
       const owner = path
         .map((key) => model.allNodes.get(key))
         .findLast((item) => item?.kind === "project");
@@ -516,7 +503,7 @@ export function useCanvasTreeActions({
         );
       onCreateTaskInProject(owner?.kind === "project" ? owner.project : null);
     },
-    [expand, modelRef, onCreateTaskInProject],
+    [modelRef, onCreateTaskInProject],
   );
 
   return {

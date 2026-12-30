@@ -6,9 +6,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   FolderInput,
   FolderPlus,
-  LogIn,
   MessageSquarePlus,
   Pencil,
+  Scan,
   StickyNote,
   Trash2,
 } from "lucide-react";
@@ -114,7 +114,7 @@ export function CanvasEnterMenuItem({
   const { intl } = useZCodeIntl();
   return isBranch ? null : (
     <CanvasMenuItem
-      icon={<LogIn className="size-3.5" aria-hidden="true" />}
+      icon={<Scan className="size-3.5" aria-hidden="true" />}
       label={intl.formatMessage({ id: "project.canvasEnterBranch" })}
       testId="fungu-canvas-menu-enter"
       onSelect={() => {

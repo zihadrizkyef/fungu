@@ -62,7 +62,7 @@ User memilih **Pohon ringkas** di [design/kanvas-banyak-project.html](../../desi
 2026-12-23, supaya banyak project tetap terbaca.
 
 1. Project yang **belum berisi apa pun** (chat, draf, atau catatan) di dalam kelompok tampil sebagai **chip** kecil,
-   berjejer di bawah nama kelompoknya: maksimal 3 per baris dan 340 px. Isi yang sedang dilipat tetap dihitung isi.
+   berjejer di bawah nama kelompoknya: maksimal 3 per baris dan 340 px.
 2. Project tanpa kelompok, Tanpa proyek, node cabang yang sedang dimasuki, dan project yang ukurannya diatur user
    tetap tampil sebagai node biasa.
 3. Chip menjadi node biasa begitu mendapat isi, dan kembali menjadi chip bila isinya habis. Tidak ada state baru

@@ -39,8 +39,7 @@ Satu mekanisme untuk keduanya:
    difokuskan tetap tersembunyi walau diletakkan di kelompok lain.
 7. Induk yang datanya sudah tidak ada (project dihapus) diabaikan: anaknya tampil di akar supaya
    tidak hilang diam-diam.
-8. Kelompok yang dilipat menampilkan jumlah chat seluruh turunannya, dan titik merah bila ada yang
-   butuh user.
+8. Kelompok menampilkan jumlah chat seluruh turunannya. Isinya selalu tampil.
 
 ## Aturan cabang
 
@@ -95,7 +94,7 @@ Disimpan sebagai satu nilai `branch` berbentuk `combined:["<kunci>",…]`; pemba
 
 | Aksi | Perilaku |
 | --- | --- |
-| Tombol panah di node kelompok/project, atau `Alt+→` | Masuk ke cabang. |
+| Tombol `⛶` di dalam node kelompok/project (saat hover atau terpilih), atau `Alt+→` | Masuk ke cabang. |
 | Klik breadcrumb atau panah di awalnya, `Alt+←`, atau tahan `Esc` | Naik. |
 | Seret node ke atas kelompok/project | Target disorot; lepas = pindah induk, dengan **Urungkan**. |
 | Seret node ke tempat kosong | Mengubah posisi saja; turunannya ikut bergeser. |
@@ -104,11 +103,10 @@ Disimpan sebagai satu nilai `branch` berbentuk `combined:["<kunci>",…]`; pemba
 | `Tab` saat kelompok/project **terpilih** | Kelompok anak baru. |
 | `Enter` saat kelompok **terpilih** | Kelompok saudara baru. |
 | `F2` atau klik dua kali nama kelompok | Ganti nama. `Esc` membatalkan; kelompok baru tanpa nama dibuang. |
-| Klik pill jumlah | Lipat/buka. |
 
 `Tab` hanya diambil alih bila node sudah dipilih. Tanpa pilihan, `Tab` tetap memindahkan fokus keyboard.
 `Alt+←` tidak berlaku saat kursor ada di kotak teks, supaya tidak mengganggu pengetikan di chat.
-Klik dua kali project tetap melipat, dan `Enter` pada node lain tetap berarti buka/edit.
+Lipat/buka dihapus 2026-12-30 ([kanvas.md](kanvas.md) §Interaksi). `Enter` pada node lain tetap berarti buka/edit.
 
 ## Transisi cabang
 
@@ -116,7 +114,7 @@ Keluhan user 2026-12-23: masuk cabang terasa berkedip dan keluar cabang tidak en
 kamera berganti dalam satu frame. Perpindahan sekarang satu gerakan kamera yang menyambung.
 
 1. **Jangkar**: node cabang yang dimasuki/ditinggalkan mulai dari titik layar yang sama, lalu kamera
-   meluncur ke tujuan. Bila cabang yang ditinggalkan tersembunyi (induknya dilipat), leluhur terdekat yang
+   meluncur ke tujuan. Bila cabang yang ditinggalkan tersembunyi (di luar tampilan), leluhur terdekat yang
    tampil menjadi jangkar. Tanpa jangkar (pindah ke cabang yang tidak berhubungan) hanya ada fade.
 2. **Masuk** 280 ms, **keluar** 240 ms, melambat di akhir tanpa pantulan. Node yang hilang memudar 120 ms;
    node yang baru tampil muncul 160 ms.
@@ -218,14 +216,14 @@ interface CanvasTreeScope {
 - `CanvasNote.projectId` menjadi induk bawaan catatan, sama seperti project asli chat dan draf. Semua
   pemindahan hanya menulis `parents`, jadi data catatan lama tidak perlu dimigrasi.
 - `branch` hanya dibaca saat jendela dibuka. Jendela lain tidak ikut berpindah cabang.
-- Posisi, ukuran, dan lipatan tetap di `canvas-storage.ts`; kamera di sana menjadi per cabang.
+- Posisi dan ukuran tetap di `canvas-storage.ts`; kamera di sana menjadi per cabang.
 - Tidak ada perubahan DB, protokol, Host, CLI, atau daftar fokus.
 
 ```text
 readTree (Host) ─▶ applyCanvasProjectFocus ─┐
 draf, catatan ──────────────────────────────┤
 canvas-tree-store (kelompok, induk) ────────┼─▶ susun pohon ─▶ potong ke cabang ─▶ tata letak ─▶ kanvas
-canvas-storage (posisi, lipatan, kamera) ───┘                       └─▶ hitung "butuh kamu" di luar cabang
+canvas-storage (posisi, kamera) ────────────┘                       └─▶ hitung "butuh kamu" di luar cabang
 ```
 
 ## Rencana
@@ -242,7 +240,7 @@ canvas-storage (posisi, lipatan, kamera) ───┘                       └�
 
 ## Penerimaan
 
-1. Kelompok di dalam kelompok minimal lima tingkat bisa dibuat, dilipat, dan bertahan setelah reload.
+1. Kelompok di dalam kelompok minimal lima tingkat bisa dibuat dan bertahan setelah reload.
 2. Project, chat, draf, dan catatan bisa dipindah ke kelompok lewat seret dan lewat **Pindahkan ke…**;
    **Urungkan** mengembalikan induk dan posisi. Project asli chat tidak berubah.
 3. Node tidak bisa dipindah ke turunannya sendiri.

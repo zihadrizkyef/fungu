@@ -74,7 +74,7 @@ ditambah pendar. Chat aktif = `is-active` ([kanvas.md](kanvas.md)).
   redup, tetapi yang bekerja, perlu jawaban, dan galat dikecualikan dari redup sehingga lebih mencolok.
 - Chat aktif yang juga perlu jawaban tetap berisi warna project dan titik statusnya; cincinnya netral.
 - Tali digambar di bawah node dan mengikuti geser/zoom. Bila node berada di luar layar, tali tetap
-  mengarah ke sana. Bila node tidak tampil (project dilipat, di luar cabang) atau panel chat ditutup,
+  mengarah ke sana. Bila node tidak tampil (di luar cabang) atau panel chat ditutup,
   tali, cincin, dan pendar kartu tidak ada.
 - Colokan tali di kartu berada di tengah vertikal tepi kiri kartu (dipilih user 2026-12-29;
   sebelumnya 26px dari tepi atas, sejajar judul chat).

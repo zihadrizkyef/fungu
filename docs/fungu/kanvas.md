@@ -12,12 +12,12 @@
 > Sudah dicoba di Fungu Dev.
 > Dua keputusan utama sudah dipilih user: kanvas di panel kiri lebar, dan isinya hanya chat yang
 > difokuskan. Sudah ada: view `Canvas`, node/garis dari tree fokus, klik chat membuka chat,
-> seleksi project + redup, lipat project, seret node, **resize node dengan mouse** (seret tepi/sudut,
+> seleksi project + redup, seret node, **resize node dengan mouse** (seret tepi/sudut,
 > 2026-12-02), pan/zoom/fit, `Rapikan` (reset posisi),
 > tombol **+** di node project untuk chat baru (opsi A, 2026-12-01), **klik kanan node chat**
 > untuk menu **Selesaikan chat** + **Urungkan**, **Ganti nama**, dan **Arsipkan chat**
 > (2026-12-02; tombol `⋯` dihapus 2026-12-03), ikon
-> **worktree** pada node chat yang berjalan di worktree (2026-12-02), serta posisi/lipatan/kamera
+> **worktree** pada node chat yang berjalan di worktree (2026-12-02), serta posisi/kamera
 > tersimpan per workspace. Bedanya dengan tombol **Chat baru** di HUD: HUD
 > membuat chat tanpa proyek, sedangkan **+** di node langsung mengikat chat ke project node itu.
 > Belum ada: rename inline, salin ID, klik dua kali latar, Ctrl+K, culling, dan
@@ -32,7 +32,7 @@
 - Panel kiri bisa menampilkan project dan chat sebagai **node di kanvas**: node project, node chat,
   dan garis berpanah dari project ke chat-nya.
 - Klik node chat membuka chat di area kanan. Klik node project menyorot chat-nya. Klik dua kali
-  project melipat/membuka chat-nya.
+  project hanya memilihnya.
 - Terasa seperti Obsidian Canvas: latar titik, node berwarna dengan garis tepi, garis melengkung,
   geser latar, zoom, dan node bisa diseret.
 - Semua data tetap milik upstream (project, task, fokus, aktivitas). Tidak ada perubahan DB,
@@ -93,24 +93,42 @@
 | Penanda worktree | `ProjectTask.worktreeRoot` | Node chat yang berjalan di worktree menampilkan ikon `GitBranch`; tooltip dan `aria-label` memakai `formatWorktreeLabel` / `taskList.managedWorktreeLabel`. Sumbernya sama dengan baris sidebar dan header sesi. |
 
 **Yang disimpan Fungu (bukan upstream):** posisi node yang diseret, **ukuran node yang di-resize**,
-lipatan project, dan kamera. Tempatnya `localStorage`, satu state per **scope panel proyek (Host)**,
+dan kamera. Tempatnya `localStorage`, satu state per **scope panel proyek (Host)**,
 misalnya `fungu:project-sidebar:canvas:v2:local` atau `fungu:project-sidebar:canvas:v2:host:<hostId>`,
-berisi `{ positions, sizes, collapsed, camera }`. Scope-nya bukan workspace aktif: tombol **+**
+berisi `{ positions, sizes, camera, branchCameras }` (`collapsed` dari versi lama diabaikan). Scope-nya bukan workspace aktif: tombol **+**
 membuka tab workspace folder proyek, dan kunci per path membuat kanvas memuat state lain lalu
 fit/restore kamera — terlihat sebagai viewport bergeser setiap kali **+** diklik (bug 2026-12-02).
 Kunci lama `fungu:project-sidebar:canvas:v1:<workspacePath>` dibaca sekali untuk memindahkan
-posisi/ukuran/lipatan; kamera lamanya dibuang karena justru sumber pergeseran itu.
+posisi/ukuran; kamera lamanya dibuang karena justru sumber pergeseran itu.
 Kunci posisi/ukuran memakai `projectKey`/`taskFocusKey`, bukan id mentah, supaya aman untuk remote.
 Tidak ada kolom baru di tabel upstream.
 
 ## Interaksi
 
+### Tombol di node project dan kelompok (2026-12-30)
+
+Masalah: user yang ingin membuat chat sering mengklik panah "Masuk ke cabang". Panah itu selalu terlihat di
+ujung kanan, sedangkan `+` baru muncul saat hover dan menutupi akhir nama. Dipilih user dari
+[mockup](../../design/kanvas-tombol-tambah.html) (opsi A):
+
+```
+[ Nama project     3  ⛶ ]─(+)──▶ chat
+                      │    └ luar node, selalu terlihat: chat baru
+                      └ dalam node, saat hover/terpilih/fokus: masuk ke cabang
+```
+
+- Di luar node = menambah isi; di dalam node = tindakan pada node itu. Kelompok tidak punya `+`.
+- Ikon masuk cabang bukan panah lagi, supaya tidak terbaca sebagai "lanjutkan/buat cabang". Menu klik kanan memakai
+  ikon yang sama.
+- Jumlah chat hanya penanda, bukan tombol, dan tidak tampil bila 0.
+- Kolom chat berjarak 52 px dari project supaya `+` dan panah garis muat pada zoom 50% ke atas.
+
 | Aksi | Perilaku |
 | --- | --- |
 | Klik node chat | Buka chat di area kanan; node itu menjadi satu-satunya penanda sesi aktif. Chat terakhir di workspace lain tetap tersimpan di store tetapi tidak ikut menyala; bila chat room tanpa sesi (draf), tidak ada node chat yang menyala. |
 | Klik node project/kelompok | Sorot node itu saja; node, garis, dan chat lain tidak diredupkan (2026-12-23, [kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2). Klik lagi melepas. |
-| Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Tombol muncul saat kursor di atas node, saat node project terpilih, dan saat dijangkau dengan Tab. Node **Tanpa proyek** punya tombol yang sama. 2026-12-06: setelah **+** tidak ada node chat yang solid—chat yang tadi dibuka berhenti menyala begitu chat room menampilkan draf kosong, karena pilihan chat tidak lagi disimpan terpisah dari sesi aktif. 2026-12-28: composer **langsung fokus** setelah **+**, baik panel chat semula tertutup maupun sudah terbuka (termasuk di draf yang sama); mengetik tidak butuh klik lagi. HP/layar sentuh sempit tetap tidak difokuskan otomatis. |
-| Klik dua kali project | Lipat/buka isinya; jumlah chat tetap tampil di pill. Project tanpa isi tidak bisa dilipat. |
+| Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Sejak 2026-12-30 tombol **selalu terlihat** (samar, penuh saat hover/terpilih/fokus) di **luar tepi kanan** node, di pangkal garis ke chat; pada chip project kosong tetap di dalam chip. Node **Tanpa proyek** punya tombol yang sama. 2026-12-06: setelah **+** tidak ada node chat yang solid—chat yang tadi dibuka berhenti menyala begitu chat room menampilkan draf kosong, karena pilihan chat tidak lagi disimpan terpisah dari sesi aktif. 2026-12-28: composer **langsung fokus** setelah **+**, baik panel chat semula tertutup maupun sudah terbuka (termasuk di draf yang sama); mengetik tidak butuh klik lagi. HP/layar sentuh sempit tetap tidak difokuskan otomatis. |
+| Klik dua kali project | Memilih node itu saja. Lipat/buka isi dihapus 2026-12-30 atas permintaan user: isi selalu tampil; untuk menyempitkan tampilan pakai **Masuk ke cabang** atau **Lepas fokus**. |
 | Klik dua kali latar | Catatan baru di titik itu, langsung mengetik ([kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2). |
 | Klik kanan node project | Buka menu project di titik kursor, berpemisah: **Chat baru**, **Catatan baru**, **Kelompok baru** | **Masuk ke cabang**, **Pindahkan ke…** | **Tandai nanti** / **Fokuskan lagi** (seluruh klaster project redup, lihat [chat-nanti.md](chat-nanti.md)), **Lepas fokus** | **Hapus project**. **Lepas fokus** Memanggil `setProjectFocused(project, false)` lewat jalur yang sama dengan kotak centang dialog Fokus: node project dan chat-nya hilang dari kanvas, sedangkan preferensi centang chat tetap disimpan. Node **Tanpa proyek** tidak punya project untuk dilepas, jadi memakai menu latar. 2026-12-04. **Hapus project** (2026-12-13, paling bawah, merah) menghapus lunak lewat `service.deleteProject` setelah konfirmasi — dipakai untuk membuang project duplikat; lihat [proyek-ganda.md](proyek-ganda.md). |
 | Klik kanan latar kanvas | Buka menu kanvas di titik kursor: **Catatan baru di sini**, **Chat baru di sini**, **Kelompok baru di sini**, pemisah, **Fokus...** (membuka dialog Fokus), **Rapikan** (di dalam cabang hanya cabang itu, ada Urungkan), **Muat semua** (2026-12-23). Menu juga dibuka dari klik kanan node Tanpa proyek. Klik kanan pada tombol/HUD/toolbar tidak membuka menu ini. 2026-12-04; **Fokus** diberi elipsis 2026-12-08 karena membuka dialog. 2026-12-11: semua item menu kanvas (chat, project, draf, catatan, latar) wajib punya icon lucide ukuran `size-3.5`; item tanpa icon dianggap tidak konsisten. **Tambah project dihapus 2026-12-13** — membuat project tetap dari daftar sidebar atau dialog Fokus. |
@@ -294,7 +312,7 @@ Penerimaan:
    default untuk instalasi baru. Node/garis dari tree fokus, tata letak otomatis, pan/zoom/fit,
    klik chat membuka chat, highlight node aktif, kamera tersimpan.
 2. **P2 — tata letak (selesai 2026-12-02, kecuali culling/fit subtree).** Seret node + simpan
-   posisi, **resize node lewat tepi/sudut** + simpan ukuran, lipat project, dan `Rapikan` (yang
+   posisi, **resize node lewat tepi/sudut** + simpan ukuran, dan `Rapikan` (yang
    juga mengembalikan ukuran) sudah ada. Culling viewport dan fit ke subtree di panel sempit belum.
 3. **P3 — kelola (sebagian selesai 2026-12-03).** **Klik kanan node chat** membuka menu
    `Selesaikan chat` (paling atas), `Ganti nama`, dan `Arsipkan chat` (tombol `⋯` dihapus
@@ -329,7 +347,7 @@ tampilan, dan callback lebar panel di Shell. Tidak ada modul baru dan tidak ada 
 Bukti uji dev 2026-11-30: view Canvas aktif dengan sidebar 700 px; 4 node project + 3 node chat
 sesuai daftar fokus; klik chat membuka chat dan node aktif ditandai; klik project meredupkan yang
 lain; klik dua kali project menyembunyikan chat-nya; seret node, pan, zoom, fit, dan `Rapikan`
-bekerja; posisi, lipatan, dan kamera bertahan setelah reload. `pnpm typecheck`, `pnpm lint`, dan
+bekerja; posisi dan kamera bertahan setelah reload. `pnpm typecheck`, `pnpm lint`, dan
 `architecture:check --changed` lulus.
 
 Resize node (2026-12-02) belum dicoba di jendela Fungu Dev karena instance dev berhenti di layar
@@ -363,7 +381,7 @@ Catatan 2026-12-04: tanda Nanti (`docs/fungu/chat-nanti.md`) menambah keadaan ke
 3. Seret node mengubah posisi dan bertahan setelah reload; seret tepi/sudut mengubah ukuran
    (kursor resize saat hover), bertahan setelah reload, dan `Rapikan` mengembalikan posisi+ukuran
    ke tata letak otomatis.
-4. Lipat project menyembunyikan chat-nya dan bertahan setelah reload; klik dua kali juga bekerja.
+4. Tidak ada tombol lipat; isi project/kelompok selalu tampil, termasuk yang pernah dilipat di versi lama.
 5. `Selesai` menghilangkan node + Urungkan mengembalikannya; aturan fokus di `docs/project-focus.md`
    tidak berubah.
 6. Chat fokus yang di-unfocus lewat dialog Fokus hilang dari kanvas (termasuk bila sedang dibuka);

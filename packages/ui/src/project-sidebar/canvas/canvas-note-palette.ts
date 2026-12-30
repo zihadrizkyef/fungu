@@ -11,7 +11,7 @@ import { useCanvasNoteStore } from "@/project-sidebar/canvas/canvas-note-store.j
 
 export interface CanvasNotePaletteSyncOptions {
   model: CanvasModel;
-  /** Berpindah cabang/membuka lipatan bila perlu, lalu memilih node dan menggeser kamera. */
+  /** Berpindah cabang bila perlu, lalu memilih node dan menggeser kamera. */
   showNode(key: string): void;
 }
 
@@ -20,7 +20,7 @@ export function useCanvasNotePaletteSync({ model, showNode }: CanvasNotePaletteS
   const focusNoteRequest = useCanvasNoteStore((state) => state.focusRequest);
   const clearNoteFocus = useCanvasNoteStore((state) => state.clearNoteFocus);
   // Fungu: id catatan yang tampil dipublikasikan supaya palet tidak menawarkan catatan
-  // tersembunyi (project tidak difokuskan/dilipat) yang tidak bisa disorot.
+  // tersembunyi (project tidak difokuskan) yang tidak bisa disorot.
   const setVisibleNoteIds = useCanvasNoteStore((state) => state.setVisibleNoteIds);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function useCanvasNotePaletteSync({ model, showNode }: CanvasNotePaletteS
   }, [clearNoteFocus, focusNoteRequest, model.tree, showNode]);
 
   useEffect(() => {
-    // Fungu: palet hanya menawarkan catatan yang bisa ditampilkan. Catatan yang dilipat atau di luar
+    // Fungu: palet hanya menawarkan catatan yang bisa ditampilkan. Catatan di luar
     // cabang ikut ditawarkan karena showNode bisa membukanya; project tidak-fokus tidak ikut.
     setVisibleNoteIds(
       [...model.tree.parentOf.keys()]

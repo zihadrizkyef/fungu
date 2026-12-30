@@ -23,7 +23,7 @@ project dan chat yang berkaitan. Yang ada sekarang tidak cocok:
 tidak menyentuh Host, CLI, mesin luar, DB, atau protokol. Satu catatan bisa:
 
 - **menempel ke project** — garis putus-putus tipis dari node project ke catatan, ikut hilang bila
-  project tidak tampil di kanvas (lepas fokus atau dilipat); atau
+  project tidak tampil di kanvas (lepas fokus); atau
 - **bebas** — tidak punya project, selalu tampil.
 
 ### Catatan vs draf
@@ -80,7 +80,7 @@ dilakukan manual (pilih teks → tempel di composer).
 | **Pindahkan ke…** | Daftar kelompok dan project yang bisa dicari, atau akar kanvas. Sama untuk semua jenis node; ada **Urungkan**. |
 | **Rapikan tata letak** | Catatan yang punya induk (project atau kelompok) ikut disusun ke dalam pohon. Catatan bebas tidak dipindahkan. |
 | Muat semua (`F`) | Ikut memperhitungkan catatan yang tampil. Karena bounds jadi lebih lebar, kadang kolom project bergeser ke kanan; itu perilaku fit yang sudah ada (memusatkan seluruh graf), bukan khusus catatan. |
-| **Ctrl+K** | Palet perintah yang sudah ada menampilkan bagian **Catatan** berisi catatan yang **tampil** di kanvas ini (scope Host aktif; catatan project yang belum difokuskan atau terlipat tidak ikut), dicocokkan ke teks catatan. Memilih satu menyorot node-nya dan memusatkan kamera ke sana (tanpa masuk mode edit). Bila kanvas sedang tidak tampil (tab lain), semua catatan Host bisa dicari dan fokusnya menunggu diterapkan saat kanvas kembali. |
+| **Ctrl+K** | Palet perintah yang sudah ada menampilkan bagian **Catatan** berisi catatan yang **tampil** di kanvas ini (scope Host aktif; catatan project yang belum difokuskan tidak ikut), dicocokkan ke teks catatan. Memilih satu menyorot node-nya dan memusatkan kamera ke sana (tanpa masuk mode edit). Bila kanvas sedang tidak tampil (tab lain), semua catatan Host bisa dicari dan fokusnya menunggu diterapkan saat kanvas kembali. |
 
 ## Tampilan
 
@@ -146,7 +146,7 @@ dilakukan manual (pilih teks → tempel di composer).
   posisinya dihitung dari pohon; menyeretnya menghapus tanda itu. Seret/resize pada node catatan menulis ke store catatan.
 - Kunci node `note:<id>`, tidak bentrok dengan `projectKey`/`taskFocusKey`/`draft:<id>`.
 - Catatan mengikuti keberadaan project-nya:
-  - Project **ada** tetapi tidak tampil di kanvas (lepas fokus atau dilipat) → catatan ikut
+  - Project **ada** tetapi tidak tampil di kanvas (lepas fokus) → catatan ikut
     tersembunyi; datanya tetap tersimpan dan kembali saat project tampil lagi.
   - Project **sudah dihapus** (tidak ada lagi di daftar project Host) → catatan ditampilkan sebagai
     catatan bebas ber-posisi lama, supaya bisa dipindahkan ke tempat lain, bukan
@@ -182,7 +182,7 @@ Papan kerja P2/P3: [catatan-kanvas-tasks.md](catatan-kanvas-tasks.md).
 4. Seret/resize catatan bertahan setelah reload; **Rapikan** hanya memindahkan catatan yang
    punya induk.
 5. Hapus menampilkan **Urungkan** yang mengembalikan catatan utuh (teks, posisi, ukuran).
-6. Catatan project hilang saat project lepas fokus/dilipat, dan kembali saat project tampil lagi.
+6. Catatan project hilang saat project lepas fokus, dan kembali saat project tampil lagi.
 7. Dua jendela: catatan yang dibuat di satu jendela muncul di jendela lain.
 8. Tanpa catatan, kanvas dan semua fitur asli tidak berubah. Tema terang dan gelap benar.
 9. `pnpm typecheck`, `pnpm lint`, dan `architecture:check --changed` lulus; tidak ada perubahan

@@ -16,7 +16,6 @@ export interface CanvasCamera {
 export interface CanvasStoredState {
   positions: CanvasPositions;
   sizes: CanvasSizes;
-  collapsed: string[];
   /** Kamera tampilan Semua. */
   camera: CanvasCamera | null;
   /** Fungu: kamera per cabang (docs/fungu/pohon-kanvas.md §Aturan cabang). */
@@ -87,11 +86,6 @@ function readSizes(value: unknown): CanvasSizes {
   return sizes;
 }
 
-function readCollapsed(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((entry): entry is string => typeof entry === "string");
-}
-
 function storageKey(scopeKey: string): string {
   return `${CANVAS_STORAGE_KEY_PREFIX}${scopeKey}`;
 }
@@ -104,7 +98,6 @@ function parseStoredState(raw: string | null): CanvasStoredState | null {
     return {
       positions: readPositions(parsed.positions),
       sizes: readSizes(parsed.sizes),
-      collapsed: readCollapsed(parsed.collapsed),
       camera: readCamera(parsed.camera),
       branchCameras: readCameras(parsed.branchCameras),
     };
@@ -128,7 +121,7 @@ function readStoredState(
  * Fungu canvas layout is renderer-local per project-panel scope; no DB or Host state.
  *
  * `legacyKeys` adalah kunci per-workspace versi lama. Bila scope baru belum punya state,
- * posisi/ukuran/lipatan dipindahkan sekali dari kunci lama, tetapi **kamera tidak**:
+ * posisi/ukuran dipindahkan sekali dari kunci lama, tetapi **kamera tidak**:
  * kamera per workspace itulah yang membuat kanvas melompat saat pindah tab, sedangkan
  * posisi node adalah tata letak yang sengaja diatur user.
  */
@@ -137,14 +130,14 @@ export function readCanvasState(
   legacyKeys: readonly string[] = [],
 ): CanvasStoredState {
   const storage = getSafeLocalStorage();
-  if (!storage) return { positions: {}, sizes: {}, collapsed: [], camera: null, branchCameras: {} };
+  if (!storage) return { positions: {}, sizes: {}, camera: null, branchCameras: {} };
   const scoped = readStoredState(storage, storageKey(scopeKey));
   if (scoped) return scoped;
   for (const legacyKey of legacyKeys) {
     const legacy = readStoredState(storage, `${LEGACY_CANVAS_STORAGE_KEY_PREFIX}${legacyKey}`);
     if (legacy) return { ...legacy, camera: null };
   }
-  return { positions: {}, sizes: {}, collapsed: [], camera: null, branchCameras: {} };
+  return { positions: {}, sizes: {}, camera: null, branchCameras: {} };
 }
 
 export function writeCanvasState(scopeKey: string, state: CanvasStoredState): void {
@@ -156,7 +149,6 @@ export function writeCanvasState(scopeKey: string, state: CanvasStoredState): vo
       JSON.stringify({
         positions: state.positions,
         sizes: state.sizes,
-        collapsed: state.collapsed,
         camera: state.camera,
         branchCameras: state.branchCameras,
       }),

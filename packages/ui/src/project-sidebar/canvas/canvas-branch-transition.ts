@@ -102,7 +102,7 @@ function shownAncestor(model: CanvasModel, key: string): CanvasNode | undefined 
     .findLast((node) => node !== undefined);
 }
 
-/** Node yang sama di kedua tampilan; saat keluar dari cabang terlipat, leluhurnya yang tampil. */
+/** Node yang sama di kedua tampilan; bila node itu tidak tampil, leluhurnya yang dipakai. */
 function findAnchor(before: CanvasModel, after: CanvasModel): Anchor | null {
   for (const key of after.roots) {
     const entered = before.nodeByKey.get(key);

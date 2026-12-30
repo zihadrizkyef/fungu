@@ -19,7 +19,7 @@ export function useCanvasPicks({
   const [stored, setStored] = useState(NO_PICKS);
   const [toolActive, setToolActive] = useState(false);
 
-  // Node yang tidak lagi tampil (dilipat, selesai, pindah cabang) ikut keluar dari pilihan.
+  // Node yang tidak lagi tampil (selesai, pindah cabang) ikut keluar dari pilihan.
   const picked = useMemo<ReadonlySet<string>>(() => {
     const visible = [...stored].filter((key) => key !== model.branch && model.nodeByKey.has(key));
     return visible.length === stored.size ? stored : new Set(visible);

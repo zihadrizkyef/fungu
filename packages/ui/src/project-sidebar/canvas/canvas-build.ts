@@ -52,7 +52,6 @@ import {
 export interface CanvasModelInput {
   tree: ProjectTree;
   projects: readonly VirtualProject[];
-  collapsed: ReadonlySet<string>;
   positions: CanvasPositions;
   sizes: CanvasSizes;
   drafts: readonly PromptDraft[];
@@ -84,7 +83,6 @@ function projectIdOfKey(key: string): string | null {
 function holderBase() {
   return {
     totalTaskCount: 0,
-    childCount: 0,
     hasAttention: false,
     x: 0,
     y: 0,
@@ -268,7 +266,7 @@ function inFlow(node: CanvasNode): boolean {
  * induknya, jadi menyeret induk membawa isinya. `placed` berisi node yang digambar, induk lebih dulu.
  */
 function createPlacer(
-  visibleChildren: (key: string) => readonly string[],
+  childrenOf: (key: string) => readonly string[],
   nodeByKey: ReadonlyMap<string, CanvasNode>,
   positions: CanvasPositions,
 ) {
@@ -287,7 +285,7 @@ function createPlacer(
       node.y = stored?.y ?? y;
     }
     placed.push(node);
-    const children = visibleChildren(key).flatMap((childKey) => nodeByKey.get(childKey) ?? []);
+    const children = childrenOf(key).flatMap((childKey) => nodeByKey.get(childKey) ?? []);
     // Chip berjejer di bawah nama kelompok; bloknya ikut dihitung ke lebar dan tinggi subtree.
     // Chip yang pernah diseret tetap memesan slotnya.
     const chips = children.filter(isChip);
@@ -330,11 +328,11 @@ function createPlacer(
 
 function layoutNodes(
   roots: readonly string[],
-  visibleChildren: (key: string) => readonly string[],
+  childrenOf: (key: string) => readonly string[],
   nodeByKey: ReadonlyMap<string, CanvasNode>,
   positions: CanvasPositions,
 ): CanvasNode[] {
-  const { place, placed } = createPlacer(visibleChildren, nodeByKey, positions);
+  const { place, placed } = createPlacer(childrenOf, nodeByKey, positions);
   let y = 0;
   for (const root of roots) {
     const node = nodeByKey.get(root);
@@ -352,19 +350,19 @@ function layoutNodes(
  */
 function layoutCombined(
   { roots, tree }: Pick<CanvasModel, "roots" | "tree">,
-  visibleChildren: (key: string) => readonly string[],
+  childrenOf: (key: string) => readonly string[],
   nodeByKey: ReadonlyMap<string, CanvasNode>,
   positions: CanvasPositions,
 ): { placed: CanvasNode[]; shifts: Map<string, CanvasPoint> } {
   // Letak di Semua menjadi acuan geseran, jadi node yang diseret di sini tersimpan dengan benar.
-  layoutNodes(tree.childrenOf.get(null) ?? [], visibleChildren, nodeByKey, positions);
+  layoutNodes(tree.childrenOf.get(null) ?? [], childrenOf, nodeByKey, positions);
   const placed: CanvasNode[] = [];
   const shifts = new Map<string, CanvasPoint>();
   let y = 0;
   for (const root of roots) {
     const node = nodeByKey.get(root);
     if (!node) continue;
-    const placer = createPlacer(visibleChildren, nodeByKey, positions);
+    const placer = createPlacer(childrenOf, nodeByKey, positions);
     const height = placer.place(root, node.x, node.y);
     const target = positions[combinedPositionKey(root)] ?? { x: CANVAS_SIZES.projectX, y };
     const shift = { x: target.x - node.x, y: target.y - node.y };
@@ -380,7 +378,7 @@ function layoutCombined(
 }
 
 export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
-  const { collapsed, positions, sizes, parents, knownProjectIds } = input;
+  const { positions, sizes, parents, knownProjectIds } = input;
   const { nodes, entries } = collectNodes(input);
   const tree = buildCanvasTree(entries, parents, (key) => {
     const projectId = projectIdOfKey(key);
@@ -405,17 +403,15 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
     const tasks = canvasDescendants(tree, node.key)
       .map((key) => allNodes.get(key))
       .filter((item): item is CanvasTaskNode => item?.kind === "task");
-    node.childCount = children.length;
     node.totalTaskCount = tasks.length;
     node.hasAttention = tasks.some((task) => task.status === "attention");
     // Ukuran harus final sebelum tata letak: kolom anak dimulai dari tepi kanan induknya.
-    // Chip dihitung murni dari data; `childCount` sudah mencakup isi yang dilipat.
     const parent = tree.parentOf.get(node.key);
     if (
       node.kind === "project" &&
       parent &&
       allNodes.get(parent)?.kind === "group" &&
-      node.childCount === 0 &&
+      children.length === 0 &&
       !roots.includes(node.key) &&
       !sizes[node.key]
     ) {
@@ -423,22 +419,18 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
       node.width = canvasChipWidth(node.name);
       node.height = CANVAS_CHIP.height;
     } else {
-      node.width = canvasHolderWidth(node.kind, node.name, node.childCount);
+      node.width = canvasHolderWidth(node.kind, node.name, node.totalTaskCount);
       applyStoredSize(node, sizes);
     }
   }
 
-  // Cabang yang sedang dimasuki selalu terbuka walau dilipat di tampilan Semua. Leluhur node
-  // pilihan ikut dibuka supaya letaknya di Semua bisa dihitung; leluhur itu sendiri tidak digambar.
-  const opened = new Set(roots.flatMap((key) => canvasPath(tree, key)));
-  const visibleChildren = (key: string) =>
-    collapsed.has(key) && !opened.has(key) ? [] : (tree.childrenOf.get(key) ?? []);
+  const childrenOf = (key: string) => tree.childrenOf.get(key) ?? [];
   const { placed, shifts } = isCombinedCanvasBranch(branch)
-    ? layoutCombined({ roots, tree }, visibleChildren, allNodes, positions)
+    ? layoutCombined({ roots, tree }, childrenOf, allNodes, positions)
     : {
         placed: layoutNodes(
           branch === null ? (tree.childrenOf.get(null) ?? []) : roots,
-          visibleChildren,
+          childrenOf,
           allNodes,
           positions,
         ),

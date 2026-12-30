@@ -19,7 +19,6 @@ import {
 export interface CanvasGroupNodeViewProps {
   node: CanvasGroupNode;
   countLabel: string;
-  toggleLabel: string;
   enterLabel: string;
   namePlaceholder: string;
   selected: boolean;
@@ -27,13 +26,11 @@ export interface CanvasGroupNodeViewProps {
   dragging: boolean;
   resizing: boolean;
   dropTarget: boolean;
-  collapsed: boolean;
   editing: boolean;
   /** Kosong bila kelompok ini adalah cabang yang sedang ditampilkan. */
   onEnter?(key: string): void;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasNode): void;
-  onToggleCollapse(key: string): void;
   /** null = batal (Esc). */
   onNameCommit(node: CanvasGroupNode, name: string | null): void;
 }
@@ -41,7 +38,6 @@ export interface CanvasGroupNodeViewProps {
 export function CanvasGroupNodeView({
   node,
   countLabel,
-  toggleLabel,
   enterLabel,
   namePlaceholder,
   selected,
@@ -49,12 +45,10 @@ export function CanvasGroupNodeView({
   dragging,
   resizing,
   dropTarget,
-  collapsed,
   editing,
   onEnter,
   onKeyDown,
   onContextMenu,
-  onToggleCollapse,
   onNameCommit,
 }: CanvasGroupNodeViewProps) {
   return (
@@ -89,25 +83,8 @@ export function CanvasGroupNodeView({
       ) : (
         <>
           <span className="fungu-canvas-node-title">{node.name}</span>
-          {/* Titik merah hanya saat dilipat: bila terbuka, chat yang butuh user sudah terlihat. */}
-          {collapsed && node.hasAttention ? (
-            <span className="fungu-canvas-status is-attention" aria-hidden="true" />
-          ) : null}
-          {node.childCount > 0 ? (
-            <button
-              type="button"
-              className={cn("fungu-canvas-count", collapsed && "is-collapsed")}
-              data-testid={`fungu-canvas-toggle-${node.key}`}
-              aria-expanded={!collapsed}
-              aria-label={node.totalTaskCount > 0 ? `${countLabel}, ${toggleLabel}` : toggleLabel}
-              title={node.totalTaskCount > 0 ? `${countLabel} · ${toggleLabel}` : toggleLabel}
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleCollapse(node.key);
-              }}
-            >
-              <CanvasCountPill count={node.totalTaskCount} />
-            </button>
+          {node.totalTaskCount > 0 ? (
+            <CanvasCountPill count={node.totalTaskCount} label={countLabel} />
           ) : null}
           {onEnter ? (
             <CanvasEnterButton nodeKey={node.key} label={enterLabel} onEnter={onEnter} />

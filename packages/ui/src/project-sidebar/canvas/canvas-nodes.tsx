@@ -8,7 +8,7 @@ import type {
   ReactNode,
 } from "react";
 import { useRef } from "react";
-import { ArrowRight, ChevronDown, GitBranch, Plus } from "lucide-react";
+import { GitBranch, Plus, Scan } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type {
   CanvasDraftNode,
@@ -83,17 +83,16 @@ export function CanvasResizeHandles() {
   );
 }
 
-/** Isi pil tombol lipat; angka 0 disembunyikan, panahnya tetap ada. */
-export function CanvasCountPill({ count }: { count: number }) {
+/** Jumlah chat di seluruh turunan; hanya penanda, bukan tombol. */
+export function CanvasCountPill({ count, label }: { count: number; label: string }) {
   return (
-    <span className="fungu-canvas-count-pill">
-      {count > 0 ? <span>{count}</span> : null}
-      <ChevronDown className="fungu-canvas-chevron" aria-hidden="true" />
+    <span className="fungu-canvas-count-pill" title={label}>
+      {count}
     </span>
   );
 }
 
-/** Tombol panah di kelompok/project: kanvas hanya menampilkan cabang ini. */
+/** Tombol di dalam kelompok/project saat hover: kanvas hanya menampilkan cabang ini. */
 export function CanvasEnterButton({
   nodeKey,
   label,
@@ -115,7 +114,7 @@ export function CanvasEnterButton({
         onEnter(nodeKey);
       }}
     >
-      <ArrowRight aria-hidden="true" />
+      <Scan aria-hidden="true" />
     </button>
   );
 }
@@ -417,7 +416,6 @@ export interface CanvasProjectNodeViewProps {
   name: string;
   countLabel: string;
   newChatLabel: string;
-  toggleLabel: string;
   enterLabel: string;
   selected: boolean;
   dim: boolean;
@@ -426,12 +424,10 @@ export interface CanvasProjectNodeViewProps {
   dragging: boolean;
   resizing: boolean;
   dropTarget: boolean;
-  collapsed: boolean;
   /** Fungu: masuk ke cabang; kosong untuk Tanpa proyek dan cabang yang sedang tampil. */
   onEnter?(key: string): void;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
   onCreateChat?(node: CanvasProjectNode): void;
-  onToggleCollapse(key: string): void;
 }
 
 export function CanvasProjectNodeView({
@@ -439,7 +435,6 @@ export function CanvasProjectNodeView({
   name,
   countLabel,
   newChatLabel,
-  toggleLabel,
   enterLabel,
   selected,
   dim,
@@ -447,11 +442,9 @@ export function CanvasProjectNodeView({
   dragging,
   resizing,
   dropTarget,
-  collapsed,
   onEnter,
   onKeyDown,
   onCreateChat,
-  onToggleCollapse,
 }: CanvasProjectNodeViewProps) {
   return (
     <div
@@ -479,49 +472,33 @@ export function CanvasProjectNodeView({
       onKeyDown={(event) => onKeyDown(event, node)}
     >
       <span className="fungu-canvas-node-title">{name}</span>
-      {/* Fungu: node project/unassigned bisa langsung membuat chat baru; tombol muncul saat hover atau terpilih.
-          Slotnya selebar 0 supaya tombol yang tersembunyi tidak memakan tempat nama. */}
-      {onCreateChat ? (
-        <span className="fungu-canvas-create-slot">
-          <button
-            type="button"
-            className="fungu-canvas-create"
-            data-testid={`fungu-canvas-create-${
-              node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
-            }`}
-            aria-label={`${newChatLabel} · ${name}`}
-            title={`${newChatLabel} · ${name}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onCreateChat(node);
-            }}
-          >
-            <Plus aria-hidden="true" />
-          </button>
-        </span>
-      ) : null}
       {node.hasAttention ? (
         <span className="fungu-canvas-status is-attention" aria-hidden="true" />
       ) : null}
-      {node.childCount > 0 ? (
-        <button
-          type="button"
-          className={cn("fungu-canvas-count", collapsed && "is-collapsed")}
-          data-testid={`fungu-canvas-toggle-${
-            node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
-          }`}
-          aria-label={node.totalTaskCount > 0 ? `${countLabel}, ${toggleLabel}` : toggleLabel}
-          title={node.totalTaskCount > 0 ? `${countLabel} · ${toggleLabel}` : toggleLabel}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleCollapse(node.key);
-          }}
-        >
-          <CanvasCountPill count={node.totalTaskCount} />
-        </button>
+      {node.totalTaskCount > 0 ? (
+        <CanvasCountPill count={node.totalTaskCount} label={countLabel} />
       ) : null}
       {onEnter ? (
         <CanvasEnterButton nodeKey={node.key} label={enterLabel} onEnter={onEnter} />
+      ) : null}
+      {/* Fungu: `+` di luar node, di pangkal garis ke chat, supaya tidak tertukar dengan tombol masuk
+          cabang di dalamnya (docs/fungu/kanvas.md §Interaksi). Pada chip tetap di dalam. */}
+      {onCreateChat ? (
+        <button
+          type="button"
+          className="fungu-canvas-create"
+          data-testid={`fungu-canvas-create-${
+            node.project ? `${node.project.hostId}-${node.project.id}` : "unassigned"
+          }`}
+          aria-label={`${newChatLabel} · ${name}`}
+          title={`${newChatLabel} · ${name}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onCreateChat(node);
+          }}
+        >
+          <Plus aria-hidden="true" />
+        </button>
       ) : null}
       {node.compact ? null : <CanvasResizeHandles />}
     </div>
