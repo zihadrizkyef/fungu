@@ -1,5 +1,4 @@
 // Fungu：侧栏只显示聚焦列表（docs/project-focus.md 验收 1–7，含按分组视图）。
-import type { ChainablePromiseElement } from "webdriverio";
 import { TID_TASK_ITEM, testId } from "@zcode/shared/test-ids";
 import { ServiceChannels } from "@zcode/shared";
 import { clearAppData, DEFAULT_WORKSPACE } from "#e2e/helpers/desktop-app";
@@ -121,15 +120,13 @@ async function switchSidebarView(view: "projects" | "grouped") {
 
 async function refocusTask(taskRowId: string, dialogMarker: string) {
   await openFocusDialog();
-  const row = await showTaskInDialog(taskRowId, dialogMarker);
-  await ensureTaskCheckable(row);
+  await showTaskInDialog(taskRowId, dialogMarker);
   await setFocusRow(taskRowId, true);
   await closeFocusDialog();
 }
 
-// Fungu 对话框是单列 accordion（docs/project-focus.md）：项目是分组头，会话是组内行。
-// 用搜索把目标会话所在组带出来（搜索自动展开匹配组）；标题来自 case-local fixture 固定的
-// "Fungu Focus"。
+// Fungu 对话框是两列（docs/project-focus.md）：左列项目、右列会话。搜索跨项目列出目标会话；
+// 标题来自 case-local fixture 固定的 "Fungu Focus"。
 const DIALOG_MARKER = "Fungu Focus";
 const UNASSIGNED_KEY = "unassigned";
 
@@ -138,22 +135,6 @@ async function showTaskInDialog(taskRowId: string, marker: string) {
   const row = $(`[data-testid="${taskRowId}"]`);
   await row.waitForDisplayed({ timeout: 15_000 });
   return row;
-}
-
-/** master–chat 规则：会话所属项目未勾选时会话复选框禁用；先勾选项目再恢复。 */
-async function ensureTaskCheckable(row: ChainablePromiseElement) {
-  const ownerKey = await row.getAttribute("data-owner-key");
-  if (!ownerKey || ownerKey === UNASSIGNED_KEY) return;
-  const ownerProjectId = await row.getAttribute("data-owner-project-id");
-  const projectRow = $(`[data-testid="focus-project-${ownerProjectId}"]`);
-  if ((await projectRow.getAttribute("data-state")) !== "checked") {
-    expect(await row.getAttribute("aria-disabled")).toBe("true");
-    await projectRow.click();
-    await browser.waitUntil(
-      async () => (await row.getAttribute("aria-disabled")) === null,
-      { timeout: 15_000, timeoutMsg: "勾选项目后会话复选框没有恢复可用" },
-    );
-  }
 }
 
 function projectRow(name: string) {
@@ -167,9 +148,33 @@ async function openFocusDialog() {
   await $('[data-testid="focus-dialog"]').waitForDisplayed({ timeout: 15_000 });
 }
 
+/** 有搜索词时第一次 Esc 只清空搜索，第二次才关闭。 */
 async function closeFocusDialog() {
+  const search = $('[data-testid="focus-dialog-search"]');
+  if ((await search.getValue()) !== "") {
+    await browser.keys("Escape");
+    await browser.waitUntil(async () => (await search.getValue()) === "", {
+      timeout: 15_000,
+      timeoutMsg: "第一次 Esc 没有清空搜索",
+    });
+  }
   await browser.keys("Escape");
   await $('[data-testid="focus-dialog"]').waitForExist({ reverse: true, timeout: 15_000 });
+}
+
+async function clickFocusDialogMenu(item: string) {
+  await $('[data-testid="focus-dialog-menu"]').click();
+  const entry = $(`[data-testid="focus-dialog-${item}"]`);
+  await entry.waitForDisplayed({ timeout: 15_000 });
+  await entry.click();
+  await entry.waitForExist({ reverse: true, timeout: 15_000 });
+}
+
+async function waitForRowState(testIdValue: string, state: "checked" | "unchecked") {
+  await browser.waitUntil(
+    async () => (await $(`[data-testid="${testIdValue}"]`).getAttribute("data-state")) === state,
+    { timeout: 15_000, timeoutMsg: `${testIdValue} 没有变为 ${state}` },
+  );
 }
 
 /** 勾选/取消对话框中的一行（整行是 label），并等待状态落定。 */
@@ -223,34 +228,17 @@ describe("Fungu：侧栏聚焦列表", () => {
     const ownerKey = await dialogTaskRow.getAttribute("data-owner-key");
     const ownerProjectId = await dialogTaskRow.getAttribute("data-owner-project-id");
     const hasProject = Boolean(ownerKey) && ownerKey !== UNASSIGNED_KEY;
-    const dialogProjectRow = hasProject
-      ? $(`[data-testid="focus-project-${ownerProjectId}"]`)
-      : null;
-    if (dialogProjectRow && (await dialogProjectRow.getAttribute("data-state")) !== "checked") {
-      // master–chat 规则：项目未勾选 → 会话复选框禁用；勾选项目后恢复可用。
-      expect(await dialogTaskRow.getAttribute("aria-disabled")).toBe("true");
-      await dialogProjectRow.click();
-      await browser.waitUntil(
-        async () => (await dialogTaskRow.getAttribute("aria-disabled")) === null,
-        { timeout: 15_000, timeoutMsg: "勾选项目后会话复选框没有恢复可用" },
-      );
-    }
+    const projectRowId = `focus-project-${ownerProjectId}`;
     expect(await dialogTaskRow.getAttribute("data-state")).toBe("unchecked");
+    // 勾选会话时，未聚焦的所属项目一起聚焦。
     await setFocusRow(taskRowId, true);
-    if (dialogProjectRow) {
-      // keep 语义：取消项目后，会话勾选保留但禁用（偏好不写）；重新勾选项目后恢复可用。
-      await dialogProjectRow.click();
-      await browser.waitUntil(
-        async () => (await dialogTaskRow.getAttribute("aria-disabled")) === "true",
-        { timeout: 15_000, timeoutMsg: "取消项目后会话复选框没有被禁用" },
-      );
-      expect(await dialogTaskRow.getAttribute("data-state")).toBe("checked");
-      await dialogProjectRow.click();
-      await browser.waitUntil(
-        async () => (await dialogTaskRow.getAttribute("aria-disabled")) === null,
-        { timeout: 15_000, timeoutMsg: "重新勾选项目后会话复选框没有恢复可用" },
-      );
-      expect(await dialogTaskRow.getAttribute("data-state")).toBe("checked");
+    if (hasProject) {
+      await waitForRowState(projectRowId, "checked");
+      // 取消项目后会话显示为未勾选；重新勾选项目后恢复原勾选。
+      await setFocusRow(projectRowId, false);
+      await waitForRowState(taskRowId, "unchecked");
+      await setFocusRow(projectRowId, true);
+      await waitForRowState(taskRowId, "checked");
     }
     await closeFocusDialog();
     await row.waitForDisplayed({ timeout: 15_000 });
@@ -298,54 +286,40 @@ describe("Fungu：侧栏聚焦列表", () => {
     await closeFocusDialog();
     await projectRow(FOCUS_PROJECT).waitForDisplayed({ timeout: 15_000 });
 
-    // 6. Pilih semua/Lepas semua per level（docs/project-focus.md 验收 7）：chat 作用于打开的
-    //    分组（搜索结果自动展开），project 作用于所有项目；标签随各自状态切换。
+    // 6. 菜单 ⋯ 批量勾选/取消当前列出的会话与所有项目（docs/project-focus.md 验收 7）。
     await openFocusDialog();
-    const selectAllChats = $('[data-testid="focus-dialog-select-all-chats"]');
-    await selectAllChats.waitForDisplayed({ timeout: 15_000 });
     await showTaskInDialog(taskRowId, DIALOG_MARKER);
-    await selectAllChats.click();
-    expect(await $(`[data-testid="${taskRowId}"]`).getAttribute("data-state")).toBe("checked");
-    await selectAllChats.click();
-    expect(await $(`[data-testid="${taskRowId}"]`).getAttribute("data-state")).toBe("unchecked");
-    const selectAllProjects = $('[data-testid="focus-dialog-select-all-projects"]');
-    await selectAllProjects.click();
-    if (hasProject && dialogProjectRow) {
-      expect(await dialogProjectRow.getAttribute("data-state")).toBe("checked");
-    }
-    await selectAllProjects.click();
-    if (hasProject && dialogProjectRow) {
-      expect(await dialogProjectRow.getAttribute("data-state")).toBe("unchecked");
-    }
+    await clickFocusDialogMenu("check-chats");
+    await waitForRowState(taskRowId, "checked");
+    await clickFocusDialogMenu("uncheck-chats");
+    await waitForRowState(taskRowId, "unchecked");
+    await clickFocusDialogMenu("check-projects");
+    if (hasProject) await waitForRowState(projectRowId, "checked");
+    await clickFocusDialogMenu("uncheck-projects");
+    if (hasProject) await waitForRowState(projectRowId, "unchecked");
 
-    // 6b. Accordion：Buka/Tutup semua 作用于当前结果组；点分组头只折叠，不改项目勾选。
-    const groupHeader = $('[data-testid^="focus-group-"]');
-    await groupHeader.waitForDisplayed({ timeout: 15_000 });
-    expect(await groupHeader.getAttribute("aria-expanded")).toBe("true");
-    const projectCheckedBefore = dialogProjectRow
-      ? await dialogProjectRow.getAttribute("data-state")
-      : null;
-    const toggleAll = $('[data-testid="focus-dialog-toggle-all"]');
-    expect(await toggleAll.getAttribute("aria-expanded")).toBe("true");
-    await toggleAll.click();
-    await browser.waitUntil(
-      async () => (await toggleAll.getAttribute("aria-expanded")) === "false",
-      { timeout: 15_000, timeoutMsg: "点击“收起全部”后分组没有收起" },
-    );
-    expect(await groupHeader.getAttribute("aria-expanded")).toBe("false");
-    await toggleAll.click();
-    await browser.waitUntil(
-      async () => (await groupHeader.getAttribute("aria-expanded")) === "true",
-      { timeout: 15_000, timeoutMsg: "点击“展开全部”后分组没有展开" },
-    );
-    await groupHeader.click();
-    await browser.waitUntil(
-      async () => (await groupHeader.getAttribute("aria-expanded")) === "false",
-      { timeout: 15_000, timeoutMsg: "点击分组头后分组没有收起" },
-    );
-    if (dialogProjectRow) {
-      expect(await dialogProjectRow.getAttribute("data-state")).toBe(projectCheckedBefore);
-    }
+    // 6b. Enter 勾选高亮行；第一次 Esc 只清空搜索。
+    await showTaskInDialog(taskRowId, DIALOG_MARKER);
+    await browser.keys("Enter");
+    await waitForRowState(taskRowId, "checked");
+    await browser.keys("Escape");
+    const search = $('[data-testid="focus-dialog-search"]');
+    await browser.waitUntil(async () => (await search.getValue()) === "", {
+      timeout: 15_000,
+      timeoutMsg: "Esc 没有清空搜索",
+    });
+    expect(await $('[data-testid="focus-dialog"]').isExisting()).toBe(true);
+
+    // 6c. 点项目名只切换右列，不改勾选。
+    const picker = $(`[data-testid='focus-group-${JSON.stringify(["local", project.id])}']`);
+    const pickedProject = $(`[data-testid="focus-project-${project.id}"]`);
+    const checkedBefore = await pickedProject.getAttribute("data-state");
+    await picker.click();
+    await browser.waitUntil(async () => (await picker.getAttribute("aria-pressed")) === "true", {
+      timeout: 15_000,
+      timeoutMsg: "点击项目名后没有选中",
+    });
+    expect(await pickedProject.getAttribute("data-state")).toBe(checkedBefore);
     await closeFocusDialog();
   });
 });

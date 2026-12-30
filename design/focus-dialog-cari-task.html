@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="id" data-zcode-design data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu — Dialog Fokus: cari task dengan nyaman (mockup interaktif)</title>
+<style>
+  /* Nilai warna diambil dari Zai Dark / Zai Light di packages/ui/src/styles.css */
+  :root {
+    --bg: #0f1a14; --bar: #18261e; --pop: #213329; --ink: #edf5ec;
+    --sub: color-mix(in oklab, #edf5ec 70%, transparent); --faint: color-mix(in oklab, #edf5ec 52%, transparent);
+    --line: rgba(237,245,236,.12); --line2: rgba(237,245,236,.3); --surface: rgba(237,245,236,.05); --hover: rgba(237,245,236,.1);
+    --brand: #f2b544; --on-brand: #231803; --accent: #2c4a38; --scrim: rgba(5,10,7,.5); --dot: rgba(237,245,236,.1);
+    --shadow: 0 24px 60px rgba(0,0,0,.45);
+  }
+  [data-theme="light"] {
+    --bg: #faf7f2; --bar: #f1ece5; --pop: #fff; --ink: #1c1917;
+    --sub: color-mix(in oklab, #1c1917 72%, transparent); --faint: color-mix(in oklab, #1c1917 60%, transparent);
+    --line: rgba(13,13,13,.1); --line2: rgba(13,13,13,.34); --surface: rgba(13,13,13,.03); --hover: rgba(13,13,13,.05);
+    --brand: #b86f0c; --on-brand: #fff; --accent: #f7ecd4; --scrim: rgba(40,32,20,.26); --dot: rgba(13,13,13,.12);
+    --shadow: 0 24px 60px rgba(72,58,20,.24);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 14px/1.4 ui-sans-serif, system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; text-align: left; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  h2, h3, p { margin: 0; }
+
+  /* Bilah mockup, bukan bagian desain */
+  #bar { position: fixed; z-index: 30; inset: 0 0 auto; min-height: 48px; padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; background: var(--bar); border-bottom: 1px solid var(--line); }
+  #views { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--bg); }
+  #views button { padding: 5px 12px; border-radius: 6px; color: var(--sub); }
+  #views button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); font-weight: 650; }
+  #hint { flex: 1; min-width: 200px; color: var(--sub); font-size: 12px; }
+  .quiet { padding: 5px 10px; border-radius: 6px; color: var(--sub); }
+  .quiet:hover { background: var(--hover); color: var(--ink); }
+
+  /* Kanvas di belakang */
+  #canvas { position: fixed; inset: 48px 0 0; overflow: auto; padding: 60px 24px 24px; background: radial-gradient(circle, var(--dot) 1px, transparent 1.2px) 0 0/22px 22px; }
+  #nodes { columns: 236px; column-gap: 26px; }
+  .cluster { break-inside: avoid; margin-bottom: 22px; }
+  .node { padding: 8px 11px; border-radius: 8px; border: 1.5px solid #8f9d48; background: color-mix(in srgb, #8f9d48 16%, var(--bg)); font-weight: 600; font-size: 13px; }
+  .node.task { margin: 8px 0 0 22px; border-color: #b4772f; background: color-mix(in srgb, #b4772f 14%, var(--bg)); font-weight: 450; }
+  #open { position: fixed; z-index: 2; top: 58px; left: 12px; padding: 8px 14px; border-radius: 8px; background: var(--brand); color: var(--on-brand); font-weight: 650; }
+
+  /* Dialog */
+  #scrim { position: fixed; z-index: 10; inset: 48px 0 0; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+  #dlg { width: min(var(--w), 100%); height: min(600px, 100%); display: flex; flex-direction: column; overflow: hidden; position: relative; background: var(--pop); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  #dlg header { display: flex; align-items: center; gap: 6px; padding: 14px 14px 10px 20px; }
+  #dlg h2 { font-size: 16px; font-weight: 650; }
+  #dlg header p { flex: 1; min-width: 0; margin-left: 8px; font-size: 12px; color: var(--sub); }
+  .ic { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 7px; color: var(--sub); }
+  [data-do="menu"] svg { stroke-width: 2.6; }
+  .ic:hover, .ic[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+  .search { display: flex; align-items: center; gap: 9px; margin: 0 16px 12px; padding: 0 6px 0 12px; height: 40px; border: 1px solid var(--line2); border-radius: 9px; color: var(--sub); }
+  .search:focus-within { border-color: var(--brand); }
+  .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); }
+  .search input::placeholder { color: var(--faint); }
+  .scroll { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+
+  input[type="checkbox"] { appearance: none; flex: none; display: grid; place-items: center; width: 17px; height: 17px; margin: 0; border: 1.5px solid var(--line2); border-radius: 5px; cursor: pointer; }
+  input[type="checkbox"]:hover { border-color: var(--brand); }
+  input[type="checkbox"]:checked { background: var(--brand); border-color: var(--brand); }
+  input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid var(--on-brand); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  input:focus-visible { outline-offset: 2px; }
+
+  .sec { position: sticky; top: 0; z-index: 1; padding: 12px 10px 5px; background: var(--pop); font-size: 12px; font-weight: 600; color: var(--sub); }
+  .row { display: flex; align-items: center; gap: 11px; min-height: 36px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+  .row:hover, .row.at { background: var(--hover); }
+  .row.at { box-shadow: inset 0 0 0 1.5px var(--brand); }
+  .name { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+  .off .name { color: var(--sub); }
+  .own { display: block; font-size: 12px; color: var(--sub); }
+  time { flex: none; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  mark { background: color-mix(in srgb, var(--brand) 34%, transparent); color: inherit; border-radius: 3px; }
+  .empty { padding: 48px 24px; text-align: center; color: var(--sub); }
+  .empty button { display: block; margin: 12px auto 0; padding: 7px 13px; border: 1px solid var(--line2); border-radius: 8px; }
+
+  .menu { position: absolute; z-index: 5; top: 48px; right: 14px; min-width: 230px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--bar); box-shadow: var(--shadow); }
+  .menu button { display: block; width: 100%; padding: 8px 10px; border-radius: 6px; }
+  .menu button:hover { background: var(--hover); }
+  .menu hr { margin: 5px; border: 0; border-top: 1px solid var(--line); }
+
+  /* A: dua kolom */
+  .two { flex: 1; min-height: 0; display: grid; grid-template-columns: 272px 1fr; border-top: 1px solid var(--line); }
+  .left { padding: 0 8px 12px; background: var(--surface); border-right: 1px solid var(--line); }
+  .left .sec { background: color-mix(in srgb, var(--ink) 5%, var(--pop)); margin: 0 -8px; padding-left: 18px; }
+  .p { display: flex; align-items: center; border-radius: 8px; }
+  .p:hover { background: var(--hover); }
+  .p.sel { background: var(--accent); }
+  .p > label { display: grid; place-items: center; width: 36px; height: 36px; cursor: pointer; }
+  .p > button { flex: 1; min-width: 0; min-height: 36px; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 0; border-radius: 8px; }
+  .p.sel .name { color: var(--ink); font-weight: 600; }
+  .p.free > button { padding-left: 10px; }
+  .num { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .right { padding: 0 12px 14px; }
+  .rh { display: flex; align-items: baseline; gap: 10px; padding: 14px 10px 0; }
+  .rh h3 { font-size: 15px; font-weight: 650; }
+  .rh span { font-size: 12px; color: var(--sub); }
+
+  /* B: satu daftar */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 38%; overflow: auto; padding: 0 16px 10px; }
+  .chips button { padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; color: var(--sub); }
+  .chips button:hover { background: var(--hover); color: var(--ink); }
+  .chips button[aria-pressed="true"] { border-color: var(--brand); background: var(--accent); color: var(--ink); font-weight: 600; }
+  .chips .more { border-style: dashed; }
+  .one { flex: 1; padding: 0 12px 14px; border-top: 1px solid var(--line); }
+
+  /* C: di kanvas | tambahkan */
+  .swap { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; border-top: 1px solid var(--line); }
+  .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .pane + .pane { border-left: 1px solid var(--line); background: var(--surface); }
+  .pane + .pane .sec { background: color-mix(in srgb, var(--ink) 5%, var(--pop)); }
+  .pane .ph { padding: 14px 20px 10px; font-size: 14px; font-weight: 650; }
+  .pane .ph span { font-weight: 400; font-size: 12px; color: var(--sub); margin-left: 6px; }
+  .pane .scroll { flex: 1; padding: 0 10px 14px; }
+  .item { width: 100%; }
+  .item .do { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line2); color: var(--sub); }
+  .item .do svg { width: 13px; height: 13px; }
+  .item:hover .do { border-color: var(--brand); color: var(--ink); }
+  .item.in .do { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  .item.gone .name { color: var(--faint); text-decoration: line-through; }
+  .item .act { font-size: 12px; color: var(--sub); }
+  .item.head { margin-top: 8px; font-weight: 600; }
+  .item.child { padding-left: 28px; }
+
+  /* Sekarang */
+  .bulk { display: flex; align-items: center; gap: 8px; padding: 0 20px 8px; font-size: 12px; color: var(--sub); }
+  .bulk button:hover { color: var(--ink); }
+  .bulk button:last-child { margin-left: auto; }
+  .acc { flex: 1; padding: 0 18px 12px; }
+  .ah { display: flex; align-items: center; border-radius: 6px; }
+  .ah:hover { background: var(--hover); }
+  .ah > button { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .ah > button svg { color: var(--brand); }
+  .ah > label, .ar > input { margin: 0 8px; }
+  .chev { transition: transform .15s; }
+  [aria-expanded="true"] > .chev { transform: rotate(90deg); }
+  .ar { display: flex; align-items: center; height: 32px; margin-left: 24px; padding-left: 8px; border-radius: 6px; cursor: pointer; }
+  .ar:hover { background: var(--hover); }
+  .ar .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lock { margin: 2px 0 2px 24px; padding: 6px 8px; border-radius: 6px; background: var(--accent); font-size: 12px; }
+
+  @media (max-width: 720px) {
+    .two { grid-template-columns: 1fr; grid-template-rows: 38% 1fr; }
+    .left { border-right: 0; border-bottom: 1px solid var(--line); }
+    .swap { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+    #hint, #dlg header p { display: none; }
+    #dlg h2 { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="views" role="group" aria-label="Opsi">
+    <button data-view="now">Sekarang</button><button data-view="a">A · Dua kolom</button><button data-view="b">B · Satu daftar</button><button data-view="c">C · Isi kanvas</button>
+  </div>
+  <span id="hint"></span>
+  <button class="quiet" id="theme"></button><button class="quiet" id="reset">Ulangi contoh</button>
+</div>
+<main id="canvas"><button id="open">Fokus…</button><div id="nodes"></div></main>
+<div id="scrim"><section id="dlg" role="dialog" aria-modal="true" aria-labelledby="ttl"></section></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const svg = (d, c = "") => `<svg class="${c}" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+  const I = { search: "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.4-3.4", x: "M4 4l8 8M12 4l-8 8", plus: "M8 3v10M3 8h10", check: "M3 8.5l3.2 3L13 4.8", dots: "M3 8h.01M8 8h.01M13 8h.01", folder: "M2 4h4l1.5 2H14v7H2z", chev: "M6 4l4 4-4 4" };
+
+  /* ---------- data contoh (semua rekaan); umur dalam jam, urutan array = posisi manual ---------- */
+  const H = 1, D = 24;
+  const RAW = [
+    ["HitungBeton", []], ["CatatLes", [["Ekspor nilai ke lembar kerja", 41 * D]]], ["TokokuSdkBayar", []],
+    ["TokokuPanel LYR-80X", [["Kenali jenis perangkat kasir yang tersambung", 6 * D]]], ["TokokuTerminal", []], ["TokokuTakTerbatas", []],
+    ["SalonKu Kiosk", [["Perbaiki kiosk macet setelah bayar QR", 2 * H], ["Teks tombol terlalu kecil di layar 10 inci", 5 * H], ["Antrean tidak bergeser saat tamu batal", 1.3 * D], ["Laporan uji harian kiosk", 3 * D], ["Tambah pilihan bahasa di layar awal", 5 * D], ["Rapikan jarak kartu layanan", 12 * D], ["Kiosk tidak kembali ke layar awal setelah 60 detik tanpa sentuhan", 19 * D], ["Uji cetak nomor antrean", 33 * D]]],
+    ["Tokoku Gerai Mandiri", []], ["TokokuPrinterStruk", [["Struk tercetak dua lembar saat koneksi putus", 4 * D], ["Cek versi sistem sebelum mencetak struk", 9 * D]]],
+    ["Arsip Foto", []], ["Situs Kampung", [["Ganti foto halaman depan", 52 * D]]], ["Tokoku Nontunai", []],
+    ["Jamur", [["Samakan setelan bawaan semua formulir pesanan", 0.6 * H], ["Tinjau tampilan halaman beranda versi baru", 3 * H], ["Cari task lebih nyaman di dialog", 7 * H], ["Kanvas lambat saat 20 project terbuka", 1.6 * D], ["Tulis catatan rilis 4.3", 2 * D], ["Simpan posisi node setelah digeser", 8 * D]]],
+    ["Resep Ibu", []], ["SalonKu Umpan Balik", [["Bintang satu tidak masuk ke laporan", 5 * H], ["Kirim ucapan terima kasih otomatis", 2.4 * D], ["Saring masukan menurut cabang", 15 * D]]],
+    ["Tokoku Windows", [["Biaya layanan salah hitung saat bagi tagihan", 9 * H], ["Struk ulang tidak menampilkan diskon", 1.1 * D], ["Pintasan papan ketik untuk cari produk", 6 * D], ["Uji mode luring selama satu hari penuh", 22 * D]]],
+    ["Belajar Rust", []], ["Buku Kas", [["Impor mutasi rekening Desember", 10 * D]]], ["Dasbor Mingguan", []], ["Tokoku Android", [["Layar pesanan berkedip di tablet lama", 3 * D], ["Cetak struk lewat bluetooth gagal di percobaan pertama", 13 * D]]],
+  ];
+  const projects = RAW.map(([name], i) => ({ id: "p" + i, name, pos: i }));
+  const tasks = RAW.flatMap(([, list], i) => list.map(([title, age], j) => ({ id: `p${i}t${j}`, pid: "p" + i, title, age })));
+  projects.push({ id: "free", name: "Tanpa project", pos: 99, free: true });
+  tasks.push({ id: "f0", pid: "free", title: "Bandingkan harga sewa server", age: 28 }, { id: "f1", pid: "free", title: "Ringkas catatan rapat Senin", age: 4 * D });
+  tasks.sort((a, b) => a.age - b.age);
+  const P = Object.fromEntries(projects.map((p) => [p.id, p])), T = Object.fromEntries(tasks.map((t) => [t.id, t]));
+  /* Skor pemakaian: task aktif 30 hari terakhir, bobot turun separuh tiap 7 hari. */
+  for (const p of projects) {
+    p.tasks = tasks.filter((t) => t.pid === p.id);
+    p.score = p.tasks.reduce((s, t) => s + (t.age <= 30 * D ? 0.5 ** (t.age / (7 * D)) : 0), 0);
+  }
+  const byUse = [...projects].sort((a, b) => !!a.free - !!b.free || b.score - a.score || b.tasks.length - a.tasks.length || a.pos - b.pos);
+
+  /* ---------- state ---------- */
+  const VIEWS = ["now", "a", "b", "c"];
+  const HINT = {
+    now: "Pembanding: urutan manual, lipatan, centang di ujung kanan.",
+    a: "Pilih project di kiri, task-nya tampil di kanan. Coba cari “struk”.",
+    b: "Semua task dalam satu daftar menurut waktu, project jadi saringan. Coba cari “struk”.",
+    c: "Kiri: yang sedang tampil di kanvas. Kanan: yang bisa ditambahkan. Coba cari “struk”.",
+  };
+  const store = { get: (k) => { try { return localStorage.getItem("fokus-cari:" + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("fokus-cari:" + k, v); } catch {} } };
+  let fp, ft, view, q = "", pick, only, chipsOpen, projOpen, exp, menu = false, at = -1, snap;
+  const isP = (p) => p.free || fp.has(p.id);
+  const isT = (t) => ft.has(t.id) && isP(P[t.pid]);
+  const seed = () => { fp = new Set(["p6", "p12", "p15"]); ft = new Set(["p6t0", "p6t2", "p12t0", "p12t1", "p15t0"]); };
+  const setP = (p, on) => { if (!p.free) on ? fp.add(p.id) : fp.delete(p.id); };
+  const setT = (t, on) => {
+    if (!on) return void ft.delete(t.id);
+    const p = P[t.pid];
+    /* Project ikut tampil; centang lama yang tersembunyi tidak ikut muncul tanpa diminta. */
+    if (!isP(p)) { p.tasks.forEach((x) => ft.delete(x.id)); fp.add(p.id); }
+    ft.add(t.id);
+  };
+  const takeSnap = () => { snap = { p: new Set(projects.filter((p) => isP(p) && (!p.free || p.tasks.some(isT))).map((p) => p.id)), t: new Set(tasks.filter(isT).map((t) => t.id)) }; };
+  const fresh = () => { q = ""; pick = byUse[0].id; only = null; chipsOpen = projOpen = menu = false; at = -1; exp = new Set([projects.find(isP).id]); takeSnap(); };
+
+  /* ---------- potongan ---------- */
+  const words = () => q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (s) => words().every((w) => s.toLowerCase().includes(w));
+  const hitT = (t) => hit(t.title + " " + P[t.pid].name);
+  const hl = (s) => {
+    const w = words().map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return w.length ? s.split(new RegExp(`(${w.join("|")})`, "gi")).map((x, i) => i % 2 ? `<mark>${esc(x)}</mark>` : esc(x)).join("") : esc(s);
+  };
+  const ago = (h) => h < 1 ? Math.round(h * 60) + " mnt" : h < 24 ? Math.round(h) + " jam" : h < 14 * D ? Math.round(h / D) + " hari" : h < 60 * D ? Math.round(h / D / 7) + " minggu" : Math.round(h / D / 30) + " bulan";
+  const BUCKETS = [["Hari ini", 0, 12], ["7 hari terakhir", 12, 7 * D], ["Lebih lama", 7 * D, 1e9]];
+  const byTime = (list, draw) => BUCKETS.map(([label, a, b]) => {
+    const x = list.filter((t) => t.age >= a && t.age < b);
+    return x.length ? `<h3 class="sec">${label}</h3>` + x.map(draw).join("") : "";
+  }).join("");
+  const boxP = (p) => `<input type="checkbox" data-p="${p.id}" ${isP(p) ? "checked" : ""} aria-label="Tampilkan ${esc(p.name)} di kanvas">`;
+  const rowT = (own) => (t) => `<label class="row nav ${isT(t) ? "" : "off"}"><input type="checkbox" data-t="${t.id}" ${isT(t) ? "checked" : ""}><span class="name">${hl(t.title)}${own ? `<span class="own">${hl(P[t.pid].name)}</span>` : ""}</span><time>${ago(t.age)}</time></label>`;
+  const rowP = (p) => `<label class="row nav ${isP(p) ? "" : "off"}">${boxP(p)}<span class="name">${hl(p.name)}</span></label>`;
+  const none = () => `<div class="empty">Tidak ada yang cocok dengan “${esc(q)}”.<button data-do="clear">Hapus pencarian</button></div>`;
+  const search = () => `<div class="search">${svg(I.search)}<input id="q" type="text" autocomplete="off" aria-label="Cari project atau task" placeholder="Cari project atau task" value="${esc(q)}">${q ? `<button class="ic" data-do="clear" aria-label="Hapus pencarian">${svg(I.x)}</button>` : ""}</div>`;
+  const head = () => {
+    const np = projects.filter((p) => !p.free && isP(p)).length, nt = tasks.filter(isT).length;
+    return `<header><h2 id="ttl">Fokus</h2><p>${view === "now" ? "Hanya project dan chat yang dicentang tampil." : `${np} project dan ${nt} task tampil di kanvas`}</p>
+      <button class="ic" data-do="new" aria-label="Tambah project" title="Tambah project">${svg(I.plus)}</button>
+      ${view === "now" ? "" : `<button class="ic" data-do="menu" aria-expanded="${menu}" aria-label="Aksi massal" title="Aksi massal">${svg(I.dots)}</button>`}
+      <button class="ic" data-do="close" aria-label="Tutup" title="Tutup">${svg(I.x)}</button></header>
+      ${menu ? `<div class="menu"><button data-do="tOn">Centang semua task di daftar ini</button><button data-do="tOff">${view === "c" ? "Lepas semua task dari kanvas" : "Lepas semua task di daftar ini"}</button><hr><button data-do="pOn">Centang semua project</button><button data-do="pOff">Lepas semua project</button></div>` : ""}`;
+  };
+
+  /* ---------- tampilan ---------- */
+  let listed = [];
+  const draw = {
+    a() {
+      const found = tasks.filter(hitT), left = q ? byUse.filter((p) => hit(p.name) || found.some((t) => t.pid === p.id)) : byUse;
+      const line = (p) => `<div class="p ${p.free ? "free" : ""} ${(q ? only : pick) === p.id ? "sel" : ""} ${isP(p) ? "" : "off"}">${p.free ? "" : `<label>${boxP(p)}</label>`}<button data-pick="${p.id}"><span class="name">${hl(p.name)}</span><span class="num">${(q ? found.filter((t) => t.pid === p.id).length : p.tasks.length) || ""}</span></button></div>`;
+      const sect = (label, list) => list.length ? `<h3 class="sec">${label}</h3>` + list.map(line).join("") : "";
+      let l, r;
+      if (q) {
+        listed = only ? found.filter((t) => t.pid === only) : found;
+        l = `<h3 class="sec">Hasil di project</h3><div class="p free ${only ? "" : "sel"}"><button data-pick=""><span class="name">Semua project</span><span class="num">${found.length}</span></button></div>` + left.map(line).join("");
+        r = listed.length ? byTime(listed, rowT(true)) : left.length ? `<div class="empty">Belum ada task di project ini.</div>` : none();
+      } else {
+        const p = P[pick]; listed = p.tasks;
+        l = sect("Sering dipakai", left.filter((x) => x.score && !x.free)) + sect("Lama tidak dipakai", left.filter((x) => !x.score && x.tasks.length)) + sect("Belum ada task", left.filter((x) => !x.tasks.length)) + sect("Lainnya", left.filter((x) => x.free));
+        r = `<div class="rh"><h3>${esc(p.name)}</h3><span>${!isP(p) ? "Belum tampil di kanvas" : p.tasks.length ? `${p.tasks.filter(isT).length} dari ${p.tasks.length} task tampil` : "Tampil di kanvas"}</span></div>` + (listed.length ? byTime(listed, rowT(false)) : `<div class="empty">Belum ada task di project ini.</div>`);
+      }
+      return search() + `<div class="two"><div class="left scroll" data-s="l">${l}</div><div class="right scroll" data-s="r">${r}</div></div>`;
+    },
+    b() {
+      const real = byUse.filter((p) => p.tasks.length), shown = chipsOpen ? real : real.filter((p, i) => i < 5 || p.id === only);
+      const chips = `<div class="chips"><button data-chip="" aria-pressed="${!only}">Semua</button>${shown.map((p) => `<button data-chip="${p.id}" aria-pressed="${only === p.id}">${esc(p.name)}</button>`).join("")}<button class="more" data-do="chips">${chipsOpen ? "Ringkas" : `${real.length - shown.length} project lagi`}</button></div>`;
+      listed = tasks.filter((t) => hitT(t) && (!only || t.pid === only));
+      const bare = byUse.filter((p) => !p.tasks.length && hit(p.name));
+      const top = only && !P[only].free ? `<h3 class="sec">Project</h3>${rowP(P[only])}` : "";
+      const body = byTime(listed, rowT(!only)) + (!only && bare.length ? `<h3 class="sec">Project tanpa task</h3>` + bare.map(rowP).join("") : "");
+      return search() + chips + `<div class="one scroll" data-s="r">${top}${body || none()}</div>`;
+    },
+    c() {
+      const onL = byUse.filter((p) => snap.p.has(p.id) || (isP(p) && (!p.free || p.tasks.some(isT))));
+      const mine = (p) => {
+        const on = isP(p), kids = p.tasks.filter((t) => isT(t) || (snap.t.has(t.id)));
+        const h = p.free ? `<div class="row item head"><span class="name">Tanpa project</span></div>` : `<button class="row item head ${on ? "" : "gone"}" data-flip="p:${p.id}" aria-label="${on ? "Lepas" : "Kembalikan"} ${esc(p.name)}"><span class="name">${esc(p.name)}</span>${on ? `<span class="do">${svg(I.x)}</span>` : `<span class="act">Kembalikan</span>`}</button>`;
+        return h + (on ? kids.map((t) => `<button class="row item child ${isT(t) ? "" : "gone"}" data-flip="t:${t.id}" aria-label="${isT(t) ? "Lepas" : "Kembalikan"} ${esc(t.title)}"><span class="name">${esc(t.title)}</span>${isT(t) ? `<span class="do">${svg(I.x)}</span>` : `<span class="act">Kembalikan</span>`}</button>`).join("") : "");
+      };
+      const add = (kind, x, name, own, time) => { const on = kind === "t" ? isT(x) : isP(x); return `<button class="row item nav ${on ? "in" : ""}" data-flip="${kind}:${x.id}" aria-pressed="${on}"><span class="do">${svg(on ? I.check : I.plus)}</span><span class="name">${hl(name)}${own ? `<span class="own">${hl(own)}</span>` : ""}</span>${time ? `<time>${time}</time>` : ""}</button>`; };
+      const ps = byUse.filter((p) => !p.free && !snap.p.has(p.id) && hit(p.name)), cut = q || projOpen ? ps : ps.slice(0, 4);
+      listed = tasks.filter((t) => !snap.t.has(t.id) && hitT(t));
+      const inFocus = q ? tasks.filter((t) => snap.t.has(t.id) && hitT(t)).length : 0;
+      const r = (ps.length ? `<h3 class="sec">Project</h3>` + cut.map((p) => add("p", p, p.name)).join("") + (cut.length < ps.length ? `<button class="row off" data-do="projs"><span class="name">${ps.length - cut.length} project lagi</span></button>` : "") : "")
+        + byTime(listed, (t) => add("t", t, t.title, P[t.pid].name, ago(t.age)));
+      const note = inFocus ? `<p class="empty" style="padding:12px">${inFocus} task lain yang cocok sudah ada di kanvas.</p>` : "";
+      return `<div class="swap"><div class="pane"><div class="ph">Di kanvas</div><div class="scroll" data-s="l">${onL.map(mine).join("") || `<div class="empty">Kanvas kosong. Tambahkan dari daftar di kanan.</div>`}</div></div>
+        <div class="pane"><div class="ph">Tambahkan</div>${search()}<div class="scroll" data-s="r">${r || (note ? "" : none())}${note}</div></div></div>`;
+    },
+    now() {
+      const list = [...projects].flatMap((p) => { const name = q && hit(p.name), ts = q && !name ? p.tasks.filter((t) => hit(t.title)) : p.tasks; return !q || name || ts.length ? [{ p, ts }] : []; });
+      const open = (p) => q ? true : exp.has(p.id);
+      listed = list.filter((g) => open(g.p)).flatMap((g) => g.ts);
+      return search() + `<div class="bulk">PROJECTS <button data-do="pOn">Pilih semua</button> CHATS <button data-do="tOn">Pilih semua</button><button data-do="all">${exp.size === projects.length ? "Tutup semua" : "Buka semua"}</button></div><div class="acc scroll" data-s="r">` + (list.map(({ p, ts }) => `<div class="ah"><button data-exp="${p.id}" aria-expanded="${open(p)}">${svg(I.chev, "chev")}${svg(I.folder)}<span class="name">${esc(p.name)}</span><span class="num">${ts.length}</span></button>${p.free ? `<span style="width:33px"></span>` : `<label>${boxP(p)}</label>`}</div>` + (open(p) ? (isP(p) ? "" : `<p class="lock">Centang project dulu untuk memilih chat di dalamnya.</p>`) + (ts.map((t) => `<label class="ar"><span class="name">${esc(t.title)}</span><input type="checkbox" data-t="${t.id}" ${ft.has(t.id) ? "checked" : ""} ${isP(p) ? "" : "disabled"}></label>`).join("") || `<p class="ar off"><span class="name">Belum ada chat</span></p>`) : "")).join("") || none()) + `</div>`;
+    },
+  };
+  const WIDTH = { now: "1024px", a: "860px", b: "620px", c: "920px" };
+  const dlg = $("dlg");
+  const SEL = ["data-t", "data-p", "data-pick", "data-chip", "data-flip", "data-exp", "data-do"];
+
+  function render(top) {
+    const keep = {}; dlg.querySelectorAll("[data-s]").forEach((e) => keep[e.dataset.s] = e.scrollTop);
+    const f = document.activeElement, caret = f && f.id === "q" ? f.selectionStart : null;
+    const attr = f && dlg.contains(f) && SEL.find((a) => f.hasAttribute(a)), val = attr && f.getAttribute(attr);
+    dlg.style.setProperty("--w", WIDTH[view]);
+    dlg.innerHTML = head() + draw[view]();
+    dlg.querySelectorAll("[data-s]").forEach((e) => { e.scrollTop = top && (top === true || top === e.dataset.s) ? 0 : keep[e.dataset.s] || 0; });
+    if (caret !== null) { $("q").focus(); $("q").setSelectionRange(caret, caret); }
+    else if (attr) { const e = dlg.querySelector(`[${attr}="${CSS.escape(val)}"]`); if (e) e.focus({ preventScroll: true }); }
+    mark();
+    $("nodes").innerHTML = byUse.filter((p) => isP(p) && (!p.free || p.tasks.some(isT))).map((p) => `<div class="cluster"><div class="node">${esc(p.name)}</div>${p.tasks.filter(isT).map((t) => `<div class="node task">${esc(t.title)}</div>`).join("")}</div>`).join("");
+    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view));
+    $("hint").textContent = HINT[view];
+  }
+  function mark() {
+    const rows = [...dlg.querySelectorAll(".nav")]; at = Math.min(at, rows.length - 1);
+    rows.forEach((r, i) => r.classList.toggle("at", i === at));
+    if (at < 0) return;
+    const box = rows[at].closest(".scroll"), a = rows[at].getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom + 8; else if (a.top < b.top + 36) box.scrollTop -= b.top + 36 - a.top;
+  }
+  const openDlg = (on) => { $("scrim").hidden = !on; if (on) { fresh(); render(true); $("q").focus(); } else $("open").focus(); };
+  const setQ = (v) => { q = v; at = v.trim() && view !== "now" ? 0 : -1; only = null; takeSnap(); render(true); };
+  const go = (v) => { view = v; store.set("view", v); history.replaceState(null, "", "#" + v); openDlg(true); };
+
+  /* ---------- interaksi ---------- */
+  dlg.addEventListener("input", (e) => { if (e.target.id === "q") setQ(e.target.value); });
+  dlg.addEventListener("change", (e) => {
+    const { t, p } = e.target.dataset;
+    if (t) setT(T[t], e.target.checked); else if (p) setP(P[p], e.target.checked); else return;
+    render();
+  });
+  dlg.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) { if (menu && !e.target.closest(".menu")) { menu = false; render(); } return; }
+    const d = b.dataset, was = menu; menu = false;
+    if (d.pick !== undefined) { if (q) only = d.pick || null; else pick = d.pick; at = -1; return render("r"); }
+    if (d.chip !== undefined) { only = d.chip || null; at = -1; return render("r"); }
+    if (d.exp) { exp.has(d.exp) ? exp.delete(d.exp) : exp.add(d.exp); return render(); }
+    if (d.flip) { const [k, id] = d.flip.split(":"); k === "t" ? setT(T[id], !isT(T[id])) : setP(P[id], !isP(P[id])); return render(); }
+    switch (d.do) {
+      case "close": return openDlg(false);
+      case "clear": setQ(""); return $("q").focus();
+      case "menu": menu = !was; break;
+      case "chips": chipsOpen = !chipsOpen; break;
+      case "projs": projOpen = true; break;
+      case "all": exp = exp.size === projects.length ? new Set() : new Set(projects.map((p) => p.id)); break;
+      case "tOn": listed.forEach((t) => (view === "now" ? isP(P[t.pid]) && ft.add(t.id) : setT(t, true))); break;
+      case "tOff": (view === "c" ? tasks : listed).forEach((t) => setT(t, false)); break;
+      case "pOn": projects.forEach((p) => setP(p, true)); break;
+      case "pOff": projects.forEach((p) => setP(p, false)); break;
+      case "new": $("hint").textContent = "Tambah project membuka dialog yang sudah ada; tidak disimulasikan di sini."; return;
+    }
+    render();
+  });
+  document.addEventListener("keydown", (e) => {
+    if ($("scrim").hidden) return;
+    if (e.key === "Escape") { if (menu) { menu = false; render(); } else if (q) { setQ(""); $("q").focus(); } else openDlg(false); return; }
+    if (e.target.id !== "q" || view === "now") return;
+    const rows = dlg.querySelectorAll(".nav");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, Math.min(rows.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); mark(); }
+    if (e.key === "Enter" && rows[at]) { e.preventDefault(); (rows[at].querySelector("input") || rows[at]).click(); }
+  });
+  $("scrim").addEventListener("click", (e) => { if (e.target.id === "scrim") openDlg(false); });
+  $("open").onclick = () => openDlg(true);
+  $("views").onclick = (e) => { const b = e.target.closest("button"); if (b) go(b.dataset.view); };
+  $("reset").onclick = () => { seed(); openDlg(true); };
+  const theme = (t) => { document.documentElement.dataset.theme = t; $("theme").textContent = t === "dark" ? "Tema terang" : "Tema gelap"; };
+  $("theme").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; store.set("theme", t); theme(t); };
+  window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (VIEWS.includes(v) && v !== view) go(v); });
+
+  const want = new URLSearchParams(location.search).get("theme") || store.get("theme");
+  theme(want === "light" ? "light" : "dark");
+  seed();
+  go([location.hash.slice(1), store.get("view")].find((v) => VIEWS.includes(v)) || "a");
+})();
+</script>
+</body>
+</html>

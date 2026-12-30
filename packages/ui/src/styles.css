@@ -2564,15 +2564,31 @@ body {
 .fungu-focus-dialog {
   --fungu-focus-accent: var(--color-brand);
   --fungu-focus-accent-surface: var(--color-accent);
-  --fungu-focus-accent-foreground: var(--color-neutral-950);
+  --fungu-focus-accent-foreground: var(--color-foreground-inverse);
 }
 
-.fungu-focus-dialog .fungu-focus-accent-icon {
-  color: var(--fungu-focus-accent);
-}
-
-.fungu-focus-dialog .fungu-focus-note {
+.fungu-focus-dialog .fungu-focus-selected {
   background-color: var(--fungu-focus-accent-surface);
+}
+
+.fungu-focus-dialog .fungu-focus-cursor {
+  background-color: var(--color-surface-hover);
+  box-shadow: inset 0 0 0 1.5px var(--fungu-focus-accent);
+}
+
+.fungu-focus-dialog .fungu-focus-search:focus {
+  border-color: var(--fungu-focus-accent);
+}
+
+.fungu-focus-dialog mark {
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--fungu-focus-accent) 34%, transparent);
+  color: inherit;
+}
+
+/* Garis bawaan (10-12%) nyaris hilang di daftar panjang; kotak kosong harus tetap terlihat. */
+.fungu-focus-dialog [data-slot="checkbox"][data-state="unchecked"] {
+  border-color: color-mix(in oklab, var(--color-foreground) 34%, transparent);
 }
 
 .fungu-focus-dialog [data-slot="checkbox"][data-state="checked"] {
