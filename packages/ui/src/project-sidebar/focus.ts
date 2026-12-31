@@ -36,12 +36,12 @@ export function isActiveTask(task: ProjectTask, activeTask: ActiveTaskRef | null
 }
 
 /**
- * Menyaring tree untuk render sidebar saja. Dialog Fokus, navigasi, composer, dan pencarian
+ * Menyaring tree untuk render sidebar saja. Dialog History, navigasi, composer, dan pencarian
  * tetap memakai tree asli. Chat tampil bila sedang dibuka (`activeTask`), atau bila difokuskan
  * dan project-nya ikut difokuskan; project tampil bila difokuskan atau memiliki chat yang tampil.
  *
- * Fungu: centang chat di project yang tidak dicentang tetap tersimpan (dialog Fokus menonaktifkan
- * kotaknya), tetapi tidak boleh membuat project itu muncul. Sebelumnya chat seperti ini ikut
+ * Fungu: chat tampil di project yang tersembunyi tetap tersimpan (kembali saat project
+ * ditampilkan lagi), tetapi tidak boleh membuat project itu muncul. Sebelumnya chat seperti ini ikut
  * menarik project-nya ke sidebar dan kanvas (mis. project "Fungu" tanpa chat tampil).
  */
 export function applyProjectFocus(
@@ -58,7 +58,7 @@ export function applyProjectFocus(
     task.projectId !== null &&
     knownProjects.has(projectKey({ id: task.projectId, hostId: task.hostId })) &&
     !focusedProjects.has(projectKey({ id: task.projectId, hostId: task.hostId }));
-  // Fungu: chat yang diarsip tidak pernah tampil dan tidak bisa diuncentang di dialog Fokus
+  // Fungu: chat yang diarsip tidak pernah tampil dan tidak bisa dilepas dari History
   // (dialog dan kanvas melewatinya). Jika masih menahan project di sidebar, project itu muncul
   // tanpa chat dan user tidak punya jalan untuk melepasnya. Maka chat arsip dilewati di sini.
   const tasks = tree.tasks.filter(

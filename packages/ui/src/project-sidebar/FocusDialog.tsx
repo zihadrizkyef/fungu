@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Ellipsis, Plus, X } from "lucide-react";
+import { Eye, EyeOff, Plus, X } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -7,13 +7,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog.js";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu.js";
 import { Button } from "@/components/ui/button.js";
 import { SettingsSearchInput } from "@/settings/SettingsSearchInput.js";
 import type { ProjectTask, ProjectTree, VirtualProject } from "@/project-sidebar/contract.js";
@@ -56,17 +49,17 @@ const headerButtonClass = "size-8 text-foreground-subtle";
 const emptyClass = "px-6 py-12 text-center text-ui-base text-foreground-subtle";
 
 /**
- * Fungu: dialog Fokus dua kolom (docs/project-focus.md): project di kiri, chat di kanan.
- * Kotak chat menunjukkan keadaan efektif (chat DAN project-nya difokuskan). Centang langsung
- * menulis ke pemilik preferensi, tanpa draf/tombol simpan. Pilihan project, pencarian, dan
- * sorotan hanya state tampilan dialog.
+ * Fungu: dialog History dua kolom (docs/fungu/history.md): project di kiri, chat di kanan.
+ * "On canvas" menunjukkan keadaan efektif (chat DAN project-nya tampil). Membuka chat dan
+ * menampilkan/menyembunyikan project diteruskan ke pemilik preferensi. Pilihan project,
+ * pencarian, dan sorotan hanya state tampilan dialog.
  */
 export function FocusDialog({
   tree,
   focus,
   initialProjectKey,
   onProjectFocused,
-  onTaskFocused,
+  onOpenTask,
   onClose,
   onCreateProject,
 }: {
@@ -74,7 +67,7 @@ export function FocusDialog({
   focus: ProjectFocusState;
   initialProjectKey?: string | null;
   onProjectFocused(project: VirtualProject, focused: boolean): void;
-  onTaskFocused(task: ProjectTask, focused: boolean): void;
+  onOpenTask(task: ProjectTask): void;
   onClose(): void;
   onCreateProject?(): void;
 }) {
@@ -157,38 +150,6 @@ export function FocusDialog({
     0,
   );
 
-  // Project yang belum difokuskan ikut difokuskan; centang lamanya dibersihkan sekali per
-  // project sebelum mencentang, supaya chat lain tidak muncul tanpa diminta.
-  const checkTasks = (tasks: readonly ProjectTask[]) => {
-    const wanted = new Set(tasks.map(taskFocusKey));
-    for (const key of new Set(tasks.map(ownerKeyOf))) {
-      const entry = entryByKey.get(key);
-      if (!entry?.project || focusedProjects.has(key)) continue;
-      for (const other of entry.tasks) {
-        const otherKey = taskFocusKey(other);
-        if (focusedTasks.has(otherKey) && !wanted.has(otherKey)) onTaskFocused(other, false);
-      }
-      onProjectFocused(entry.project, true);
-    }
-    for (const task of tasks) onTaskFocused(task, true);
-  };
-  const setTaskChecked = (task: ProjectTask, checked: boolean) => {
-    if (checked) checkTasks([task]);
-    else onTaskFocused(task, false);
-  };
-  const uncheckListed = () => {
-    for (const task of listed) {
-      if (focusedTasks.has(taskFocusKey(task))) onTaskFocused(task, false);
-    }
-  };
-  const setAllProjects = (focused: boolean) => {
-    for (const entry of entries) {
-      if (entry.project && focusedProjects.has(entry.key) !== focused) {
-        onProjectFocused(entry.project, focused);
-      }
-    }
-  };
-
   const scrollToTop = (column: HTMLDivElement | null) => {
     if (column) column.scrollTop = 0;
   };
@@ -218,35 +179,22 @@ export function FocusDialog({
       setCursor(Math.max(0, Math.min(rows.length - 1, activeIndex + step)));
     } else if (event.key === "Enter" && activeTask) {
       event.preventDefault();
-      setTaskChecked(activeTask, !isTaskChecked(activeTask));
+      onOpenTask(activeTask);
     }
   };
 
-  const projectRow = (entry: FocusEntry) => {
-    const project = entry.project;
-    const name = entryName(entry);
-    return (
-      <ProjectRow
-        key={entry.key}
-        testId={`focus-group-${entry.key}`}
-        name={name}
-        words={words}
-        count={searching ? (foundCounts.get(entry.key) ?? 0) : entry.tasks.length}
-        selected={(searching ? only : selected?.key) === entry.key}
-        focused={isProjectFocused(entry)}
-        onSelect={() => selectProject(entry.key)}
-        checkbox={
-          project
-            ? {
-                testId: `focus-project-${project.id}`,
-                label: msg("project.focusDialogFocusProject", { name }),
-                onChange: (focused) => onProjectFocused(project, focused),
-              }
-            : undefined
-        }
-      />
-    );
-  };
+  const projectRow = (entry: FocusEntry) => (
+    <ProjectRow
+      key={entry.key}
+      testId={`focus-group-${entry.key}`}
+      name={entryName(entry)}
+      words={words}
+      count={searching ? (foundCounts.get(entry.key) ?? 0) : entry.tasks.length}
+      selected={(searching ? only : selected?.key) === entry.key}
+      hiddenLabel={isProjectFocused(entry) ? undefined : msg("project.focusDialogNotFocused")}
+      onSelect={() => selectProject(entry.key)}
+    />
+  );
 
   const taskList = groups.map((group) => (
     <div key={group.bucket}>
@@ -263,11 +211,11 @@ export function FocusDialog({
             ownerName={searching && owner ? entryName(owner) : undefined}
             age={ageFormat.format(value, unit)}
             words={words}
-            checked={isTaskChecked(task)}
+            onCanvasLabel={isTaskChecked(task) ? msg("project.focusDialogInFocus") : undefined}
             highlighted={activeTask === task}
             ownerKey={ownerKey}
             ownerProjectId={task.projectId ?? ""}
-            onChange={(checked) => setTaskChecked(task, checked)}
+            onOpen={() => onOpenTask(task)}
           />
         );
       })}
@@ -284,6 +232,24 @@ export function FocusDialog({
     });
   };
 
+  const projectToggle = (entry: FocusEntry) => {
+    const project = entry.project;
+    if (!project) return null;
+    const shown = isProjectFocused(entry);
+    const Icon = shown ? EyeOff : Eye;
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        data-testid="focus-dialog-toggle-project"
+        onClick={() => onProjectFocused(project, !shown)}
+      >
+        <Icon className="size-3.5" aria-hidden="true" />
+        {msg(shown ? "project.unfocus" : "project.focus")}
+      </Button>
+    );
+  };
+
   const leftColumn = searching ? (
     <>
       <SectionHeader className={leftHeaderClass}>{msg("project.focusDialogResults")}</SectionHeader>
@@ -292,7 +258,6 @@ export function FocusDialog({
         words={[]}
         count={found.length}
         selected={only === null}
-        focused
         onSelect={() => selectProject(null)}
       />
       {resultEntries.map(projectRow)}
@@ -339,10 +304,10 @@ export function FocusDialog({
         }}
       >
         <div className="flex items-center gap-1.5 pt-3.5 pr-3.5 pb-2.5 pl-5">
-          <DialogTitle className="text-ui-lg font-semibold">
+          <DialogTitle className="min-w-0 flex-1 text-ui-lg font-semibold">
             {msg("project.focusDialogTitle")}
           </DialogTitle>
-          <DialogDescription className="ml-2 min-w-0 flex-1 truncate text-ui-sm text-foreground-subtle max-[720px]:invisible">
+          <DialogDescription className="sr-only">
             {msg("project.focusDialogSummary", { projects: projectCount, chats: chatCount })}
           </DialogDescription>
           {onCreateProject ? (
@@ -358,44 +323,6 @@ export function FocusDialog({
               <Plus className="size-4" aria-hidden="true" />
             </Button>
           ) : null}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className={headerButtonClass}
-                aria-label={msg("project.focusDialogMenu")}
-                title={msg("project.focusDialogMenu")}
-                data-testid="focus-dialog-menu"
-              >
-                <Ellipsis className="size-4" aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                data-testid="focus-dialog-check-chats"
-                onSelect={() => checkTasks(listed.filter((task) => !isTaskChecked(task)))}
-              >
-                {msg("project.focusDialogCheckChats")}
-              </DropdownMenuItem>
-              <DropdownMenuItem data-testid="focus-dialog-uncheck-chats" onSelect={uncheckListed}>
-                {msg("project.focusDialogUncheckChats")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                data-testid="focus-dialog-check-projects"
-                onSelect={() => setAllProjects(true)}
-              >
-                {msg("project.focusDialogCheckProjects")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                data-testid="focus-dialog-uncheck-projects"
-                onSelect={() => setAllProjects(false)}
-              >
-                {msg("project.focusDialogUncheckProjects")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           <DialogClose asChild>
             <Button
               variant="ghost"
@@ -440,13 +367,14 @@ export function FocusDialog({
                 searchResults()
               ) : selected ? (
                 <>
-                  <div className="flex items-baseline gap-2.5 px-2.5 pt-3.5">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-3 pr-1 pl-2.5">
                     <h3 className="min-w-0 text-ui-lg font-semibold [overflow-wrap:anywhere]">
                       {entryName(selected)}
                     </h3>
-                    <span className="shrink-0 text-ui-sm text-foreground-subtle">
+                    <span className="flex-1 text-ui-sm text-foreground-subtle">
                       {projectStatus(selected)}
                     </span>
+                    {projectToggle(selected)}
                   </div>
                   {rows.length ? taskList : noChats}
                 </>

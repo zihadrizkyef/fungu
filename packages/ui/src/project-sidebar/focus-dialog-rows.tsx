@@ -1,10 +1,9 @@
 import { Fragment, type ReactNode } from "react";
-import { Checkbox } from "@/components/ui/checkbox.js";
+import { EyeOff } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { splitHighlight } from "@/project-sidebar/focus-dialog-model.js";
 
-/** Fungu: baris dialog Fokus (docs/project-focus.md). */
-const checkboxClass = "size-[17px]";
+/** Fungu: baris dialog History (docs/fungu/history.md). */
 
 export function Highlight({ text, words }: { text: string; words: readonly string[] }) {
   return splitHighlight(text, words).map((part, index) =>
@@ -49,11 +48,11 @@ export function TaskRow({
   ownerName,
   age,
   words,
-  checked,
+  onCanvasLabel,
   highlighted,
   ownerKey,
   ownerProjectId,
-  onChange,
+  onOpen,
 }: {
   taskId: string;
   title: string;
@@ -61,36 +60,28 @@ export function TaskRow({
   ownerName?: string;
   age: string;
   words: readonly string[];
-  checked: boolean;
+  /** Hanya diisi bila chat sedang tampil di kanvas. */
+  onCanvasLabel?: string;
   highlighted: boolean;
   ownerKey: string;
   ownerProjectId: string;
-  onChange(checked: boolean): void;
+  onOpen(): void;
 }) {
   return (
-    <label
+    <button
+      type="button"
       ref={highlighted ? revealRow : undefined}
       data-testid={`focus-task-${taskId}`}
-      data-state={checked ? "checked" : "unchecked"}
+      data-state={onCanvasLabel === undefined ? "unchecked" : "checked"}
       data-owner-key={ownerKey}
       data-owner-project-id={ownerProjectId}
       className={cn(
-        "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 hover:bg-surface-hover",
+        "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left hover:bg-surface-hover",
         highlighted && "fungu-focus-cursor",
       )}
+      onClick={onOpen}
     >
-      <Checkbox
-        className={checkboxClass}
-        checkIconStrokeWidth={2.5}
-        checked={checked}
-        onCheckedChange={(value) => onChange(value === true)}
-      />
-      <span
-        className={cn(
-          "min-w-0 flex-1 text-ui-base text-pretty [overflow-wrap:anywhere]",
-          checked ? "text-foreground" : "text-foreground-subtle",
-        )}
-      >
+      <span className="min-w-0 flex-1 text-ui-base text-pretty text-foreground [overflow-wrap:anywhere]">
         <Highlight text={title} words={words} />
         {ownerName !== undefined ? (
           <span className="block text-ui-sm text-foreground-subtle">
@@ -98,8 +89,15 @@ export function TaskRow({
           </span>
         ) : null}
       </span>
-      <time className="shrink-0 text-ui-sm tabular-nums text-foreground-subtle">{age}</time>
-    </label>
+      {onCanvasLabel !== undefined ? (
+        <span className="shrink-0 text-[length:calc(var(--ui-font-size)-3px)] font-semibold text-(--fungu-focus-accent)">
+          {onCanvasLabel}
+        </span>
+      ) : null}
+      <time className="min-w-[58px] shrink-0 text-right text-ui-sm tabular-nums text-foreground-subtle">
+        {age}
+      </time>
+    </button>
   );
 }
 
@@ -109,63 +107,48 @@ export function ProjectRow({
   words,
   count,
   selected,
-  focused,
+  hiddenLabel,
   onSelect,
-  checkbox,
 }: {
   testId?: string;
   name: string;
   words: readonly string[];
   count: number;
   selected: boolean;
-  focused: boolean;
+  /** Hanya diisi bila project tersembunyi dari kanvas. */
+  hiddenLabel?: string;
   onSelect(): void;
-  /** Tidak ada untuk "Semua project" dan "Tanpa project". */
-  checkbox?: { testId: string; label: string; onChange(checked: boolean): void };
 }) {
+  const hidden = hiddenLabel !== undefined;
   return (
-    <div
+    <button
+      type="button"
+      data-testid={testId}
+      data-state={hidden ? "unchecked" : "checked"}
+      aria-pressed={selected}
+      title={hiddenLabel}
       className={cn(
-        "flex items-center rounded-lg",
+        "flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left",
         selected ? "fungu-focus-selected" : "hover:bg-surface-hover",
       )}
+      onClick={onSelect}
     >
-      {checkbox ? (
-        <label
-          data-testid={checkbox.testId}
-          data-state={focused ? "checked" : "unchecked"}
-          className="grid size-9 shrink-0 cursor-pointer place-items-center"
-        >
-          <Checkbox
-            className={checkboxClass}
-            checkIconStrokeWidth={2.5}
-            aria-label={checkbox.label}
-            checked={focused}
-            onCheckedChange={(value) => checkbox.onChange(value === true)}
-          />
-        </label>
-      ) : null}
-      <button
-        type="button"
-        data-testid={testId}
-        aria-pressed={selected}
+      <span
         className={cn(
-          "flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-1.5 pr-2.5 text-left",
-          !checkbox && "pl-2.5",
+          "min-w-0 flex-1 text-ui-base [overflow-wrap:anywhere]",
+          !hidden || selected ? "text-foreground" : "text-foreground-subtle",
+          selected && "font-semibold",
         )}
-        onClick={onSelect}
       >
-        <span
-          className={cn(
-            "min-w-0 flex-1 text-ui-base [overflow-wrap:anywhere]",
-            focused || selected ? "text-foreground" : "text-foreground-subtle",
-            selected && "font-semibold",
-          )}
-        >
-          <Highlight text={name} words={words} />
-        </span>
-        <span className="text-ui-sm tabular-nums text-foreground-subtle">{count || ""}</span>
-      </button>
-    </div>
+        <Highlight text={name} words={words} />
+      </span>
+      {hidden ? (
+        <>
+          <EyeOff className="size-4 shrink-0 text-foreground-subtle" aria-hidden="true" />
+          <span className="sr-only">{hiddenLabel}</span>
+        </>
+      ) : null}
+      <span className="text-ui-sm tabular-nums text-foreground-subtle">{count || ""}</span>
+    </button>
   );
 }
