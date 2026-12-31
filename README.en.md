@@ -43,7 +43,7 @@ Click **+** on a project, type what you want, send. While the AI works, start th
 When the AI needs a decision, its chat **lights up** and Fungu plays a sound. Pick an answer and the AI carries on. No interruptions at night? Set quiet hours.
 
 ### 📝 Save ideas without running them
-Got an idea while you are busy? Just type it. It is saved as a draft automatically, waits on the map and uses no quota until you send it.
+Got an idea while you are busy? Just type it. It is saved as a draft automatically, waits on the map, and uses no quota until you send it.
 
 ### 🎯 Focus on one thing
 Enter one branch and the rest disappears from view. Side projects won't tempt you while you work.
