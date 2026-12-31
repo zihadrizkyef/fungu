@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import type { CanvasModel, CanvasTaskNode } from "@/project-sidebar/canvas/canvas-model.js";
 import { readCanvasReservedRightPx } from "@/project-sidebar/canvas/canvas-fit.js";
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
@@ -71,7 +72,10 @@ export function CanvasActiveRope({
     const measure = () => setCard(readCardRect(container));
     measure();
     // Lebar kartu berubah lewat handel, side pane, dan ukuran jendela; semuanya mengubah salah satu ini.
-    const observer = new ResizeObserver(measure);
+    // Bug: saat tepi panel diseret, lebarnya ditulis langsung ke CSS, sedangkan setState dari observer
+    // baru dirender sesudah frame itu dilukis, jadi tali tertinggal dan bergerak patah-patah.
+    // Callback ResizeObserver berjalan sebelum paint; flushSync membuat tali ikut di frame yang sama.
+    const observer = new ResizeObserver(() => flushSync(measure));
     observer.observe(container);
     for (const id of ["content", "conversation-column"]) {
       const element = document.getElementById(id);
