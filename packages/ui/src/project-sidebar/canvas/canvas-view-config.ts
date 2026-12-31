@@ -56,7 +56,7 @@ export interface CanvasViewProps {
    * terbuka di area kanan: chat aktif milik workspace ini (docs/fungu/kanvas.md).
    */
   activeWorkspaceKey: string;
-  onOpenFocus(): void;
+  onOpenFocus(project?: VirtualProject): void;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   onCreateTask?(): void;
   onOpenCommandCenter?(): void;

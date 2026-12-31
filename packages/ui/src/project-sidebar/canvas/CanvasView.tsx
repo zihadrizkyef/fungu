@@ -744,7 +744,7 @@ export const CanvasView = memo(function CanvasView({
           ) : (
             <>
               <p>{intl.formatMessage({ id: "project.focusEmpty" })}</p>
-              <Button variant="outline" size="sm" onClick={onOpenFocus}>
+              <Button variant="outline" size="sm" onClick={() => onOpenFocus()}>
                 {intl.formatMessage({ id: "project.focusEmptyAction" })}
               </Button>
             </>

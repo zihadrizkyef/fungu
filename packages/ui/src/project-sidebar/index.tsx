@@ -8,7 +8,7 @@ import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
 import { Button } from "@/components/ui/button.js";
-import { Target } from "lucide-react";
+import { History } from "lucide-react";
 import { TID_SIDEBAR } from "@zcode/shared/test-ids";
 import { remoteHostIdFromWorkspaceIdentity } from "@/project-sidebar/contract.js";
 import type {
@@ -189,8 +189,13 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     () => applyProjectFocus(authoritativeTree, focus, visibleActive),
     [authoritativeTree, focus, visibleActive],
   );
-  const [focusDialogOpen, setFocusDialogOpen] = useState(false);
-  const openFocusDialog = useCallback(() => setFocusDialogOpen(true), []);
+  // Fungu: null = dialog tertutup; projectKey = project yang terpilih saat dibuka.
+  const [focusDialog, setFocusDialog] = useState<{ projectKey: string | null } | null>(null);
+  const openFocusDialog = useCallback(
+    (project?: VirtualProject) =>
+      setFocusDialog({ projectKey: project ? projectKey(project) : null }),
+    [],
+  );
   const remoteSync = useProjectRemoteSync(directory);
   const diagnostics = useProjectConnectionDiagnostics(directory, props, hostReadErrors);
   const navigateToTask = useProjectTaskNavigation(props, fullTree, remoteService);
@@ -544,9 +549,9 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                             variant="outline"
                             size="sm"
                             className="transition-transform duration-150 ease-out active:scale-[0.97]"
-                            onClick={() => setFocusDialogOpen(true)}
+                            onClick={() => openFocusDialog()}
                           >
-                            <Target className="size-3.5" aria-hidden />
+                            <History className="size-3.5" aria-hidden />
                             {intl.formatMessage({
                               id: "project.focusEmptyAction",
                             })}
@@ -708,16 +713,17 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               onOpenTask={onSelectTask}
             />
           ) : null}
-          {focusDialogOpen ? (
+          {focusDialog ? (
             <FocusDialog
               tree={fullTree}
               focus={focus}
+              initialProjectKey={focusDialog.projectKey}
               onProjectFocused={preferences.setProjectFocused}
               onTaskFocused={setTaskFocusedByUser}
-              onClose={() => setFocusDialogOpen(false)}
+              onClose={() => setFocusDialog(null)}
               // Dialog Fokus ditutup dulu supaya dialog Buat project tidak bertumpuk.
               onCreateProject={() => {
-                setFocusDialogOpen(false);
+                setFocusDialog(null);
                 setCreating(true);
               }}
             />

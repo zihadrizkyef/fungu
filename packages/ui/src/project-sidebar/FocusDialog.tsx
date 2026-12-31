@@ -64,6 +64,7 @@ const emptyClass = "px-6 py-12 text-center text-ui-base text-foreground-subtle";
 export function FocusDialog({
   tree,
   focus,
+  initialProjectKey,
   onProjectFocused,
   onTaskFocused,
   onClose,
@@ -71,6 +72,7 @@ export function FocusDialog({
 }: {
   tree: ProjectTree;
   focus: ProjectFocusState;
+  initialProjectKey?: string | null;
   onProjectFocused(project: VirtualProject, focused: boolean): void;
   onTaskFocused(task: ProjectTask, focused: boolean): void;
   onClose(): void;
@@ -95,7 +97,9 @@ export function FocusDialog({
   const focusedTasks = useMemo(() => new Set(focus.focusedTasks), [focus.focusedTasks]);
 
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState(() => entries[0]?.key ?? "");
+  const [picked, setPicked] = useState(
+    () => (entries.find((entry) => entry.key === initialProjectKey) ?? entries[0])?.key ?? "",
+  );
   // Penyempit hasil pencarian; null = semua project.
   const [only, setOnly] = useState<string | null>(null);
   const [cursor, setCursor] = useState(-1);

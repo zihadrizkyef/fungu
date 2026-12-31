@@ -1,5 +1,5 @@
 import { memo, type Ref } from "react";
-import { Bell, Clock, Folder, Hash, ListFilter, Search, Target } from "lucide-react";
+import { Bell, Clock, Folder, Hash, History, ListFilter, Search } from "lucide-react";
 import type { ProjectSidebarProps, ProjectSidebarView } from "@/project-sidebar/contract.js";
 import { Button } from "@/components/ui/button.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
@@ -53,9 +53,9 @@ export const ProjectSidebarListHeader = memo(function ProjectSidebarListHeader({
             className="shrink-0 text-foreground-subtle hover:text-foreground"
             data-testid="sidebar-focus-open"
             aria-label={intl.formatMessage({ id: "project.focusDialogTitle" })}
-            onClick={onOpenFocus}
+            onClick={() => onOpenFocus()}
           >
-            <Target className="size-3.5" />
+            <History className="size-3.5" />
           </Button>
         </ControlHintTooltip>
       ) : null}

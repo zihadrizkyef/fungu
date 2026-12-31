@@ -13,7 +13,7 @@ import {
   ListTree,
   LoaderCircle,
   Moon,
-  Target,
+  Eye,
   X,
 } from "lucide-react";
 import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
@@ -493,7 +493,7 @@ function GroupedTaskRowComponent({
                   showTooltip
                   testId={`task-done-${task.taskId}`}
                 >
-                  {focused ? <CircleCheck className="size-3.5" /> : <Target className="size-3.5" />}
+                  {focused ? <CircleCheck className="size-3.5" /> : <Eye className="size-3.5" />}
                 </TaskRowActionButton>
               ) : null}
               {canOpenFileTree ? (
