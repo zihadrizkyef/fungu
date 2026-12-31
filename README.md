@@ -17,10 +17,10 @@
 
 <p align="center">
   <a href="docs/fungu/media/fungu-id.mp4">
-    <img src="docs/fungu/media/fungu-id.webp" width="960" alt="Video Fungu: peta proyek, membuat chat, banyak chat berjalan bersamaan, menjawab pertanyaan AI, menyimpan draf, fokus ke satu cabang, memilih model, dan lanjut otomatis saat kuota kembali">
+    <img src="docs/fungu/media/fungu-id.avif" width="960" alt="Video Fungu: peta proyek, membuat chat, banyak chat berjalan bersamaan, menjawab pertanyaan AI, menyimpan draf, fokus ke satu cabang, dan memilih model">
   </a>
   <br>
-  <sub>Klik gambarnya untuk menonton versi tajam (1 menit, tanpa suara).</sub>
+  <sub>Klik gambarnya untuk membuka videonya (1 menit, tanpa suara).</sub>
 </p>
 
 ## Apa itu Fungu?

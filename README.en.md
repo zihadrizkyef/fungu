@@ -17,10 +17,10 @@
 
 <p align="center">
   <a href="docs/fungu/media/fungu-en.mp4">
-    <img src="docs/fungu/media/fungu-en.webp" width="960" alt="Fungu video: the project map, starting a chat, many chats running at once, answering the AI, saving a draft, focusing on one branch, picking a model, and resuming when the quota returns">
+    <img src="docs/fungu/media/fungu-en.avif" width="960" alt="Fungu video: the project map, starting a chat, many chats running at once, answering the AI, saving a draft, focusing on one branch, and picking a model">
   </a>
   <br>
-  <sub>Click the picture for the sharp version (1 minute, no sound).</sub>
+  <sub>Click the picture to open the video (1 minute, no sound).</sub>
 </p>
 
 ## What is Fungu?
