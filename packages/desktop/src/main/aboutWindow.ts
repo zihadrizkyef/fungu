@@ -96,13 +96,13 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
         justify-content: center;
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 12px;
-        background: #2b2620;
+        background: linear-gradient(#5a9c70, #2a5c41);
         color: #ffffff;
         box-shadow: 0 10px 13px -3px rgb(0 0 0 / 0.2), 0 4px 5px -3px rgb(0 0 0 / 0.2);
       }
 
       .app-logo {
-        width: 30px;
+        width: 39px;
         height: auto;
         display: block;
       }
@@ -173,17 +173,38 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
           <div class="app-icon" aria-hidden="true">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width="704"
-              height="610"
+              width="786"
+              height="716"
               fill="none"
-              viewBox="160 220 704 610"
+              viewBox="120 112 786 716"
               class="app-logo"
               focusable="false"
             >
-              <path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2" />
-              <path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e" />
-              <g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none"><path d="M512 372L352 492" /><path d="M512 372L690 470" /></g>
-              <g fill="#faf7f2"><circle cx="512" cy="372" r="62" /><circle cx="352" cy="492" r="44" /><circle cx="690" cy="470" r="48" /></g>
+              <defs>
+                <radialGradient id="about-topi" cx=".35" cy="0" r="1.15">
+                  <stop stop-color="#ffe3a3" />
+                  <stop offset=".5" stop-color="#f7b740" />
+                  <stop offset="1" stop-color="#e8952a" />
+                </radialGradient>
+                <linearGradient id="about-batang" x2="0" y2="1">
+                  <stop stop-color="#fffaf0" />
+                  <stop offset="1" stop-color="#fbe6c2" />
+                </linearGradient>
+              </defs>
+              <g transform="translate(512 470) rotate(-13) scale(.94) translate(-512 -515)">
+                <path d="M384 570H640C638 650 700 690 700 756C700 828 626 852 512 852S324 828 324 756C324 690 386 650 384 570Z" fill="#d9a860" transform="translate(0 34)" />
+                <path d="M384 570H640C638 650 700 690 700 756C700 828 626 852 512 852S324 828 324 756C324 690 386 650 384 570Z" fill="url(#about-batang)" />
+                <path d="M384 570C385.2 618 363.4 651.6 345.7 685.1C430 712 594 712 678.3 685.1C660.6 651.6 638.8 618 640 570Z" fill="#c98a3c" opacity=".38" />
+                <path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z" fill="#a8621a" transform="translate(0 40)" />
+                <path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z" fill="url(#about-topi)" />
+                <g fill="#fffaf0" opacity=".82">
+                  <circle cx="672" cy="336" r="96" />
+                  <circle cx="292" cy="424" r="68" />
+                  <circle cx="470" cy="222" r="46" />
+                  <circle cx="858" cy="512" r="50" />
+                  <circle cx="478" cy="548" r="38" />
+                </g>
+              </g>
             </svg>
           </div>
           <h1 id="about-title" class="title">

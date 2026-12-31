@@ -5,6 +5,13 @@
 - Semua nama yang dilihat pengguna adalah **Fungu**, bukan ZCode. Ikon aplikasi, splash, dan logo title bar memakai ikon jamur Fungu (`design/ikon/fungu-ikon.svg`).
 - Fungu dipasang di laptop sebagai aplikasi kerja. Pengembangan Fungu dilakukan **dari dalam** Fungu terpasang (agent Fungu terpasang menjalankan `pnpm dev:desktop` di repo ini). Fungu Dev tidak boleh mengganggu Fungu terpasang, dan keduanya tidak boleh mengganggu ZCode asli bila terpasang.
 
+## Ikon
+
+- Dipilih user 2026-12-31: **Melompat**, satu jamur amber miring seperti tertangkap di tengah pantulan, di kotak hijau Hutan. Tanpa mata atau wajah. Pembandingnya ada di [design/ikon/ikon-jamur-tanpa-mata.html](../../design/ikon/ikon-jamur-tanpa-mata.html).
+- Sumber: `design/ikon/ikon-kanvas/melompat.svg` dan `melompat-kecil.svg` (bintik lebih sedikit, untuk 16 dan 24 px serta `fungu-logo.svg`). `python design/ikon/pasang.py` membuat ulang semua PNG, ICO, ICNS, dan favicon.
+- ICNS memakai ruang tepi 86 px dan tanpa tepi bawah tebal, karena macOS memberi bayangannya sendiri.
+- Splash, title bar, login, dan About menggambar jamurnya langsung di kode, tanpa titik latar: `packages/desktop/src/renderer/index.html`, `packages/ui/src/root/RootStartupLoading.tsx`, `packages/desktop/src/main/aboutWindow.ts`. Bila bentuknya berubah, ubah ketiganya bersama supaya splash tidak berganti gambar di tengah jalan.
+
 ## Batas penggantian nama
 
 - Diganti: teks yang tampil (locale UI, menu, tray, dialog main process, judul jendela, About, nama produk installer).

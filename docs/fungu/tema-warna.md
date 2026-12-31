@@ -5,7 +5,7 @@
 
 ## Tujuan
 
-- Fungu tidak lagi tampil dengan warna khas ZCode (abu-abu dingin + brand sky, atau hitam/putih monokrom). Identitas warnanya kini hangat: amber, krem, dan coklat gelap, diambil langsung dari ikon jamur Fungu (`design/ikon/fungu-ikon.svg`).
+- Fungu tidak lagi tampil dengan warna khas ZCode (abu-abu dingin + brand sky, atau hitam/putih monokrom). Identitas warnanya kini hangat: amber, krem, dan coklat gelap, diambil dari ikon jamur Fungu yang pertama (ikonnya diganti 2026-12-31, palet ini tidak berubah).
 - Satu sumber kebenaran token tetap `packages/ui/src/styles.css`; dokumen ini menetapkan nilai dan batasnya. DESIGN.md merujuk dokumen ini untuk bagian warna.
 
 ## Palet Fungu

@@ -1,22 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <title>Fungu</title>
-  <!-- Ikon Fungu: jamur ramah, bintik di topinya berupa node tree mini. 3 warna: gelap hangat, amber, krem. -->
-  <rect width="1024" height="1024" rx="232" fill="#2b2620"/>
-  <g transform="translate(0,-14)">
-    <!-- batang -->
-    <path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" fill="#faf7f2"/>
-    <!-- topi -->
-    <path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" fill="#e59a2e"/>
-    <!-- garis node tree -->
-    <g stroke="#b86f0c" stroke-width="20" stroke-linecap="round" fill="none">
-      <path d="M512 372L352 492"/>
-      <path d="M512 372L690 470"/>
-    </g>
-    <!-- node -->
-    <g fill="#faf7f2">
-      <circle cx="512" cy="372" r="62"/>
-      <circle cx="352" cy="492" r="44"/>
-      <circle cx="690" cy="470" r="48"/>
-    </g>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><title>Fungu</title>
+  <defs><linearGradient id="fl" x2="0" y2="1"><stop stop-color="#5a9c70"/><stop offset="1" stop-color="#2a5c41"/></linearGradient></defs>
+  <rect width="1024" height="1024" rx="232" fill="#173a28"/>
+  <rect width="1024" height="982" rx="232" fill="url(#fl)"/>
+  <g fill="#edf5ec" opacity=".16"><circle cx="104" cy="104" r="9"/><circle cx="240" cy="104" r="9"/><circle cx="376" cy="104" r="9"/><circle cx="512" cy="104" r="9"/><circle cx="648" cy="104" r="9"/><circle cx="784" cy="104" r="9"/><circle cx="920" cy="104" r="9"/><circle cx="104" cy="240" r="9"/><circle cx="240" cy="240" r="9"/><circle cx="376" cy="240" r="9"/><circle cx="512" cy="240" r="9"/><circle cx="648" cy="240" r="9"/><circle cx="784" cy="240" r="9"/><circle cx="920" cy="240" r="9"/><circle cx="104" cy="376" r="9"/><circle cx="240" cy="376" r="9"/><circle cx="376" cy="376" r="9"/><circle cx="512" cy="376" r="9"/><circle cx="648" cy="376" r="9"/><circle cx="784" cy="376" r="9"/><circle cx="920" cy="376" r="9"/><circle cx="104" cy="512" r="9"/><circle cx="240" cy="512" r="9"/><circle cx="376" cy="512" r="9"/><circle cx="512" cy="512" r="9"/><circle cx="648" cy="512" r="9"/><circle cx="784" cy="512" r="9"/><circle cx="920" cy="512" r="9"/><circle cx="104" cy="648" r="9"/><circle cx="240" cy="648" r="9"/><circle cx="376" cy="648" r="9"/><circle cx="512" cy="648" r="9"/><circle cx="648" cy="648" r="9"/><circle cx="784" cy="648" r="9"/><circle cx="920" cy="648" r="9"/><circle cx="104" cy="784" r="9"/><circle cx="240" cy="784" r="9"/><circle cx="376" cy="784" r="9"/><circle cx="512" cy="784" r="9"/><circle cx="648" cy="784" r="9"/><circle cx="784" cy="784" r="9"/><circle cx="920" cy="784" r="9"/><circle cx="104" cy="920" r="9"/><circle cx="240" cy="920" r="9"/><circle cx="376" cy="920" r="9"/><circle cx="512" cy="920" r="9"/><circle cx="648" cy="920" r="9"/><circle cx="784" cy="920" r="9"/><circle cx="920" cy="920" r="9"/></g>
+  <ellipse cx="512" cy="896" rx="170" ry="34" fill="#12301f" opacity=".4"/><defs>
+    <radialGradient id="fat" cx=".35" cy="0" r="1.15"><stop stop-color="#ffe3a3"/><stop offset=".5" stop-color="#f7b740"/><stop offset="1" stop-color="#e8952a"/></radialGradient>
+    <linearGradient id="fab" x2="0" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#fbe6c2"/></linearGradient>
+    <clipPath id="fact"><path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z"/></clipPath><clipPath id="facb"><path d="M384 570H640C638 650 700 690 700 756C700 828 626 852 512 852S324 828 324 756C324 690 386 650 384 570Z"/></clipPath>
+  </defs>
+  <g transform="translate(512 470) rotate(-13) scale(0.94) translate(-512 -515)">
+    <path d="M384 570H640C638 650 700 690 700 756C700 828 626 852 512 852S324 828 324 756C324 690 386 650 384 570Z" fill="#d9a860" transform="translate(0 34)"/>
+    <path d="M384 570H640C638 650 700 690 700 756C700 828 626 852 512 852S324 828 324 756C324 690 386 650 384 570Z" fill="url(#fab)"/>
+    <g clip-path="url(#facb)"><path d="M280 560H744V676C600 712 424 712 280 676Z" fill="#c98a3c" opacity=".38"/></g>
+    <path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z" fill="#a8621a" transform="translate(0 40)"/>
+    <path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z" fill="url(#fat)"/>
+    <g clip-path="url(#fact)"><g fill="#fffaf0" opacity=".82"><circle cx="672" cy="336" r="96"/><circle cx="292" cy="424" r="68"/><circle cx="470" cy="222" r="46"/><circle cx="858" cy="512" r="50"/><circle cx="478" cy="548" r="38"/></g>
+      <path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="16" transform="translate(0 6)" style="clip-path:inset(0 0 50% 0)"/></g>
+  </g></svg>

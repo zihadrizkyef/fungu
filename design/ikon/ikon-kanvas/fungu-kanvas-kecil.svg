@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" ><title>Fungu</title><defs>
+    <linearGradient id="fl" x2="0" y2="1"><stop stop-color="#5a9c70"/><stop offset="1" stop-color="#2a5c41"/></linearGradient>
+    <radialGradient id="ft" cx=".35" cy="0" r="1.15"><stop stop-color="#ffe3a3"/><stop offset=".5" stop-color="#f7b740"/><stop offset="1" stop-color="#e8952a"/></radialGradient>
+    <linearGradient id="fb" x2="0" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#fbe6c2"/></linearGradient>
+    <clipPath id="fct"><path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z"/></clipPath>
+    <clipPath id="fcb"><path d="M368 570H656C654 664 712 716 712 794C712 874 636 902 512 902S312 874 312 794C312 716 370 664 368 570Z"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="232" fill="#173a28"/>
+  <rect width="1024" height="982" rx="232" fill="url(#fl)"/>
+  <g fill="#edf5ec" opacity=".16"></g>
+  <g class="jamur" transform="translate(41 26) scale(.92)">
+    <g class="batang">
+      <path d="M368 570H656C654 664 712 716 712 794C712 874 636 902 512 902S312 874 312 794C312 716 370 664 368 570Z" fill="#d9a860" transform="translate(0 30)"/>
+      <path d="M368 570H656C654 664 712 716 712 794C712 874 636 902 512 902S312 874 312 794C312 716 370 664 368 570Z" fill="url(#fb)"/>
+      <g clip-path="url(#fcb)"><path d="M280 560H744V668C600 700 424 700 280 668Z" fill="#c98a3c" opacity=".38"/></g>
+      <g class="mata" fill="#231803"><ellipse cx="436" cy="764" rx="40" ry="54"/><ellipse cx="588" cy="764" rx="40" ry="54"/></g>
+      
+    </g>
+    <g class="topi">
+      <path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z" fill="#a8621a" transform="translate(0 36)"/>
+      <path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z" fill="url(#ft)"/>
+      <g clip-path="url(#fct)">
+        <g fill="#fffaf0" opacity=".78"><circle cx="670" cy="342" r="100"/><circle cx="330" cy="430" r="74"/></g>
+        <path d="M100 500C100 290 268 150 512 150S924 290 924 500V512C924 580 880 614 818 614H206C144 614 100 580 100 512Z" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="16" transform="translate(0 6)" style="clip-path:inset(0 0 50% 0)"/>
+      </g>
+    </g>
+  </g></svg>
