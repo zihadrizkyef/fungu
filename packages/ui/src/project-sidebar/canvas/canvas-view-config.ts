@@ -56,6 +56,7 @@ export interface CanvasViewProps {
    * terbuka di area kanan: chat aktif milik workspace ini (docs/fungu/kanvas.md).
    */
   activeWorkspaceKey: string;
+  activeWorkspaceIdentity?: string;
   onOpenFocus(): void;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   onCreateTask?(): void;
@@ -93,7 +94,7 @@ export interface CanvasViewProps {
   chatPanelHidden?: boolean;
   /** Fungu: draf prompt (docs/fungu/draft-prompt.md); kanvas hanya menampilkan draf project yang difokuskan. */
   promptDrafts?: readonly PromptDraft[];
-  /** Fungu: Jalankan draf (klik node atau menu); sama dengan aksi di sidebar. */
+  /** Fungu: buka draf di composer (klik node); sama dengan aksi di sidebar. */
   runDraft?: (draft: PromptDraft) => void;
   /** Fungu: Hapus draf dari menu node; memakai toast Urungkan yang sama dengan sidebar. */
   deleteDraft?: (draft: PromptDraft) => void;

@@ -4,6 +4,7 @@
  * 新建 chat composer 的内容即草稿，本 store 是它唯一的所有者；composerDraftStore 的 root scope 只是适配器。
  * 草稿只存在本机 localStorage，不进入 Host、CLI 或数据库。
  */
+import { useMemo } from "react";
 import { create } from "zustand";
 import type { ModelSelection } from "@zcode/shared";
 import type { SubmissionMode } from "@zcode/shared/zcode-protocol-v4";
@@ -157,11 +158,23 @@ export interface PromptDraftState {
   linkSession: (id: string, sessionId: string) => void;
   /** 会话任务已出现在树上：删除记录。 */
   settleDraft: (id: string) => void;
-  /**
-   * 编辑草稿文本（kartu baca，docs/fungu/draft-prompt.md §2）。空白文本被拒绝并保留旧文本，
-   * 草稿不能被编辑成空；返回是否已写入。
-   */
-  updateDraftText: (id: string, text: string) => boolean;
+}
+
+type DraftListener = (draft: PromptDraft) => void;
+const createdListeners = new Set<DraftListener>();
+const announcedIds = new Set<string>();
+
+/** 本窗口第一次建出某草稿记录时回调；从存储载入、别的窗口同步、撤销删除都不算。 */
+export function onPromptDraftCreated(listener: DraftListener): () => void {
+  createdListeners.add(listener);
+  return () => void createdListeners.delete(listener);
+}
+
+const settledSessionIds = new Set<string>();
+
+/** 本窗口里这个会话是否由草稿发出；settle 删掉记录后仍成立。 */
+export function wasPromptDraftSession(sessionId: string): boolean {
+  return settledSessionIds.has(sessionId);
 }
 
 // 尚未认领的 id：render 期间只读取，不写 store。
@@ -196,7 +209,38 @@ export function peekActiveDraftId(scopeKey: string): string {
   return candidate;
 }
 
-/** 发送中或已链接会话的草稿不能打开、编辑或删除。 */
+/** 节点标题：正文首个非空行；只有附件时用第一个文件名。 */
+export function promptDraftTitle(draft: Pick<PromptDraft, "text" | "attachments">): string {
+  const line = draft.text.trim().split("\n")[0];
+  return line || (draft.attachments?.[0]?.filename ?? "");
+}
+
+function listSignature(drafts: readonly PromptDraft[]): string {
+  return JSON.stringify(
+    drafts.map((draft) => [
+      draft.id,
+      draft.hostId,
+      draft.projectId,
+      draft.sessionId,
+      promptDraftTitle(draft),
+      draft.attachments?.length ?? 0,
+    ]),
+  );
+}
+
+/**
+ * 列表视图（画布、侧栏）用：只有节点的存在、归属或标题变化时才换引用，避免每次自动保存都重建。
+ * 返回的正文可能过期；打开或删除时按 id 从 store 读。
+ */
+export function usePromptDraftList(): readonly PromptDraft[] {
+  const signature = usePromptDraftStore((state) => listSignature(state.drafts));
+  return useMemo(() => {
+    void signature;
+    return usePromptDraftStore.getState().drafts;
+  }, [signature]);
+}
+
+/** 发送中或已链接会话的草稿不能编辑。 */
 export function isPromptDraftLocked(draft: PromptDraft): boolean {
   return Boolean(draft.sessionId || usePromptDraftStore.getState().sendingIds[draft.id]);
 }
@@ -257,6 +301,10 @@ export const usePromptDraftStore = create<PromptDraftState>()((set, get) => {
         : sortDrafts([...get().drafts, next]),
     );
     if (!get().activeByScope[location.scopeKey]) point(location.scopeKey, next.id, false);
+    if (!current && !announcedIds.has(next.id)) {
+      announcedIds.add(next.id);
+      for (const listener of createdListeners) listener(next);
+    }
     return !current;
   };
   const blank = (id: string, location: PromptDraftLocation): PromptDraft => ({
@@ -325,7 +373,8 @@ export const usePromptDraftStore = create<PromptDraftState>()((set, get) => {
     },
     removeDraft: (id) => {
       const removed = find(id);
-      if (!removed || isPromptDraftLocked(removed)) return null;
+      // 已链接但任务从未出现的草稿仍要能删掉，只有发送中的锁住。
+      if (!removed || get().sendingIds[id]) return null;
       discardedIds.add(id);
       commit(get().drafts.filter((draft) => draft.id !== id));
       release(id, true);
@@ -357,21 +406,11 @@ export const usePromptDraftStore = create<PromptDraftState>()((set, get) => {
       commit(get().drafts.map((draft) => (draft.id === id ? { ...draft, sessionId } : draft)));
     },
     settleDraft: (id) => {
-      if (!find(id)) return;
+      const settled = find(id);
+      if (!settled) return;
+      if (settled.sessionId) settledSessionIds.add(settled.sessionId);
       discardedIds.add(id);
       commit(get().drafts.filter((draft) => draft.id !== id));
-    },
-    updateDraftText: (id, text) => {
-      if (!text.trim() || !writable(id) || !find(id)) return false;
-      commit(
-        get().drafts.map((draft) => {
-          if (draft.id !== id) return draft;
-          // 旧 editorStateJson 会盖过新正文。
-          const { editorStateJson: _state, mention: _mention, ...kept } = draft;
-          return { ...kept, text, updatedAt: Date.now() };
-        }),
-      );
-      return true;
     },
   };
 });

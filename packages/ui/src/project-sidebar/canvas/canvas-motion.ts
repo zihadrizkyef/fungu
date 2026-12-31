@@ -25,7 +25,6 @@ const EDGE_ATTR = "data-canvas-edge-key";
  */
 const CHROME_SELECTOR = [
   ".fungu-canvas-menu",
-  ".fungu-canvas-readcard",
   ".fungu-canvas-zones",
   ".fungu-canvas-pick-bar",
   ".fungu-canvas-dock-area",

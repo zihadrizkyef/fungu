@@ -56,9 +56,9 @@ export function useCanvasZoom({
     const element = containerRef.current;
     if (!element) return;
     const onWheel = (event: WheelEvent) => {
-      // Kartu baca draf dan daftar tujuan harus bisa digulir; roda di atasnya bukan zoom/pan.
+      // Daftar tujuan harus bisa digulir; roda di atasnya bukan zoom/pan.
       const target = event.target as HTMLElement | null;
-      if (target?.closest("[data-canvas-readcard], .fungu-canvas-move-list")) return;
+      if (target?.closest(".fungu-canvas-move-list")) return;
       event.preventDefault();
       // Roda di atas kontrol zoom bukan geser/zoom kanvas, tetapi Ctrl+roda tetap tidak boleh
       // diteruskan menjadi zoom halaman; karena itu keluar sesudah preventDefault.

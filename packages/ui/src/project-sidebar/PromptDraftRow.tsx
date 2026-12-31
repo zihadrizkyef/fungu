@@ -1,11 +1,11 @@
 import { readableTitleText } from "@zcode/shared/session-title-text";
 import { MentionInlineText } from "@/mentions/mentionChip.js";
-import { memo, useCallback, useContext, useMemo } from "react";
+import { memo, useCallback, useContext } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import type { PromptDraft } from "@/store/promptDraftStore.js";
+import { promptDraftTitle, type PromptDraft } from "@/store/promptDraftStore.js";
 import { TaskRowActionButton } from "@/workspace-grouped-tasks/task-row-action-button.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
 import { projectKey } from "@/project-sidebar/view.js";
@@ -25,7 +25,7 @@ export const PromptDraftRow = memo(function PromptDraftRow({
   onDelete?: (draft: PromptDraft) => void;
 }) {
   const { intl } = useZCodeIntl();
-  const firstLine = useMemo(() => draft.text.trim().split("\n")[0] ?? "", [draft.text]);
+  const firstLine = promptDraftTitle(draft);
   const run = useCallback(() => onRun?.(draft), [onRun, draft]);
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;

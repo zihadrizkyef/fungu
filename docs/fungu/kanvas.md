@@ -127,7 +127,7 @@ ujung kanan, sedangkan `+` baru muncul saat hover dan menutupi akhir nama. Dipil
 
 | Aksi | Perilaku |
 | --- | --- |
-| Klik node chat | Buka chat di area kanan; node itu menjadi satu-satunya penanda sesi aktif. Chat terakhir di workspace lain tetap tersimpan di store tetapi tidak ikut menyala; bila chat room tanpa sesi (draf), tidak ada node chat yang menyala. |
+| Klik node chat | Buka chat di area kanan; node itu menjadi satu-satunya penanda sesi aktif. Chat terakhir di workspace lain tetap tersimpan di store tetapi tidak ikut menyala; bila chat room tanpa sesi (draf), tidak ada node chat yang menyala; yang menyala node draf yang isinya ada di composer. |
 | Klik node project/kelompok | Sorot node itu saja; node, garis, dan chat lain tidak diredupkan (2026-12-23, [kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2). Klik lagi melepas. |
 | Klik tombol **+** di node project | Buat chat baru **langsung di project itu**: draf teks terbuka di area kanan dengan chip project sudah terisi, tanpa memilih project lagi. Sejak 2026-12-30 tombol **selalu terlihat** dan **padat** (lebih terang saat hover/terpilih/fokus) di **luar tepi kanan** node, di pangkal garis ke chat; pada chip project kosong tetap di dalam chip. Node **Tanpa proyek** punya tombol yang sama. 2026-12-06: setelah **+** tidak ada node chat yang solid—chat yang tadi dibuka berhenti menyala begitu chat room menampilkan draf kosong, karena pilihan chat tidak lagi disimpan terpisah dari sesi aktif. 2026-12-28: composer **langsung fokus** setelah **+**, baik panel chat semula tertutup maupun sudah terbuka (termasuk di draf yang sama); mengetik tidak butuh klik lagi. HP/layar sentuh sempit tetap tidak difokuskan otomatis. |
 | Klik dua kali project | Memilih node itu saja. Lipat/buka isi dihapus 2026-12-30 atas permintaan user: isi selalu tampil; untuk menyempitkan tampilan pakai **Masuk ke cabang** atau **Lepas fokus**. |
@@ -139,7 +139,7 @@ ujung kanan, sedangkan `+` baru muncul saat hover dan menutupi akhir nama. Dipil
 | Seret node | Pindahkan menempel ke grid: pojok kiri atas node selalu jatuh di titik latar (jarak 22 px pada zoom 100%, sama di semua zoom), sejak 2026-12-23; turunan ikut bergeser sejauh yang sama sehingga jarak antar-node tetap. Posisi otomatis dan posisi lama baru menempel saat diseret; ukuran (resize) tetap bebas. Garis mengikuti; posisi disimpan. Turunan node ikut bergeser, dan melepasnya di atas kelompok/project memindahkan induknya ([pohon-kanvas.md](pohon-kanvas.md)). |
 | Seret tepi/sudut node | Ubah ukuran node bebas (lebar/tinggi). Kursor berubah menjadi `ew-resize`/`ns-resize`/`nwse-resize`/`nesw-resize` saat hover di tepi atau sudut. Tepi barat/utara menggeser posisi agar tepi seberang tetap; ukuran disimpan. Batas 120×36 sampai 640×360. |
 | Seret latar | Geser kamera. |
-| Klik latar (bukan node) | Melepas sorotan node dan menutup kartu baca draf. Panel chat **tetap terbuka**, juga saat latar digeser: pengguna sering hanya ingin melihat kanvas. Sebelum 2026-12-23 klik latar menyembunyikan panel chat; dihapus atas permintaan pengguna. |
+| Klik latar (bukan node) | Melepas sorotan node. Panel chat **tetap terbuka**, juga saat latar digeser: pengguna sering hanya ingin melihat kanvas. Sebelum 2026-12-23 klik latar menyembunyikan panel chat; dihapus atas permintaan pengguna. |
 | Roda / Ctrl+roda | Geser / zoom di bawah kursor (pinch trackpad mengirim Ctrl+roda di Chromium). |
 | Kontrol zoom kanan bawah area yang terlihat | Perkecil, persen, perbesar, muat semua. Sejak 2026-12-23 ([kanvas-nyaman.md](kanvas-nyaman.md) Tahap 2) menempel di kanan bawah area yang tidak tertutup kartu chat (`--fungu-canvas-safe-right`) dan tidak menghilang saat kanvas digeser. **Rapikan** pindah ke menu klik kanan latar. |
 | HUD atas kiri | **Chat baru** dan **Cari** (Ctrl+K), berlabel. Sejak 2026-12-23 tombol Fokus dan **Buat kelompok** tidak lagi di HUD (Fokus ada di menu klik kanan latar), dan HUD tidak lagi menghilang saat kanvas digeser/di-zoom. Tombol **proyek baru** (`fungu-canvas-new-project`) **dihapus 2026-12-13**: membuat project lewat daftar sidebar/dialog Fokus, bukan dari HUD kanvas. Menu tampilan (Kanvas/Per project/Per grup/Terbaru/Belum dibaca) **dihapus 2026-12-04**: kanvas satu-satunya tampilan yang dipakai. |
@@ -175,7 +175,7 @@ Rencana pencarian langsung dari kanvas (Ctrl+K untuk project dan chat, mengetik 
   `--fungu-canvas-brand-ink`. Aturan penanda (2026-12-02): node solid merepresentasikan sesi yang
   sedang aktif di chat room. `is-active` hanya untuk `activeTaskId` milik `activeWorkspaceKey`
   (workspace jendela ini), jadi chat terakhir di workspace lain tidak ikut menyala; bila chat room
-  menampilkan draf/tanpa sesi, tidak ada node chat yang menyala. Node chat tidak punya state
+  menampilkan draf/tanpa sesi, tidak ada node chat yang menyala; node draf yang isinya sedang di composer menyala seperti chat aktif (termasuk tali ke kartu), tetap putus-putus ([draft-prompt.md](draft-prompt.md)). Node chat tidak punya state
   "terpilih" terpisah: `selectedKey` hanya untuk node project, sedangkan node chat memakai
   `activeTaskId` (2026-12-06, sebelumnya `selectedKey` tidak ikut dilepas saat draf dibuka sehingga
   chat lama tetap solid). Node project yang di-klik tetap
@@ -366,7 +366,7 @@ buka chat worktree → ikon cabang tampil dengan tooltip `repo · bucket`; chat 
 Satu penanda sesi (2026-12-02): `is-active` dibatasi ke `activeTaskId` milik `activeWorkspaceKey`,
 bukan semua workspace. Uji di Fungu Dev (worktree 79e9, data `~/.fungu-dev`): fokuskan tiga project,
 buka chat Fungu lalu chat Ngobrol → hanya chat terakhir yang solid (dua workspace tetap menyimpan
-`activeTaskId`-nya); saat chat room menampilkan draf tanpa sesi, tidak ada node chat yang menyala;
+`activeTaskId`-nya); saat chat room menampilkan draf tanpa sesi, tidak ada node chat yang menyala, hanya node draf yang sedang terbuka (bila sudah ada);
 klik node project tetap menyorot project dan meredupkan yang lain. `pnpm typecheck` dan `pnpm lint`
 lulus (0 error).
 

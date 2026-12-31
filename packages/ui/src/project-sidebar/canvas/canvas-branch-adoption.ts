@@ -16,6 +16,11 @@ import {
   selectCanvasParents,
   useCanvasTreeStore,
 } from "@/project-sidebar/canvas/canvas-tree-store.js";
+import {
+  onPromptDraftCreated,
+  usePromptDraftStore,
+  wasPromptDraftSession,
+} from "@/store/promptDraftStore.js";
 
 /** Apakah `key` atau salah satu leluhur tersimpannya adalah `ancestor`. */
 function isPlacedUnder(
@@ -97,8 +102,37 @@ export function useCanvasBranchAdoption({
     previousFocused.current = focused;
   }, [adopt, focusedProjects, loading, tree.projects]);
 
+  // "Chat baru di sini" dan cabang yang dibuka berlaku saat drafnya muncul; chat mewarisinya.
+  useEffect(
+    () =>
+      onPromptDraftCreated((draft) => {
+        const owner =
+          draft.projectId === null
+            ? null
+            : projectKey({ id: draft.projectId, hostId: draft.hostId });
+        const pending = useCanvasTreeStore.getState().takePendingChat();
+        const requested = pending && pending.projectKey === owner ? pending.parent : null;
+        adopt(`draft:${draft.id}`, owner, requested);
+      }),
+    [adopt],
+  );
+
   return useCallback(
     (task: ProjectTask) => {
+      // Chat yang lahir dari draf mewarisi tempat drafnya. Task bisa tiba sebelum draf sempat
+      // ditautkan, jadi draf yang sedang dikirim di project yang sama juga dihitung.
+      const { drafts, sendingIds } = usePromptDraftStore.getState();
+      const fromDraft =
+        wasPromptDraftSession(task.taskId) ||
+        drafts.some(
+          (draft) =>
+            draft.sessionId === task.taskId ||
+            (!task.createdByAgent &&
+              sendingIds[draft.id] &&
+              draft.projectId === task.projectId &&
+              draft.hostId === task.hostId),
+        );
+      if (fromDraft) return;
       const owner = taskProjectKey(task);
       // Chat buatan agent tidak boleh memakai permintaan "Chat baru di sini" milik user.
       const pending = task.createdByAgent ? null : useCanvasTreeStore.getState().takePendingChat();

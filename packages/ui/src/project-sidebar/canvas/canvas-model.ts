@@ -134,10 +134,7 @@ export interface CanvasTaskNode {
   height: number;
 }
 
-/**
- * Fungu: draf prompt (docs/fungu/draft-prompt.md §2). Node ini hanya tampilan; klik = jalankan
- * draf lewat composer, klik kanan = Jalankan/Hapus. Tidak masuk hitungan chat.
- */
+/** Fungu: draf prompt (docs/fungu/draft-prompt.md); klik = buka di composer. */
 export interface CanvasDraftNode {
   kind: "draft";
   /** `draft:<id>`; kunci posisi/ukuran tersimpan memakai kunci ini juga. */
@@ -220,6 +217,8 @@ export interface CanvasModel {
   /** Cabang yang benar-benar tampil; null = Semua. Bisa berupa tampilan gabungan. */
   branch: string | null;
   /** Node pilihan cabang yang digambar paling atas; kosong = Semua. */
+  /** Fungu: chat hasil kirim draf yang belum di-settle (canvas-draft-link.ts). */
+  heirs: readonly (readonly [draftKey: string, taskKey: string])[];
   roots: readonly string[];
   /** Geseran node di tampilan gabungan terhadap letaknya di Semua; kosong di tampilan lain. */
   shifts: ReadonlyMap<string, CanvasPoint>;

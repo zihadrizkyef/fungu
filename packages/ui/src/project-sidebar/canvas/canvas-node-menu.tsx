@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { BookOpen, CircleCheck, Clock, Pencil, Play, Trash2 } from "lucide-react";
+import { CircleCheck, Clock, Pencil, Trash2 } from "lucide-react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { ProjectTask, VirtualProject } from "@/project-sidebar/contract.js";
@@ -149,8 +149,6 @@ export interface CanvasTaskMenuOptions {
   /** Fungu: Chat baru di sini (menu latar), jalur yang sama dengan bar bawah. */
   onNewChat?: (() => void) | undefined;
   /** Fungu: Baca / Jalankan / Hapus draf dari menu draf; dipakai kanvas lewat callback. */
-  onReadDraft?: (draft: PromptDraft) => void;
-  onRunDraft?: (draft: PromptDraft) => void;
   onDeleteDraft?: (draft: PromptDraft) => void;
   /** Fungu: Catatan baru di menu latar, di titik kursor (docs/fungu/catatan-kanvas.md). */
   onCreateNote?: (world: CanvasPoint) => void;
@@ -189,8 +187,6 @@ export function useCanvasTaskMenu({
   onTidy,
   onFit,
   onNewChat,
-  onReadDraft,
-  onRunDraft,
   onDeleteDraft,
   onCreateNote,
   onStartNoteEdit,
@@ -520,31 +516,6 @@ export function useCanvasTaskMenu({
         aria-label={intl.formatMessage({ id: "project.canvasNodeMenu" })}
         style={{ left: menu.x, top: menu.y }}
       >
-        <button
-          type="button"
-          role="menuitem"
-          className="is-primary"
-          data-testid="fungu-canvas-menu-read-draft"
-          onClick={() => {
-            closeMenu();
-            onReadDraft?.(menuDraft);
-          }}
-        >
-          <BookOpen className="size-3.5" aria-hidden="true" />
-          <span>{intl.formatMessage({ id: "promptDraft.read" })}</span>
-        </button>
-        <button
-          type="button"
-          role="menuitem"
-          data-testid="fungu-canvas-menu-run-draft"
-          onClick={() => {
-            closeMenu();
-            onRunDraft?.(menuDraft);
-          }}
-        >
-          <Play className="size-3.5" aria-hidden="true" />
-          <span>{intl.formatMessage({ id: "promptDraft.run" })}</span>
-        </button>
         <CanvasMoveMenuItem onSelect={openMoveMenu} />
         <button
           type="button"

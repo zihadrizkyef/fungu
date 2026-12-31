@@ -77,7 +77,7 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 | Panel chat mengambang, dropdown pengaturan, buka dialog, konfirmasi hapus, toast | Komponen yang sudah ada | Sudah ada |
 | Buka kanvas, mount ulang, data pertama tiba | - | Dilewati: aturan 4 |
 | Pan, zoom, seret, resize, kotak seleksi, label di kursor, sorotan tujuan lepas | - | Dilewati: mengikuti pointer |
-| Kamera: Muat semua, tombol zoom, reveal/Ctrl+K, fokus kartu baca | - | Dilewati: termasuk zoom/pan, reveal dipicu keyboard |
+| Kamera: Muat semua, tombol zoom, reveal/Ctrl+K | - | Dilewati: termasuk zoom/pan, reveal dipicu keyboard |
 | Edit catatan, ganti nama, hasil cari di menu | - | Dilewati: mengetik/keyboard, frekuensi tinggi |
 | Titik status, belum dibaca, judul, persen zoom | - | Dilewati: berubah otomatis dan sering |
 | Tutup dialog Fokus | - | Dilewati: dialog dilepas langsung oleh pemanggil, dibuka berulang kali |

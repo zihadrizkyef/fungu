@@ -3,7 +3,7 @@
  *
  * Dipisah dari CanvasView supaya view tetap di bawah batas file. Aturannya tetap satu: node
  * chat tidak menyimpan selectedKey sendiri (sorotannya diturunkan dari sesi aktif di chat room),
- * draf membuka kartu baca, catatan hanya dipilih, project dan kelompok disorot.
+ * draf dibuka di composer, catatan hanya dipilih, project dan kelompok disorot.
  */
 import {
   useCallback,
@@ -14,20 +14,14 @@ import {
   type SetStateAction,
 } from "react";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
-import type {
-  CanvasDraftNode,
-  CanvasModel,
-  CanvasNode,
-} from "@/project-sidebar/canvas/canvas-model.js";
+import type { CanvasModel, CanvasNode } from "@/project-sidebar/canvas/canvas-model.js";
 import type { CanvasTreeActions } from "@/project-sidebar/canvas/canvas-tree-actions.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 
 export interface CanvasNodeInteractionsOptions {
   modelRef: RefObject<CanvasModel | null>;
-  closeReadCard(restoreFocus?: boolean): void;
-  showDraftCard(node: CanvasDraftNode): void;
-  toggleDraftCard(node: CanvasDraftNode): void;
+  openDraft: ((draft: PromptDraft) => void) | undefined;
   startNoteEdit(note: CanvasNote): void;
   /** Fungu: pilihan saat ini; Tab/Enter hanya membuat kelompok bila node sudah dipilih. */
   selectedKey: string | null;
@@ -40,17 +34,13 @@ export interface CanvasNodeInteractionsOptions {
 
 export interface CanvasNodeInteractions {
   activateNode(node: CanvasNode): void;
-  /** Menu klik kanan → Baca: buka kartu tanpa mengubah pilihan node project/chat. */
-  openDraftCard(draft: PromptDraft): void;
   handleDoubleClick(event: ReactMouseEvent<HTMLDivElement>): void;
   handleNodeKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
 }
 
 export function useCanvasNodeInteractions({
   modelRef,
-  closeReadCard,
-  showDraftCard,
-  toggleDraftCard,
+  openDraft,
   startNoteEdit,
   selectedKey,
   treeActions,
@@ -67,7 +57,6 @@ export function useCanvasNodeInteractions({
         // membuka draf lewat tombol + (yang mengosongkan activeTaskId) meninggalkan chat lama
         // solid padahal composer masih kosong (keluhan 2026-12-06). selectedKey hanya untuk sorot
         // node project/kelompok; di sini justru harus dilepas.
-        closeReadCard(false);
         setSelectedKey(null);
         void onSelectTask(
           node.task.workspacePath,
@@ -78,11 +67,10 @@ export function useCanvasNodeInteractions({
         );
         return;
       }
-      // Flow A (docs/fungu/draft-prompt.md §2, Keputusan 6): klik/Enter pada draf membuka kartu
-      // baca, bukan menjalankan. Klik node yang sama lagi menutupnya (toggle).
+      // Sama seperti chat: sorot draf diturunkan dari composer, bukan dari selectedKey.
       if (node.kind === "draft") {
         setSelectedKey(null);
-        toggleDraftCard(node);
+        openDraft?.(node.draft);
         return;
       }
       // Fungu: klik catatan hanya memilih; tidak membuka chat dan tidak mengubah panel kanan.
@@ -90,21 +78,9 @@ export function useCanvasNodeInteractions({
         setSelectedKey((current) => (current === node.key ? null : node.key));
         return;
       }
-      closeReadCard(false);
       setSelectedKey((current) => (current === node.key ? null : node.key));
     },
-    [closeReadCard, onSelectTask, setSelectedKey, toggleDraftCard],
-  );
-
-  // Menu klik kanan → Baca: buka kartu tanpa mengubah pilihan node project/chat.
-  const openDraftCard = useCallback(
-    (draft: PromptDraft) => {
-      const key = `draft:${draft.id}`;
-      const node = modelRef.current?.nodeByKey.get(key);
-      setSelectedKey(null);
-      if (node?.kind === "draft") showDraftCard(node);
-    },
-    [modelRef, setSelectedKey, showDraftCard],
+    [onSelectTask, openDraft, setSelectedKey],
   );
 
   const handleDoubleClick = useCallback(
@@ -198,5 +174,5 @@ export function useCanvasNodeInteractions({
     ],
   );
 
-  return { activateNode, openDraftCard, handleDoubleClick, handleNodeKeyDown };
+  return { activateNode, handleDoubleClick, handleNodeKeyDown };
 }

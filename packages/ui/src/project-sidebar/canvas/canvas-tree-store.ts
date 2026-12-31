@@ -8,7 +8,6 @@
 import { create } from "zustand";
 import { getSafeLocalStorage } from "@/lib/browserEnvironment.js";
 import { withCanvasColor, type CanvasColor } from "@/project-sidebar/canvas/canvas-color.js";
-
 export interface CanvasGroup {
   id: string;
   /** Scope kanvas = Host; nilainya sama dengan `storageScope` tata letak kanvas. */

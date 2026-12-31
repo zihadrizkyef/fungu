@@ -77,7 +77,7 @@ import {
   usePromptDraftActions,
   useSettleSentPromptDrafts,
 } from "@/project-sidebar/usePromptDraftActions.js";
-import { usePromptDraftStore, draftProjectKey } from "@/store/promptDraftStore.js";
+import { usePromptDraftList, draftProjectKey } from "@/store/promptDraftStore.js";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 import {
   ProjectSidebarNode,
@@ -328,19 +328,33 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   useCanvasProjectCatalogPublisher(canvasProjectCatalog);
   // Fungu: draf prompt (docs/fungu/draft-prompt.md). Satu langganan store di sini; baris project
   // hanya membaca Map yang sudah dikelompokkan, sehingga array per project tidak baru setiap render.
-  const promptDrafts = usePromptDraftStore((state) => state.drafts);
-  const { openDraft, deleteDraft } = usePromptDraftActions(start);
-  useSettleSentPromptDrafts(fullTree.tasks);
+  const promptDrafts = usePromptDraftList();
+  const { openDraft, deleteDraft } = usePromptDraftActions(start, onSelectTask);
+  useSettleSentPromptDrafts({
+    tasks: fullTree.tasks,
+    loading,
+    focusedTasks: focusedTaskSet,
+    setTaskFocused: setTaskFocusedByUser,
+  });
   // Draf tanpa project (projectId null) tidak tampil di sidebar; kanvas menampilkannya di node "tanpa proyek".
+  // Baris draf disembunyikan begitu baris chat-nya ada, sambil menunggu settle. Diringkas jadi
+  // string supaya perubahan tree biasa tidak membuat presentasi baris baru.
+  const sentDraftIds = promptDrafts
+    .filter(
+      (draft) => draft.sessionId && tree.tasks.some((task) => task.taskId === draft.sessionId),
+    )
+    .map((draft) => draft.id)
+    .join();
   const promptDraftsByProject = useMemo(() => {
     const byProject = new Map<string, PromptDraft[]>();
+    const sent = new Set(sentDraftIds.split(","));
     for (const draft of promptDrafts) {
-      if (!draft.projectId) continue;
+      if (!draft.projectId || sent.has(draft.id)) continue;
       const key = draftProjectKey(draft);
       byProject.set(key, [...(byProject.get(key) ?? []), draft]);
     }
     return byProject;
-  }, [promptDrafts]);
+  }, [promptDrafts, sentDraftIds]);
   const taskPresentation = useMemo(
     () => ({
       isWebRemoteControl: props.isWebRemoteControl,
@@ -496,6 +510,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           knownProjectIds={canvasKnownProjectIds}
                           legacyStorageKeys={canvasLegacyStorageKeys}
                           activeWorkspaceKey={focusWorkspaceKey}
+                          activeWorkspaceIdentity={props.workspaceIdentity}
                           loading={loading}
                           error={error}
                           chatPanelHidden={props.canvasChatPanelHidden ?? false}

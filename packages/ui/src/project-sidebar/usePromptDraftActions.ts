@@ -1,8 +1,21 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import {
+  announceCanvasDraftHeirs,
+  inheritCanvasKeys,
+  inheritCanvasTreePlaces,
+} from "@/project-sidebar/canvas/canvas-draft-link.js";
+import {
+  listCanvasStateScopes,
+  readCanvasState,
+  writeCanvasState,
+} from "@/project-sidebar/canvas/canvas-storage.js";
+import type { ProjectSidebarProps, ProjectTask } from "@/project-sidebar/contract.js";
+import { taskFocusKey } from "@/project-sidebar/focus.js";
+import {
   isPromptDraftLocked,
+  usePromptDraftList,
   usePromptDraftStore,
   type PromptDraft,
 } from "@/store/promptDraftStore.js";
@@ -20,10 +33,16 @@ export type StartDraftChat = (
  * Fungu: 草稿的唯一动作入口（docs/fungu/draft-prompt.md §3–4）。侧栏与画布都调用这里，
  * 不各自实现 onCreateTask 或撤销 toast。返回的回调引用稳定，可直接放进 context。
  */
-export function usePromptDraftActions(startChat: StartDraftChat) {
+export function usePromptDraftActions(
+  startChat: StartDraftChat,
+  openSession: ProjectSidebarProps["onSelectTask"],
+) {
   const { intl } = useZCodeIntl();
   const removeDraft = usePromptDraftStore((state) => state.removeDraft);
   const restoreDraft = usePromptDraftStore((state) => state.restoreDraft);
+  // Jalur pilih chat berganti identitas saat tree berubah; callback di bawah harus tetap stabil.
+  const openSessionRef = useRef(openSession);
+  openSessionRef.current = openSession;
 
   // 每次操作单独一条 toast（不用 dedupeKey），否则连续删除两个草稿时第一个的撤销会被覆盖。
   const showUndoToast = useCallback(
@@ -42,9 +61,15 @@ export function usePromptDraftActions(startChat: StartDraftChat) {
 
   // Draf tidak dihapus saat dibuka; composer chat baru menjadi draf itu.
   const openDraft = useCallback(
-    (draft: PromptDraft) => {
-      if (isPromptDraftLocked(draft)) return;
-      startChat(draft.projectId ?? undefined, draft.hostId, undefined, draft.id);
+    ({ id }: PromptDraft) => {
+      // Daftar di kanvas/sidebar bisa membawa isi lama; yang berlaku ada di store.
+      const draft = usePromptDraftStore.getState().drafts.find((item) => item.id === id);
+      if (!draft) return;
+      if (!isPromptDraftLocked(draft)) {
+        startChat(draft.projectId ?? undefined, draft.hostId, undefined, draft.id);
+      } else if (draft.sessionId) {
+        void openSessionRef.current(draft.workspacePath, draft.sessionId, draft.workspaceIdentity);
+      }
     },
     [startChat],
   );
@@ -63,16 +88,46 @@ export function usePromptDraftActions(startChat: StartDraftChat) {
 }
 
 /**
- * Draf yang sudah terkirim dihapus saat chat-nya muncul di tree (tree penuh, bukan yang difokuskan),
- * termasuk setelah reload. Pewarisan posisi kanvas menempel di titik ini.
+ * Draf yang sudah terkirim di-settle saat chat-nya muncul di tree (tree penuh, bukan yang
+ * difokuskan), termasuk setelah reload. Chat difokuskan lebih dulu; draf baru dihapus setelah itu,
+ * supaya tidak ada render yang tidak menampilkan keduanya.
  */
-export function useSettleSentPromptDrafts(tasks: readonly { taskId: string }[]) {
-  const drafts = usePromptDraftStore((state) => state.drafts);
-  const settleDraft = usePromptDraftStore((state) => state.settleDraft);
+export function useSettleSentPromptDrafts({
+  tasks,
+  loading,
+  focusedTasks,
+  setTaskFocused,
+}: {
+  tasks: readonly ProjectTask[];
+  loading: boolean;
+  focusedTasks: ReadonlySet<string>;
+  setTaskFocused: (task: ProjectTask, focused: boolean) => void;
+}) {
+  const drafts = usePromptDraftList();
   useEffect(() => {
+    if (loading) return;
     for (const draft of drafts) {
-      if (draft.sessionId && tasks.some((task) => task.taskId === draft.sessionId))
-        settleDraft(draft.id);
+      if (!draft.sessionId) continue;
+      const task = tasks.find((item) => item.taskId === draft.sessionId);
+      if (!task) continue;
+      const taskKey = taskFocusKey(task);
+      // Chat arsip otomatis dilepas dari fokus, jadi tidak ditunggu.
+      if (!task.archived && !focusedTasks.has(taskKey)) {
+        setTaskFocused(task, true);
+        continue;
+      }
+      const heirs = [[`draft:${draft.id}`, taskKey] as const];
+      inheritCanvasTreePlaces(heirs);
+      for (const scope of listCanvasStateScopes()) {
+        const state = readCanvasState(scope);
+        writeCanvasState(scope, {
+          ...state,
+          positions: inheritCanvasKeys(state.positions, heirs),
+          sizes: inheritCanvasKeys(state.sizes, heirs),
+        });
+      }
+      announceCanvasDraftHeirs(heirs);
+      usePromptDraftStore.getState().settleDraft(draft.id);
     }
-  }, [drafts, tasks, settleDraft]);
+  }, [drafts, tasks, loading, focusedTasks, setTaskFocused]);
 }

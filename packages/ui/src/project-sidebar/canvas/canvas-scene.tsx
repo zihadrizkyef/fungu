@@ -1,3 +1,4 @@
+import { promptDraftTitle } from "@/store/promptDraftStore.js";
 import {
   Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -47,8 +48,8 @@ export interface CanvasSceneProps {
   resizingKey: string | null;
   menuTaskKey: string | null;
   menuDraftKey: string | null;
-  /** Flow A: node draf yang kartu bacanya terbuka; node lain + garis lain diredupkan. */
-  readingDraftKey: string | null;
+  /** Node draf yang isinya sedang tampil di composer. */
+  activeDraftKey: string | null;
   /** Fungu: id catatan yang sedang diedit inline (docs/fungu/catatan-kanvas.md). */
   editingNoteId: string | null;
   menuNoteKey: string | null;
@@ -92,7 +93,7 @@ export function CanvasScene({
   resizingKey,
   menuTaskKey,
   menuDraftKey,
-  readingDraftKey,
+  activeDraftKey,
   editingNoteId,
   menuNoteKey,
   editingGroupId,
@@ -133,13 +134,11 @@ export function CanvasScene({
 
   const renderTask = (node: CanvasTaskNode) => {
     const active = isTaskActive(node.task);
-    const dim = readingDraftKey !== null;
     return (
       <CanvasTaskNodeView
         key={node.key}
         node={node}
         active={active}
-        dim={dim}
         later={(laterTaskKeys?.has(node.key) ?? false) || isUnderLater(node.key)}
         selected={menuTaskKey === node.key || picked.has(node.key)}
         dragging={draggingKey === node.key}
@@ -156,18 +155,17 @@ export function CanvasScene({
 
   const renderDraft = (node: CanvasDraftNode) => {
     // Draf sudah putus-putus; redup project Nanti memakai is-dim yang menang atas is-draft.
-    // Saat kartu baca terbuka, hanya node yang dibaca yang tetap solid.
-    const dim =
-      isUnderLater(node.key) || (readingDraftKey !== null && readingDraftKey !== node.key);
+    const dim = isUnderLater(node.key);
     return (
       <CanvasDraftNodeView
         key={node.key}
         node={node}
         dim={dim}
-        selected={menuDraftKey === node.key || readingDraftKey === node.key || picked.has(node.key)}
+        active={activeDraftKey === node.key}
+        selected={menuDraftKey === node.key || picked.has(node.key)}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
-        title={firstPromptLine(node.draft.text) || untitledLabel}
+        title={firstPromptLine(promptDraftTitle(node.draft)) || untitledLabel}
         onKeyDown={onNodeKeyDown}
         onContextMenu={onOpenDraftMenu}
       />
@@ -208,7 +206,6 @@ export function CanvasScene({
         newChatLabel={intl.formatMessage({ id: "project.canvasNewChat" })}
         enterLabel={enterLabel}
         selected={selectedKey === node.key || picked.has(node.key)}
-        dim={readingDraftKey !== null}
         later={isUnderLater(node.key)}
         dragging={draggingKey === node.key}
         resizing={resizingKey === node.key}
@@ -230,7 +227,6 @@ export function CanvasScene({
       enterLabel={enterLabel}
       namePlaceholder={intl.formatMessage({ id: "project.canvasGroupPlaceholder" })}
       selected={selectedKey === node.key || picked.has(node.key)}
-      dim={readingDraftKey !== null}
       dragging={draggingKey === node.key}
       resizing={resizingKey === node.key}
       dropTarget={dropTargetKey === node.key}
@@ -300,14 +296,12 @@ export function CanvasScene({
       );
     }
     const later = isUnderLater(node.key) || (node.kind === "task" && laterTaskKeys?.has(node.key));
-    // Garis ke draf yang dibaca tetap terang (mockup flow A).
-    const dim = readingDraftKey !== null && readingDraftKey !== node.key;
     // Garis ke chat/draf yang dipilih menyala; chat yang terbuka punya tali ke kartunya sendiri
     // (docs/fungu/gaya-racikan.md).
     const focus =
       node.kind === "task"
         ? menuTaskKey === node.key
-        : node.kind === "draft" && (menuDraftKey === node.key || readingDraftKey === node.key);
+        : node.kind === "draft" && menuDraftKey === node.key;
     return (
       <path
         key={`edge-${node.key}`}
@@ -316,7 +310,6 @@ export function CanvasScene({
           "fungu-canvas-edge",
           node.kind === "draft" && "is-draft",
           later && "is-later",
-          dim && "is-dim",
           focus && "is-focus",
         )}
         style={

@@ -22,7 +22,6 @@ export interface CanvasGroupNodeViewProps {
   enterLabel: string;
   namePlaceholder: string;
   selected: boolean;
-  dim: boolean;
   dragging: boolean;
   resizing: boolean;
   dropTarget: boolean;
@@ -41,7 +40,6 @@ export function CanvasGroupNodeView({
   enterLabel,
   namePlaceholder,
   selected,
-  dim,
   dragging,
   resizing,
   dropTarget,
@@ -56,7 +54,6 @@ export function CanvasGroupNodeView({
       className={cn(
         "fungu-canvas-node fungu-canvas-node--group",
         selected && !editing && "is-selected",
-        dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",
         dropTarget && "is-drop-target",

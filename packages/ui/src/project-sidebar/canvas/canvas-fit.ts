@@ -1,7 +1,6 @@
 import {
   canvasBounds,
   type CanvasBounds,
-  type CanvasDraftNode,
   type CanvasModel,
 } from "@/project-sidebar/canvas/canvas-model.js";
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
@@ -10,14 +9,6 @@ import {
   CANVAS_ZOOM_MIN,
   clamp,
 } from "@/project-sidebar/canvas/canvas-view-config.js";
-
-/**
- * Kartu baca draf (flow A, docs/fungu/draft-prompt.md §2). Lebar/tinggi dipakai juga oleh
- * perhitungan kamera supaya node + kartu muat di area kanvas yang tidak tertutup panel chat.
- */
-export const CANVAS_READ_CARD_WIDTH_PX = 400;
-export const CANVAS_READ_CARD_GAP_PX = 14;
-export const CANVAS_READ_CARD_MAX_HEIGHT_PX = 340;
 
 /**
  * Lebar area kanvas di sisi kanan yang tertutup panel chat mengambang.
@@ -91,50 +82,4 @@ export function cameraForModel(container: HTMLElement, model: CanvasModel): Canv
     undefined,
     model.branch === null ? 0 : 34,
   );
-}
-
-/** Bounds gabungan node draf + kartu baca yang diletakkan di kanan node (Keputusan 7). */
-export function draftCardBounds(node: CanvasDraftNode): CanvasBounds {
-  const cardX = node.x + node.width + CANVAS_READ_CARD_GAP_PX;
-  return {
-    x: node.x,
-    y: node.y,
-    width: cardX + CANVAS_READ_CARD_WIDTH_PX - node.x,
-    height: Math.max(node.height, CANVAS_READ_CARD_MAX_HEIGHT_PX),
-  };
-}
-
-export interface CanvasViewportSize {
-  width: number;
-  height: number;
-}
-
-export interface CanvasDraftCardPlacement {
-  left: number;
-  top: number;
-  maxHeight: number;
-}
-
-/**
- * Posisi kartu baca di koordinat viewport kanvas (bukan scene), dihitung dari posisi node saat
- * ini sehingga kartu ikut pan/zoom. Nilai di-clamp agar kartu tidak keluar dari kanvas.
- */
-export function placeDraftCard(
-  node: CanvasDraftNode,
-  camera: CanvasCamera,
-  viewport: CanvasViewportSize,
-): CanvasDraftCardPlacement {
-  return {
-    left: clamp(
-      camera.x + (node.x + node.width) * camera.k + CANVAS_READ_CARD_GAP_PX,
-      8,
-      Math.max(8, viewport.width - CANVAS_READ_CARD_WIDTH_PX - 8),
-    ),
-    top: clamp(
-      camera.y + node.y * camera.k,
-      8,
-      Math.max(8, viewport.height - CANVAS_READ_CARD_MAX_HEIGHT_PX - 8),
-    ),
-    maxHeight: Math.max(120, Math.min(CANVAS_READ_CARD_MAX_HEIGHT_PX, viewport.height - 16)),
-  };
 }

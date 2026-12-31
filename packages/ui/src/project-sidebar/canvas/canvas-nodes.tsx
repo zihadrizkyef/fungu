@@ -122,7 +122,6 @@ export function CanvasEnterButton({
 export interface CanvasTaskNodeViewProps {
   node: CanvasTaskNode;
   active: boolean;
-  dim: boolean;
   /** Fungu: chat "Nanti" (docs/fungu/chat-nanti.md); hanya redup, tanpa ikon/teks tambahan. */
   later: boolean;
   selected: boolean;
@@ -143,7 +142,6 @@ export interface CanvasTaskNodeViewProps {
 export function CanvasTaskNodeView({
   node,
   active,
-  dim,
   later,
   selected,
   dragging,
@@ -168,7 +166,6 @@ export function CanvasTaskNodeView({
         selected && "is-selected",
         active && "is-active",
         later && "is-later",
-        dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",
         editor && "is-editing",
@@ -222,24 +219,26 @@ export function CanvasTaskNodeView({
 export interface CanvasDraftNodeViewProps {
   node: CanvasDraftNode;
   dim: boolean;
+  active: boolean;
   selected: boolean;
   dragging: boolean;
   resizing: boolean;
   /** Baris pertama prompt, sudah dipotong; kosong memakai label tanpa judul. */
   title: string;
   onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, node: CanvasNode): void;
-  /** Klik kanan pada draf membuka menu Baca/Jalankan/Hapus. */
+  /** Klik kanan pada draf membuka menu Hapus. */
   onContextMenu(event: ReactMouseEvent<HTMLDivElement>, node: CanvasDraftNode): void;
 }
 
 /**
  * Fungu: node draf prompt (docs/fungu/draft-prompt.md §2). Memakai gaya node chat dengan
- * `is-draft` (putus-putus, redup seperti Chat Nanti). Draf yang dijalankan langsung hilang dari
- * kanvas, jadi node tidak punya penanda "dipakai".
+ * `is-draft` (putus-putus, redup seperti Chat Nanti). Draf yang terbuka di composer menyala
+ * seperti chat aktif, tetapi tetap putus-putus.
  */
 export function CanvasDraftNodeView({
   node,
   dim,
+  active,
   selected,
   dragging,
   resizing,
@@ -253,6 +252,7 @@ export function CanvasDraftNodeView({
       className={cn(
         "fungu-canvas-node fungu-canvas-node--task is-draft",
         selected && "is-selected",
+        active && "is-active",
         dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",
@@ -262,6 +262,7 @@ export function CanvasDraftNodeView({
       style={canvasNodeStyle(node)}
       role="button"
       tabIndex={0}
+      aria-current={active ? "true" : undefined}
       aria-label={readableTitleText(title)}
       title={readableTitleText(title)}
       onKeyDown={(event) => onKeyDown(event, node)}
@@ -418,7 +419,6 @@ export interface CanvasProjectNodeViewProps {
   newChatLabel: string;
   enterLabel: string;
   selected: boolean;
-  dim: boolean;
   /** Fungu: project "Nanti" (docs/fungu/chat-nanti.md); redup seperti chat Nanti. */
   later: boolean;
   dragging: boolean;
@@ -437,7 +437,6 @@ export function CanvasProjectNodeView({
   newChatLabel,
   enterLabel,
   selected,
-  dim,
   later,
   dragging,
   resizing,
@@ -454,7 +453,6 @@ export function CanvasProjectNodeView({
         node.kind === "unassigned" ? "fungu-canvas-node--unassigned" : "fungu-canvas-node--project",
         selected && "is-selected",
         later && "is-later",
-        dim && "is-dim",
         dragging && "is-dragging",
         resizing && "is-resizing",
         dropTarget && "is-drop-target",

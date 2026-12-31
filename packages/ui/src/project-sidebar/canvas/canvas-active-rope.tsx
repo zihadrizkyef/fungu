@@ -1,5 +1,9 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
-import type { CanvasModel, CanvasTaskNode } from "@/project-sidebar/canvas/canvas-model.js";
+import type {
+  CanvasModel,
+  CanvasNode,
+  CanvasTaskNode,
+} from "@/project-sidebar/canvas/canvas-model.js";
 import { readCanvasReservedRightPx } from "@/project-sidebar/canvas/canvas-fit.js";
 import type { CanvasCamera } from "@/project-sidebar/canvas/canvas-storage.js";
 
@@ -31,7 +35,7 @@ function readCardRect(container: HTMLElement): CardRect | null {
   };
 }
 
-function ropePath(node: CanvasTaskNode, camera: CanvasCamera, card: CardRect): string {
+function ropePath(node: CanvasNode, camera: CanvasCamera, card: CardRect): string {
   const x2 = card.left;
   // Colokan di tengah vertikal kartu, bukan sejajar judul (dipilih user 2026-12-29).
   const y2 = card.top + card.height / 2;
@@ -43,7 +47,7 @@ function ropePath(node: CanvasTaskNode, camera: CanvasCamera, card: CardRect): s
 }
 
 /**
- * Fungu: tali dari chat yang terbuka ke kartunya, beserta cincin dan cahaya kartu
+ * Fungu: tali dari chat (atau draf) yang terbuka ke kartunya, beserta cincin dan cahaya kartu
  * (docs/fungu/gaya-racikan.md §Chat aktif). Digambar di koordinat layar, di bawah node dan di bawah
  * kartu chat, jadi hanya bagian di luar kartu yang terlihat.
  */
@@ -52,15 +56,16 @@ export function CanvasActiveRope({
   model,
   camera,
   isTaskActive,
+  activeDraftKey,
 }: {
   containerRef: RefObject<HTMLDivElement | null>;
   model: CanvasModel;
   camera: CanvasCamera;
   isTaskActive(task: CanvasTaskNode["task"]): boolean;
+  activeDraftKey: string | null;
 }) {
-  const node = model.nodes.find(
-    (candidate): candidate is CanvasTaskNode =>
-      candidate.kind === "task" && isTaskActive(candidate.task),
+  const node = model.nodes.find((candidate) =>
+    candidate.kind === "task" ? isTaskActive(candidate.task) : candidate.key === activeDraftKey,
   );
   const shown = node !== undefined;
   const [card, setCard] = useState<CardRect | null>(null);

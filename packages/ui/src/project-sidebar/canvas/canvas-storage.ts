@@ -140,6 +140,17 @@ export function readCanvasState(
   return { positions: {}, sizes: {}, camera: null, branchCameras: {} };
 }
 
+/** Scope yang punya tata letak tersimpan. */
+export function listCanvasStateScopes(): string[] {
+  try {
+    return Object.keys(globalThis.localStorage ?? {})
+      .filter((key) => key.startsWith(CANVAS_STORAGE_KEY_PREFIX))
+      .map((key) => key.slice(CANVAS_STORAGE_KEY_PREFIX.length));
+  } catch {
+    return [];
+  }
+}
+
 export function writeCanvasState(scopeKey: string, state: CanvasStoredState): void {
   const storage = getSafeLocalStorage();
   if (!storage) return;

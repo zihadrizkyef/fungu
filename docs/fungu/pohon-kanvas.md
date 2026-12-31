@@ -50,6 +50,8 @@ Satu mekanisme untuk keduanya:
 4. Yang dibuat saat berada di cabang masuk ke cabang itu: kelompok, catatan, chat, dan project baru.
    Chat baru dari HUD memakai project terdekat di atas cabang; bila tidak ada, chat tanpa project
    tetapi induknya cabang itu.
+   Untuk chat yang lahir dari [draf prompt](draft-prompt.md), aturan ini (dan "Chat baru di sini")
+   berlaku saat drafnya pertama muncul; chat hasil kirim mewarisi induk, posisi, dan ukuran draf.
 5. Chat di luar cabang yang **butuh user** hanya muncul sebagai penanda angka di samping breadcrumb.
    Chat yang berjalan atau belum dibaca tidak dihitung karena tidak menunggu tindakan.
 6. Membuka chat luar cabang (penanda atau Ctrl+K) membuka chat di panel kanan tanpa mengubah cabang.
@@ -88,7 +90,7 @@ Disimpan sebagai satu nilai `branch` berbentuk `combined:["<kunci>",…]`; pemba
    menampilkan cincin yang terisi selama ditahan. Tekan singkat tidak keluar cabang.
 2. Bila panel chat terbuka, tahan `Esc` menutup panel lebih dulu ([esc-panel-chat.md](esc-panel-chat.md));
    tahan sekali lagi untuk keluar cabang. Satu tahanan hanya melakukan satu aksi.
-3. Menu, dialog, kartu baca, bar pilihan, editor nama/catatan, dan seretan memakai `Esc` lebih dulu.
+3. Menu, dialog, bar pilihan, editor nama/catatan, dan seretan memakai `Esc` lebih dulu.
 
 ## Interaksi
 

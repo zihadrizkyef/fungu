@@ -3,6 +3,7 @@
  * §Mengelompokkan tanpa hafalan). Fungsi murni: label di layar dan hasil saat dilepas memakai
  * rencana yang sama, sehingga keduanya tidak mungkin berbeda.
  */
+import { promptDraftTitle } from "@/store/promptDraftStore.js";
 import { readableTitleText } from "@zcode/shared/session-title-text";
 import {
   firstPromptLine,
@@ -126,7 +127,7 @@ export function canvasNodeLabel(
     case "task":
       return node.task.title.trim() || labels.untitled;
     case "draft":
-      return readableTitleText(firstPromptLine(node.draft.text)) || labels.untitled;
+      return readableTitleText(firstPromptLine(promptDraftTitle(node.draft))) || labels.untitled;
     case "note":
       return readableTitleText(firstPromptLine(node.note.text)) || labels.untitled;
   }

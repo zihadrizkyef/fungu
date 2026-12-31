@@ -35,6 +35,11 @@ import {
   combinedPositionKey,
   isCombinedCanvasBranch,
 } from "@/project-sidebar/canvas/canvas-combined.js";
+import {
+  inheritCanvasBranch,
+  inheritCanvasKeys,
+  type CanvasDraftHeir,
+} from "@/project-sidebar/canvas/canvas-draft-link.js";
 import type { CanvasNote } from "@/project-sidebar/canvas/canvas-note-store.js";
 import {
   buildCanvasTree,
@@ -168,7 +173,10 @@ function collectNodes(input: CanvasModelInput): {
       defaultParent: owner && projectKeys.has(owner) ? owner : CANVAS_UNASSIGNED_KEY,
     });
   }
+  const taskIds = new Set(tree.tasks.map((task) => task.taskId));
   for (const draft of drafts) {
+    // Chat-nya sudah ada: jangan tampil ganda sambil menunggu settle.
+    if (draft.sessionId && taskIds.has(draft.sessionId)) continue;
     const owner = canvasDraftGroupKey(draft);
     // Draf untuk project yang tidak ada di kanvas (tidak difokuskan) tidak ditampilkan.
     if (owner !== CANVAS_UNASSIGNED_KEY && !projectKeys.has(owner)) continue;
@@ -377,15 +385,34 @@ function layoutCombined(
   return { placed, shifts };
 }
 
+/** Draf terkirim yang chat-nya sudah ada meminjamkan tempatnya sampai settle menuliskannya. */
+function inheritDraftPlaces(input: CanvasModelInput) {
+  const heirs: CanvasDraftHeir[] = input.drafts.flatMap((draft) => {
+    const task = draft.sessionId
+      ? input.tree.tasks.find((item) => item.taskId === draft.sessionId)
+      : undefined;
+    return task ? [[`draft:${draft.id}`, taskFocusKey(task)] as const] : [];
+  });
+  return {
+    heirs,
+    branch: inheritCanvasBranch(input.branch, heirs),
+    positions: inheritCanvasKeys(input.positions, heirs),
+    sizes: inheritCanvasKeys(input.sizes, heirs),
+    parents: inheritCanvasKeys(input.parents, heirs),
+  };
+}
+
 export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
-  const { positions, sizes, parents, knownProjectIds } = input;
-  const { nodes, entries } = collectNodes(input);
+  const { knownProjectIds } = input;
+  const inherited = inheritDraftPlaces(input);
+  const { positions, sizes, parents, heirs } = inherited;
+  const { nodes, entries } = collectNodes({ ...input, parents });
   const tree = buildCanvasTree(entries, parents, (key) => {
     const projectId = projectIdOfKey(key);
     return projectId !== null && (!knownProjectIds || knownProjectIds.has(projectId));
   });
   const allNodes = new Map(nodes.map((node) => [node.key, node]));
-  const { branch, roots } = resolveBranch(tree, parents, allNodes, input.branch);
+  const { branch, roots } = resolveBranch(tree, parents, allNodes, inherited.branch);
 
   for (const node of nodes) {
     if (node.kind === "task") {
@@ -454,6 +481,7 @@ export function buildCanvasModel(input: CanvasModelInput): CanvasModel {
     branch,
     roots,
     shifts,
+    heirs,
     outsideAttention: nodes.filter(
       (node): node is CanvasTaskNode =>
         node.kind === "task" &&

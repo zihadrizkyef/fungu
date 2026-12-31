@@ -67,7 +67,8 @@ dan **Jalankan**.
    chat baru berikutnya mendapat id baru. Teks yang diketik sesudah submit milik sesi baru.
 4. Saat task dengan sesi itu ada di tree (tree penuh, bukan hanya yang difokuskan), record dihapus dan
    chat mewarisi induk kanvas, posisi, dan ukuran `draft:<id>`. Berlaku juga setelah reload.
-5. Selama `sending`/tertaut, node draf tidak bisa dibuka atau dihapus.
+5. Selama `sending`, draf tidak bisa dibuka atau dihapus. Draf tertaut yang chat-nya tidak pernah
+   muncul tetap bisa dihapus; membukanya membuka sesi tersebut.
 
 "Chat baru di sini" pada kelompok: permintaan induk dipakai saat **draf** pertama muncul, lalu
 diwarisi chat. Bila chat muncul tanpa pernah ada draf (kirim sebelum tersimpan), aturan lama berlaku.
