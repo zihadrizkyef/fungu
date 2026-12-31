@@ -13,7 +13,7 @@ import {
   ListTree,
   LoaderCircle,
   Moon,
-  Target,
+  Eye,
   X,
 } from "lucide-react";
 import { formatWorktreeLabel } from "@/managed-worktrees/index.js";
@@ -355,6 +355,8 @@ function GroupedTaskRowComponent({
           intl.formatMessage({ id }, values),
       }),
       screenshots: [],
+      // 右键的任务未必是当前打开的会话；带上它的 ID，模型只取这条会话的。
+      sessionId: task.taskId,
     });
     toast(intl.formatMessage({ id: "taskList.feedbackOpened" }));
   };
@@ -493,7 +495,7 @@ function GroupedTaskRowComponent({
                   showTooltip
                   testId={`task-done-${task.taskId}`}
                 >
-                  {focused ? <CircleCheck className="size-3.5" /> : <Target className="size-3.5" />}
+                  {focused ? <CircleCheck className="size-3.5" /> : <Eye className="size-3.5" />}
                 </TaskRowActionButton>
               ) : null}
               {canOpenFileTree ? (

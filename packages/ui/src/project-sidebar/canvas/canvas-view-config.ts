@@ -57,7 +57,7 @@ export interface CanvasViewProps {
    */
   activeWorkspaceKey: string;
   activeWorkspaceIdentity?: string;
-  onOpenFocus(): void;
+  onOpenFocus(project?: VirtualProject): void;
   onSelectTask: ProjectSidebarProps["onSelectTask"];
   onCreateTask?(): void;
   onOpenCommandCenter?(): void;

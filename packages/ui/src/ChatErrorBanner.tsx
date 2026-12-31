@@ -194,6 +194,7 @@ export function ChatErrorBanner({
   onReconnect,
   remoteKind,
   extraAction,
+  feedbackSessionId,
 }: {
   error: ZCodeUiError;
   /** Fungu: extra action button for this error (e.g. Claude login), shown before the details. */
@@ -207,6 +208,8 @@ export function ChatErrorBanner({
   onOpenModelSettings?: () => void;
   onOpenUpgrade?: () => void;
   modelConfigTarget?: ChatErrorBannerModelConfigTarget;
+  /** 报错所在的会话；反馈单据此只取这条会话的模型（侧栏会话的报错不能带成主会话的模型）。 */
+  feedbackSessionId?: string | null;
 }) {
   const { intl } = useZCodeIntl();
   const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
@@ -247,6 +250,7 @@ export function ChatErrorBanner({
           intl.formatMessage({ id }, values),
       }),
       screenshots: [],
+      ...(feedbackSessionId ? { sessionId: feedbackSessionId } : {}),
     });
     toast(intl.formatMessage({ id: "chat.error.feedbackOpened" }));
   };

@@ -32,6 +32,7 @@ import type {
   OpenScopedWorkflowRunSideTabRequest,
   OpenScopedWorkflowActorSessionSideTabRequest,
   OpenScopedWorkflowArtifactSideTabRequest,
+  OpenScopedAttachmentPreviewSideTabRequest,
   OpenScopedWorkflowWorkspaceSideTabRequest,
   WorkspaceSidePaneState,
 } from "@/lib/workspaceSidePane.js";
@@ -84,11 +85,6 @@ export interface CreateTaskOptions {
   promptDraftId?: string;
   /** Fungu：“新建 chat”意图，为 composer 预订新草稿 id；恢复类导航不带它。 */
   newPromptDraft?: boolean;
-  /**
-   * 在新的受管 worktree 中准备草稿（docs/git/worktree.md §3.2）：Host 立即创建 worktree，
-   * 草稿迁入后由用户照常发送。仅本地项目；远程由 Host 拒绝。
-   */
-  worktree?: { startRef?: string };
   /** 与 initialPrompt canonical 前缀对应的结构化 mention；仅用于编辑器展示。 */
   initialPromptMention?: ComposerMentionPrefill;
   /** 新任务落在哪个 workspace；缺省取活动 workspace。 */
@@ -376,6 +372,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleOpenWorkflowActorSession: (request: OpenScopedWorkflowActorSessionSideTabRequest) => void;
   handleOpenWorkflowWorkspace: (request: OpenScopedWorkflowWorkspaceSideTabRequest) => void;
   handleOpenWorkflowArtifact: (request: OpenScopedWorkflowArtifactSideTabRequest) => void;
+  handleOpenAttachmentPreview: (request: OpenScopedAttachmentPreviewSideTabRequest) => void;
   handleCloseCodeViewer: () => void;
   handleCloseGit: () => void;
   handleOpenNewSidePaneTab: () => void;

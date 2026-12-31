@@ -1,5 +1,7 @@
 # Fokus: sidebar hanya berisi yang kamu kerjakan
 
+> **2026-12-31:** dialog Fokus menjadi **History** dan "Lepas fokus" menjadi "Hide from canvas". Tampilan dan interaksinya ada di [fungu/history.md](fungu/history.md); dokumen ini tetap berlaku untuk penyimpanan dan aturan masuk/keluar daftar.
+
 > Fitur Fungu, selalu aktif (bukan mode, tidak ada sakelar). Spec untuk basis ZCode v4.0.0.
 
 ## Tujuan

@@ -33,7 +33,7 @@ datang dari kemiringan, bentuk, dan gerak.
 | Huruf pertama | Jamur melompat kecil sekali, tombol Kirim tumbuh; setelah itu diam |
 | Kirim | Spora dari tombol; pada prompt pertama jamur besar terbang ke baris "Working" |
 | Agent bekerja | Jamur kecil memantul tiap 1,15 detik di baris "Working" |
-| Giliran selesai | Salto terakhir. Dihentikan atau menunggu jawaban: tidak ada salto |
+| Giliran selesai | Salto terakhir. Dihentikan, menunggu jawaban, atau pindah chat: tidak ada salto |
 
 Aturan:
 
@@ -51,7 +51,7 @@ kirim pertama: DraftMushroom dilepas  -> gambarnya tetap memantul di tempat yang
                tidak muncul           -> memudar
 pindah chat:   DraftMushroom dilepas tanpa Kirim -> hilang begitu saja
 selesai:       WorkingMushroom dilepas -> simpan gambar + posisi
-               slot giliran: completed, commit yang sama -> salto
+               slot giliran: completed, commit yang sama, sesi + turn yang sama -> salto
 ```
 
 ## Pemilik di kode
@@ -69,3 +69,4 @@ selesai:       WorkingMushroom dilepas -> simpan gambar + posisi
 4. Ketik saat agent bekerja: jamur kerja diam.
 5. Kurangi gerak: tidak ada animasi posisi atau skala.
 6. Fokus keyboard terlihat pada kontrol di topi dan tombol Kirim.
+7. Saat agent bekerja, pindah ke chat lain yang sudah selesai: tidak ada salto.

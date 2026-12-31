@@ -208,17 +208,20 @@ function toRetryStatus(apiRetry: ApiRetryState): ZCodeApiRetryStatus {
 }
 
 function TurnChatLoadingSlot({
+  turn,
   apiRetry,
   eligible,
   completed,
   initialElapsedMs,
 }: {
+  /** Sesi + turn; turnId riwayat (hydrate-turn-N) berulang antar sesi. */
+  turn: string;
   apiRetry: ApiRetryState | null;
   eligible: boolean;
   completed: boolean;
   initialElapsedMs: number;
 }) {
-  useFinishSomersault(completed && !eligible);
+  useFinishSomersault(turn, completed && !eligible);
   const { intl, locale } = useZCodeIntl();
   const retryStatus = useMemo(() => (apiRetry ? toRetryStatus(apiRetry) : null), [apiRetry]);
   // 配置读取尚未发出模型请求，首次恢复就显示进度，避免用户误以为消息已发送。
@@ -233,7 +236,7 @@ function TurnChatLoadingSlot({
       : null;
   if (!visibleRetryStatus && !eligible) return null;
   return (
-    <div data-zcode-chat-loading-slot="true" className="min-h-5">
+    <div data-zcode-chat-loading-slot="true" data-fungu-turn={turn} className="min-h-5">
       {visibleRetryStatus ? (
         <ChatApiRetryStatus apiRetry={visibleRetryStatus} intl={intl} locale={locale} />
       ) : (
@@ -892,6 +895,7 @@ function ConversationTurnFlow({
           assistantCodeCommentProjectionEnabled={assistantCodeCommentProjectionEnabled}
         />
         <TurnChatLoadingSlot
+          turn={`${context.sessionId}:${unit.turnId}`}
           apiRetry={apiRetry}
           eligible={showLoading}
           completed={unit.workStatus?.state === "completed"}
@@ -973,6 +977,7 @@ function ConversationTurnFlow({
         />
       ))}
       <TurnChatLoadingSlot
+        turn={`${context.sessionId}:${unit.turnId}`}
         apiRetry={apiRetry}
         eligible={showLoading}
         completed={unit.workStatus?.state === "completed"}
@@ -1213,6 +1218,7 @@ function ConversationBackgroundResultWork({
         />
       ) : null}
       <TurnChatLoadingSlot
+        turn={`${context.sessionId}:${unit.turnId}`}
         apiRetry={apiRetry}
         eligible={showLoading}
         completed={unit.workStatus?.state === "completed"}
@@ -1438,9 +1444,11 @@ function ConversationTurnGroupImpl({
     : unit.assistantWorkRows.length > 0 ||
       unit.workSegments?.some((segment) => segment.workStatus?.state === "running") === true ||
       unit.workStatus?.state === "running";
+  // checkpoint 为胶囊实时更新文件事实；消息轮尾摘要必须等本轮终态，不能随首次修改提前出现。
+  const showFileSummary = !isOfficeMode && !unit.isRunning && Boolean(unit.header?.fileChanges);
   const hasAssistantTurnContent =
     hasAssistantWorkContent ||
-    Boolean(unit.header?.fileChanges) ||
+    showFileSummary ||
     canRenderAssistantActions ||
     hasHookActions ||
     showHighspeedOutputFooter ||
@@ -1533,7 +1541,7 @@ function ConversationTurnGroupImpl({
         data-turn-key={unit.key}
         data-highspeed-gradient={showHighspeedAnimatedGradient ? "true" : undefined}
         className={cn(
-          "relative mx-auto flex w-full flex-col gap-5 px-4 @md/conversation:px-6 pb-5",
+          "relative mx-auto flex w-full flex-col gap-5 px-[var(--v4-message-inline-padding,16px)] @md/conversation:px-[var(--v4-message-inline-padding,24px)] pb-5",
           startsWithoutUserBubble ? "pt-0" : "pt-14",
           showHighspeedAnimatedGradient && "highspeed-animated-gradient-text",
         )}
@@ -1617,7 +1625,7 @@ function ConversationTurnGroupImpl({
               完成后的结果摘要，必须等回复结束再跟随最终 assistant 正文收尾。 */}
             <CronAutomationTurnCards cards={cronAutomationTurnCards} context={context} />
             <OffPeakTurnCards cards={offPeakTurnCards} context={context} />
-            {!isOfficeMode && unit.header?.fileChanges ? (
+            {showFileSummary && unit.header ? (
               <ConversationFileSummaryPanel
                 header={unit.header}
                 context={context}

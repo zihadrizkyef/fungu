@@ -151,6 +151,7 @@ Status: `todo` (C0–C6, C8, dan C9 `done`; C7 `todo`). Satu task = satu sesi; b
 | C9 | Model subagent dari prompt: parameter `model` opsional di tool `Agent` (pola opencode), lihat bagian "Model subagent dari prompt (C9)" | done (2026-12-22; S1–S4, S6, S7 hijau; S5 jendela nyata ikut C7) | C3 | sedang |
 | C10 | Titik cache milik Fungu di pesan user terakhir (TTL 1 jam) dan matikan judul otomatis `claude`, lihat bagian "Titik cache milik Fungu dan judul otomatis (C10)" | done (2026-12-22; terukur live, lihat Log) | C8 | kecil |
 | C11 | Simpan dan lanjutkan sesi `claude` lintas giliran, lihat bagian "Sesi `claude` disimpan dan dilanjutkan (C11)" | done (2026-12-22) | C10 | sedang |
+| C12 | Agent memilih model dan effort subagent sendiri lewat deskripsi tool `Agent`, lihat bagian "Agent memilih model dan effort subagent sendiri (C12)" | done (2026-12-31; uji nyata tanpa jendela dengan Haiku, jendela belum) | C9 | kecil |
 
 ## Keputusan C1
 
@@ -208,7 +209,7 @@ Aturan:
 
 1. Tool `Agent` ZCode mendapat parameter opsional `model` (string `providerId/modelId`). Nama telanjang (`sonnet`) diselesaikan dalam provider sesi induk, sama seperti `subagent_model` workflow (`resolveModelReference`, katalog registri). ID yang tidak ada → tool gagal dengan pesan yang menyebut `ListModels`; tidak pernah jatuh diam-diam ke model induk (sejalan `subagent-selection.ts`).
 2. Prioritas: `model` panggilan > `modelSelection` profil > model induk. Override off-peak (`subagentModelOverride`) tetap menang atas semuanya seperti sekarang.
-3. Kekhawatiran upstream (komentar `contracts/src/tools/agent.ts`: tool call lama di riwayat terus menghasilkan override basi) ditangani dengan deskripsi parameter gaya opencode: isi hanya bila pengguna meminta model tertentu secara eksplisit, cari ID lewat `ListModels`. `ListModels` harus terjangkau dari induk Claude Agent (lewat ToolSearch Local bila tertunda).
+3. Kekhawatiran upstream (komentar `contracts/src/tools/agent.ts`: tool call lama di riwayat terus menghasilkan override basi) ditangani dengan deskripsi tool: pilih ulang model di setiap panggilan, jangan mengulang pilihan lama, cari ID lewat `ListModels` (larangan "hanya bila pengguna meminta" diganti C12). `ListModels` harus terjangkau dari induk Claude Agent (lewat ToolSearch Local bila tertunda).
 4. Berlaku untuk semua provider: perubahan skema di kode bersama tanpa cabang `claude-agent` (aturan 5). Pemetaan akun/kunci tetap lewat resolusi seleksi yang sama dengan profil.
 5. Skema `AgentInputSchema` dan `AgentInputWithBackgroundSchema` berubah bersama; urutan field lama dipertahankan dan `model` ditaruh terakhir agar cache prompt (C8) hanya pecah sekali.
 6. Model panggilan melekat pada subagent itu: melanjutkannya lewat `SendMessage` (termasuk setelah aplikasi dibuka ulang) tetap memakai model yang sama. Disimpan di task runtime dan `metadata.json`.
@@ -223,6 +224,18 @@ Skenario penerimaan:
 - S6: subagent bermodel panggilan yang sudah selesai dilanjutkan lewat `SendMessage` → tetap memakai model itu.
 - S7: `model` panggilan menang atas `model` profil agent.
 - S5 (jendela nyata, ikut C7): prompt "buat subagent haiku, cari tahu X" → panel subagent menunjukkan model haiku.
+
+## Agent memilih model dan effort subagent sendiri (C12)
+
+Diminta 2026-12-31: agent harus mandiri lewat deskripsi tool, tanpa memori atau profil khusus. Sebelumnya deskripsi melarang mengisi `model` tanpa permintaan pengguna dan tidak menyebut akhiran effort, sehingga agent memakai profil `sonnet-worker` yang gagal start karena tidak punya `thoughtLevel`.
+
+1. Agent utama boleh mengisi `model` tanpa diminta: model lebih murah untuk task yang sudah rinci, model lebih kuat atau effort lebih tinggi untuk penalaran sulit. Model atau effort yang disebut pengguna selalu menang.
+2. Format `providerId/modelId$effort`. Tanpa `$effort` berlaku [effort default](effort-default.md).
+3. Tetap di provider sesi kecuali pengguna menyebut provider lain. ID dan level diambil dari `ListModels`.
+4. Deskripsi tidak menyebut nama model tertentu sebagai rekomendasi, karena berlaku untuk semua provider.
+5. Deskripsi mengingatkan bahwa subagent tidak melihat percakapan, jadi batasan (mis. jangan commit) ditulis di prompt.
+
+Hanya teks tool yang berubah; resolusi model tetap milik C9. Penerimaan: prompt tanpa nama model untuk task yang rinci → agent memanggil `Agent` dengan `model` valid pada percobaan pertama.
 
 ## Log
 
@@ -289,3 +302,4 @@ Skenario penerimaan:
   | **Fungu C11** | **43.610** | **199.872** | **28 / 46 / 107** | **$0,20** |
 
   Tes live Sonnet juga membuktikan: hasil tool besar tidak ditulis ulang (35 token di awal giliran 2 dan 3), giliran yang dibatalkan diteruskan dari hasil tool terakhir, dan versi lama pesan yang diedit tidak terbaca. Belum diukur: sesi panjang nyata (puluhan giliran) dan perpindahan model di tengah sesi dengan Claude asli.
+- 2026-12-31 (C12): deskripsi tool `Agent` dan parameter `model` diubah; resolusi tidak disentuh. Tes: `tool-contracts` + `model-reference` 67 lulus, `claude-agent-subagent` 9 lulus (1 dilewati); `typecheck`, `lint`, `architecture:check --changed` lulus. Uji nyata tanpa jendela, induk Haiku: prompt "pilih sendiri model dan effort" → `ListModels`, lalu `claude-agent/haiku$low`; prompt "subagent haiku effort low" → `claude-agent/haiku$low`. Keduanya berhasil pada panggilan pertama. Belum diuji: agent memilih model tanpa diminta memilih, dan jendela aplikasi.

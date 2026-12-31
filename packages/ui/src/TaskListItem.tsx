@@ -9,7 +9,7 @@ import {
   ListTree,
   Moon,
   Pin,
-  Target,
+  Eye,
   Smartphone,
 } from "lucide-react";
 import { isCronTask, isOffPeakTask, type ZCodeTaskMeta } from "@zcode/shared";
@@ -460,7 +460,7 @@ export const MemoTaskItem = memo(function TaskListItem({
           onToggleFocus();
         }}
       >
-        {isFocused ? <CircleCheck className="size-3.5" /> : <Target className="size-3.5" />}
+        {isFocused ? <CircleCheck className="size-3.5" /> : <Eye className="size-3.5" />}
       </TaskRowActionButton>
     ) : null;
   const taskActionGroupNode =
@@ -881,6 +881,8 @@ export function TaskListItemContextMenuContent({
           intl.formatMessage({ id }, values),
       }),
       screenshots: [],
+      // 右键的任务未必是当前打开的会话；带上它的 ID，模型只取这条会话的。
+      sessionId: task.taskId,
     });
     toast(intl.formatMessage({ id: "taskList.feedbackOpened" }));
   }, [

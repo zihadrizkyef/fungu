@@ -20,7 +20,7 @@ const WORK_DEPARTURE_WINDOW_MS = 200;
 
 let sentAt = Number.NEGATIVE_INFINITY;
 let draftDeparture: WaitingMushroom | null = null;
-let workDeparture: MushroomSnapshot | null = null;
+let workDeparture: (MushroomSnapshot & { turn: string | undefined }) | null = null;
 
 export function rememberDraftDeparture(svg: SVGSVGElement): void {
   const sent = performance.now() - sentAt < SEND_WINDOW_MS;
@@ -30,7 +30,9 @@ export function rememberDraftDeparture(svg: SVGSVGElement): void {
 }
 
 export function rememberWorkDeparture(svg: SVGSVGElement): void {
-  workDeparture = takeSnapshot(svg);
+  const snapshot = takeSnapshot(svg);
+  const turn = svg.closest<HTMLElement>("[data-fungu-turn]")?.dataset.funguTurn;
+  workDeparture = snapshot ? { ...snapshot, turn } : null;
 }
 
 export function consumeDraftDeparture(): WaitingMushroom | null {
@@ -77,12 +79,14 @@ export function sendSpores(composer: HTMLElement | null): void {
 }
 
 /** Salto saat giliran yang barusan bekerja selesai; bukan saat dihentikan atau menunggu jawaban. */
-export function useFinishSomersault(completed: boolean): void {
+export function useFinishSomersault(turn: string, completed: boolean): void {
   useLayoutEffect(() => {
     if (!completed) return;
     const snapshot = workDeparture;
     workDeparture = null;
-    if (snapshot && performance.now() - snapshot.at < WORK_DEPARTURE_WINDOW_MS)
+    // Pindah chat melepas jamur kerja pada commit yang sama dengan terpasangnya giliran lama
+    // yang sudah selesai; tanpa pencocokan giliran, chat tujuan ikut memutar salto.
+    if (snapshot?.turn === turn && performance.now() - snapshot.at < WORK_DEPARTURE_WINDOW_MS)
       somersault(snapshot);
-  }, [completed]);
+  }, [turn, completed]);
 }

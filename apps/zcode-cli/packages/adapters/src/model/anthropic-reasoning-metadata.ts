@@ -1,7 +1,14 @@
 import type { ModelReasoningContentBlock } from "@zcode/contracts";
 
 type ReasoningTransformOptions = {
-  providerKind?: "openai" | "anthropic" | "openai-compatible" | "claude-agent" | "gateway" | "custom";
+  providerKind?:
+    | "openai"
+    | "anthropic"
+    | "openai-compatible"
+    | "claude-agent"
+    | "google"
+    | "gateway"
+    | "custom";
 };
 type ReasoningProviderOptions =
   | { providerOptions: Record<string, unknown> }

@@ -6,11 +6,11 @@ import {
   Clock,
   EyeOff,
   FolderPlus,
+  History,
   LayoutGrid,
   Maximize2,
   MessageSquarePlus,
   StickyNote,
-  Target,
 } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { VirtualProject } from "@/project-sidebar/contract.js";
@@ -33,6 +33,7 @@ export function CanvasProjectMenuItems({
   closeMenu,
   onMove,
   onToggleLater,
+  onOpenFocus,
   onUnfocus,
   onDeleteProject,
 }: {
@@ -45,6 +46,7 @@ export function CanvasProjectMenuItems({
   onMove(): void;
   /** Tanpa ini item Tandai nanti disembunyikan. */
   onToggleLater?: (() => void) | undefined;
+  onOpenFocus?: ((project: VirtualProject) => void) | undefined;
   onUnfocus(): void;
   onDeleteProject?: ((project: VirtualProject) => void) | undefined;
 }) {
@@ -71,6 +73,17 @@ export function CanvasProjectMenuItems({
           onSelect={() => {
             closeMenu();
             onToggleLater();
+          }}
+        />
+      ) : null}
+      {onOpenFocus ? (
+        <CanvasMenuItem
+          icon={<History className="size-3.5" aria-hidden="true" />}
+          label={intl.formatMessage({ id: "project.focusDialogTitle" })}
+          testId="fungu-canvas-menu-history-project"
+          onSelect={() => {
+            closeMenu();
+            onOpenFocus(project);
           }}
         />
       ) : null}
@@ -146,7 +159,7 @@ export function CanvasBackgroundMenuItems({
       />
       <hr />
       <CanvasMenuItem
-        icon={<Target className="size-3.5" aria-hidden="true" />}
+        icon={<History className="size-3.5" aria-hidden="true" />}
         label={`${text("project.focusDialogTitle")}...`}
         testId="fungu-canvas-menu-focus"
         onSelect={run(() => onOpenFocus?.())}
