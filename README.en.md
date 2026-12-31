@@ -9,7 +9,7 @@ Fungu is a personal AI coding workbench with desktop, browser, and terminal inte
 ## Relationship to ZCode
 
 - The agent harness (tools, MCP, permissions, subagents, todos, hooks, skills, plugins, providers) is used as-is from upstream. Fungu only adds features on top of it.
-- **Current upstream base: ZCode v4.0.0** (clean reset on 2026-11-24).
+- **Current upstream base: ZCode v4.2.0** (clean reset on 2026-11-24).
 - Fungu work from before the reset (node-tree canvas, Claude integration, and more) is kept on the `arsip/fungu-2026-11-24` branch. The pre-fork Fungu code lives on the `legacy-fungu` branch.
 - Code-level names have not been renamed: packages are still `@zcode/*`, the command is still `zcode`, environment variables are still `ZCODE_*`, and the data folder is still `.zcode/`. This document uses those original names because they are what actually runs.
 - Official ZCode services (accounts, Coding Plan, the official plugin marketplace, CDN, updates) still belong to upstream. Fungu does not operate them.

@@ -9,7 +9,7 @@ Fungu adalah workbench coding AI pribadi dengan aplikasi desktop, antarmuka brow
 ## Hubungan dengan ZCode
 
 - Harness agent (tool, MCP, izin, subagent, todo, hook, skill, plugin, provider) dipakai apa adanya dari upstream. Fungu hanya menambah fitur di atasnya.
-- **Basis upstream saat ini: ZCode v4.0.0** (reset bersih 2026-11-24).
+- **Basis upstream saat ini: ZCode v4.2.0** (reset bersih 2026-11-24).
 - Pekerjaan Fungu sebelum reset (kanvas node tree, integrasi Claude, dan lainnya) disimpan di branch `arsip/fungu-2026-11-24`. Kode Fungu lama sebelum fork ada di branch `legacy-fungu`.
 - Nama di kode belum diganti: paket tetap `@zcode/*`, perintah tetap `zcode`, variabel lingkungan tetap `ZCODE_*`, dan folder data tetap `.zcode/`. Dokumen ini memakai nama-nama asli itu karena memang itulah yang berjalan.
 - Layanan resmi ZCode (akun, Coding Plan, marketplace plugin resmi, CDN, pembaruan) tetap milik upstream. Fungu tidak mengelola layanan tersebut.

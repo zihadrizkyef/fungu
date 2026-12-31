@@ -4,7 +4,7 @@ import { SortableProjects } from "@/project-sidebar/SortableProjects.js";
 export { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
 export { useWebRemoteControlRendererActions } from "@/project-sidebar/useWebRemoteControlRendererActions.js";
 export { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
 import { Button } from "@/components/ui/button.js";
@@ -17,6 +17,7 @@ import type {
   Locale,
   Theme,
   RemoteProjectHost,
+  TaskRevealTarget,
 } from "@/project-sidebar/contract.js";
 import { useProjectPinIntent } from "@/project-sidebar/useProjectPinIntent.js";
 import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
@@ -45,8 +46,7 @@ export {
   useCanvasProjectSearchItems,
   type CanvasProjectSearchItem,
 } from "@/project-sidebar/canvas/canvas-project-search.js";
-// Fungu: palet Ctrl+K meminta sidebar memfokuskan project/chat lewat jembatan ini; preferensi
-// fokus tetap hanya ditulis ProjectSidebar (docs/fungu/cari-langsung-kanvas.md).
+// Fungu: jembatan fokus dari palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md).
 export {
   requestCanvasShowProject,
   requestCanvasNewChat,
@@ -72,6 +72,7 @@ import { applyCanvasProjectFocus, applyProjectFocus } from "@/project-sidebar/fo
 import { useTaskFocus } from "@/project-sidebar/useTaskFocus.js";
 import { FocusDialog } from "@/project-sidebar/FocusDialog.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
+import { matchesRevealTask, useRevealTaskInViewport } from "@/project-sidebar/task-reveal.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import { usePromptDraftActions } from "@/project-sidebar/usePromptDraftActions.js";
 import type { ChatComposerAttachment } from "@/lib/chatAttachments.js";
@@ -83,8 +84,6 @@ import {
 } from "@/project-sidebar/ProjectSidebarNode.js";
 import { ProjectCreation } from "@/project-sidebar/ProjectCreation.js";
 import { ProjectEditor } from "@/project-sidebar/ProjectEditor.js";
-import { ManagedWorktreesDialog } from "@/project-sidebar/ManagedWorktreesDialog.js";
-import { useManagedWorktreeService } from "@/project-sidebar/useManagedWorktrees.js";
 import { RemoteProjectPicker } from "@/project-sidebar/RemoteProjectPicker.js";
 import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
 import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
@@ -117,6 +116,7 @@ export type {
 export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebarProps) {
   const {
     tree: authoritativeTree,
+    factTree,
     directory,
     service,
     remoteService,
@@ -128,6 +128,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     preferences,
     groups,
     deviceNames,
+    revealRequest,
+    finishReveal,
   } = useProjectDirectory();
   const { tree: fullTree, pin } = useProjectPinIntent(authoritativeTree);
   // Fungu: sidebar hanya menampilkan daftar fokus (docs/project-focus.md);
@@ -215,19 +217,87 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   // dalam sidebar dan tetap tampil saat sidebar ditutup.
   const canvasSurfaceMode = Boolean(props.canvasSurfaceMode);
   const canvasSurfaceHost = props.canvasSurfaceHost ?? null;
+  const sidebarRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const activeTask = useZCodeSessionStore((state) =>
+    revealRequest
+      ? state.workspaces[props.workspaceIdentity?.trim() || props.workspacePath]?.activeTaskId
+      : null,
+  );
+  const revealRow =
+    revealRequest &&
+    revealRequest.view === view &&
+    view !== "unread" &&
+    activeTask &&
+    matchesRevealTask(
+      {
+        taskId: activeTask,
+        workspacePath: props.workspacePath,
+        workspaceIdentity: props.workspaceIdentity,
+      },
+      revealRequest.target,
+    )
+      ? (factTree.tasks.find(
+          (task) => !task.archived && matchesRevealTask(task, revealRequest.target),
+        ) ?? null)
+      : null;
+  const targetAddress = revealRow ? revealRequest?.target : undefined;
+  const targetHost = revealRow?.hostId;
+  const targetProject = revealRow?.projectId;
+  const targetPinned = revealRow?.pinned;
+  // 首发期间活动与标题会刷新行对象；只广播本次定位实际需要的稳定字段。
+  const revealTarget = useMemo<TaskRevealTarget | null>(
+    () =>
+      targetAddress &&
+      targetHost !== undefined &&
+      targetProject !== undefined &&
+      targetPinned !== undefined
+        ? { ...targetAddress, hostId: targetHost, projectId: targetProject, pinned: targetPinned }
+        : null,
+    [targetAddress, targetHost, targetProject, targetPinned],
+  );
+  const revealProject =
+    view === "projects" && revealTarget && !revealTarget.pinned && revealTarget.projectId
+      ? authoritativeTree.projects.find(
+          (project) =>
+            !project.deleted &&
+            project.id === revealTarget.projectId &&
+            project.hostId === revealTarget.hostId,
+        )
+      : undefined;
+  const completeReveal = useCallback(() => {
+    if (revealRequest) finishReveal(revealRequest);
+  }, [revealRequest, finishReveal]);
+  useLayoutEffect(() => {
+    if (!revealRequest) return;
+    if (
+      !revealTarget ||
+      (view === "projects" &&
+        revealTarget.projectId &&
+        !revealTarget.pinned &&
+        (!revealProject || availability.get(projectKey(revealProject))?.online === false))
+    ) {
+      completeReveal();
+      return;
+    }
+    if (revealProject && !preferences.isExpanded(revealProject))
+      preferences.setExpanded(revealProject, true);
+  }, [revealRequest, revealTarget, revealProject, availability, preferences, view, completeReveal]);
+  // 分组接纳独立于首发屏障；等真实分组投影出现，不先滚到临时顶层行。
+  const groupReady =
+    view !== "grouped" ||
+    !revealTarget ||
+    revealTarget.pinned ||
+    !revealRequest?.expectedGroupId ||
+    groups.parents.get(taskGroupKey(revealTarget)) === revealRequest.expectedGroupId;
+  const reveal = groupReady ? revealTarget : null;
+  useRevealTaskInViewport(sidebarRef, scrollRef, reveal, Boolean(revealRequest), completeReveal);
   const [groupedToolbar, setGroupedToolbar] = useState<HTMLDivElement | null>(null);
   const [groupedSticky, setGroupedSticky] = useState<HTMLDivElement | null>(null);
   const [editor, setEditor] = useState<{
     project: VirtualProject | null;
   } | null>(null);
   const [creating, setCreating] = useState(false);
-  const [worktreeProject, setWorktreeProject] = useState<VirtualProject | null>(null);
-  const managedWorktreeService = useManagedWorktreeService();
-  // 入口条件：桌面、非手机远控壳、Host 提供服务；是否 Git 仓库交给弹窗空状态表达。
-  const canManageWorktrees = Boolean(
-    managedWorktreeService && props.isDesktop && !props.isWebRemoteControl,
-  );
   // 当前任务只影响远端“创建项目”的默认设备；分组继承在点击时读，
   // 避免本地会话/草稿切换让全部项目的菜单与 Tooltip 重渲染。
   const hasActiveRemoteTask = useZCodeSessionStore((state) =>
@@ -341,6 +411,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   }, [promptDrafts]);
   const taskPresentation = useMemo(
     () => ({
+      revealTask: reveal,
       isWebRemoteControl: props.isWebRemoteControl,
       activeWorkspaceKey: props.workspaceIdentity?.trim() || props.workspacePath,
       mobileActiveTaskKey,
@@ -355,6 +426,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       onDeletePromptDraft: deleteDraft,
     }),
     [
+      reveal,
       props.isWebRemoteControl,
       props.workspacePath,
       props.workspaceIdentity,
@@ -417,7 +489,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       onEdit={setEditor}
       onViewFiles={openFiles}
       remoteActions={remoteSync.actions}
-      onOpenWorktrees={canManageWorktrees ? setWorktreeProject : undefined}
     />
   );
   const openSettings = useCallback(() => {
@@ -452,7 +523,11 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   return (
     <ProjectTaskListContext.Provider value={taskPresentation}>
       <SidebarTooltipProvider>
-        <aside data-testid={TID_SIDEBAR} className="flex h-full min-h-0 flex-col overflow-hidden">
+        <aside
+          ref={sidebarRef}
+          data-testid={TID_SIDEBAR}
+          className="flex h-full min-h-0 flex-col overflow-hidden"
+        >
           {/* Fungu: di mode kanvas sidebar adalah panel mengambang yang sudah berada di bawah top
               overlay, jadi strip drag setinggi title bar tidak diperlukan. */}
           {canvasSurfaceMode ? null : (
@@ -699,15 +774,6 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               onDeleted={refresh}
             />
           ) : null}
-          {worktreeProject && managedWorktreeService ? (
-            <ManagedWorktreesDialog
-              key={projectKey(worktreeProject)}
-              project={worktreeProject}
-              service={managedWorktreeService}
-              onClose={() => setWorktreeProject(null)}
-              onOpenTask={onSelectTask}
-            />
-          ) : null}
           {focusDialogOpen ? (
             <FocusDialog
               tree={fullTree}
@@ -730,3 +796,4 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
 });
 
 export { ComposerSubmissionPendingContext } from "@/project-sidebar/ComposerSubmissionPendingContext.js";
+export { ProjectFolderIcon } from "./ProjectFolderIcon.js";
