@@ -99,6 +99,16 @@ export function applyEarlyDataBaseDirBootstrap(): string | null {
   const settingsFile = funguDefault.dataBaseDir
     ? join(funguDefault.dataBaseDir, ".zcode", "v2", "setting.json")
     : resolveBootstrapSettingsFile();
+  // Fungu: Host menulis penunjuk folder data ke berkas yang sama dengan yang dibaca di sini,
+  // bukan ke ~/.zcode milik ZCode asli (docs/fungu/identitas-dan-isolasi.md).
+  const pointerRoot =
+    funguDefault.dataBaseDir ??
+    (ZCODE_PRODUCT_FLAVOR === "fungu" ? process.env.ZCODE_DATA_BASE_DIR?.trim() : undefined);
+  if (pointerRoot) {
+    process.env.FUNGU_DATA_POINTER_FILE = join(pointerRoot, ".zcode", "v2", "setting.json");
+  } else {
+    delete process.env.FUNGU_DATA_POINTER_FILE;
+  }
   const dataBaseDir = readBootstrapDataBaseDirFromDisk(settingsFile) ?? funguDefault.dataBaseDir;
   if (dataBaseDir) {
     // 启动早期就把 dataBaseDir 注入进来，避免 logger / crashReporter 先按默认 HOME 建目录，

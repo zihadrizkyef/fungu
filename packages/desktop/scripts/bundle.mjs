@@ -772,7 +772,9 @@ async function main() {
   }
 
   if (!skipBuild) {
-    run(pnpmCommand, ["build"], buildEnv);
+    // 修复原因：`build` 脚本自带 prepare:runtime-assets，上一步已跑过时再调它会把资产准备
+    // 重复执行一遍（约 4 分钟）。--skip-prepare 时保持原行为。
+    run(pnpmCommand, [skipPrepare ? "build" : "build:no-runtime-assets"], buildEnv);
   }
 
   await runTimedAsync("bundle:electron-builder", () =>

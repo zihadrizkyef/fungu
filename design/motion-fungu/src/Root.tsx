@@ -8,6 +8,7 @@ import {SceneClaude} from './scenes/SceneClaude';
 import {SceneOutro} from './scenes/SceneOutro';
 import {Backdrop} from './components/Backdrop';
 import {Format} from './layout';
+import {FunguShowcase, SHOWCASE_FRAMES} from './showcase/Showcase';
 
 const FPS = 30;
 
@@ -41,6 +42,15 @@ const StillPetaSelesaiTall: React.FC = () => <Frame scene={ScenePeta} at={572} d
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition
+      id="FunguShowcase"
+      component={FunguShowcase}
+      durationInFrames={SHOWCASE_FRAMES}
+      fps={FPS}
+      width={1920}
+      height={1080}
+      defaultProps={{lang: 'id' as const}}
+    />
     <Composition
       id="FunguDemo"
       component={Wide}

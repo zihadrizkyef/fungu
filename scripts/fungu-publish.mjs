@@ -14,6 +14,7 @@ const root = join(homedir(), "Documents", "Claude", "Fungu-worktrees");
 const logPath = join(root, "_rilis.log");
 const statusPath = join(root, "_rilis-status.json");
 const dryRun = process.argv.includes("--dry-run");
+const buildModeFlag = "--agent-build-mode=";
 
 function isPidAlive(pid) {
   try {
@@ -47,6 +48,10 @@ async function printLogTail(lineCount) {
 
 // Proses latar: menjalankan skrip rilis, menulis log lengkap, lalu mencatat hasilnya.
 async function runWorker() {
+  const buildModeArg = process.argv.find((arg) => arg.startsWith(buildModeFlag));
+  if (buildModeArg) {
+    process.env.ZCODE_DESKTOP_AGENT_BUILD_MODE = buildModeArg.slice(buildModeFlag.length);
+  }
   const log = await open(logPath, "w");
   const status = { state: "running", pid: process.pid, dryRun, startedAt: Date.now() };
   const beat = () => writeStatus({ ...status, heartbeatAt: Date.now() });
@@ -88,6 +93,9 @@ async function startWorker() {
   const commandLine = [process.execPath, scriptPath].map((part) => `"${part}"`);
   commandLine.push("--worker");
   if (dryRun) commandLine.push("--dry-run");
+  // Proses WMI tidak mewarisi env pemanggil, jadi mode build diteruskan sebagai argumen.
+  const buildMode = process.env.ZCODE_DESKTOP_AGENT_BUILD_MODE;
+  if (buildMode === "pnpm" || buildMode === "turbo") commandLine.push(`${buildModeFlag}${buildMode}`);
   const command = [
     "$ErrorActionPreference = 'Stop'",
     "$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }",

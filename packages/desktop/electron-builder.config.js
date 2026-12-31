@@ -499,6 +499,7 @@ async function stripPackagedSourcemapReferences(context) {
       process.env.ZCODE_PRUNE_PACKAGED_PLATFORM_DEPENDENCIES === "1"
         ? (stagingDir) => pruneIncompatiblePlatformPackages(stagingDir, targetPlatform)
         : null,
+    targetPlatformKey: targetPlatform.key,
   });
 }
 

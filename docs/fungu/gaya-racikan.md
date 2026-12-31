@@ -86,6 +86,7 @@ ditambah pendar. Chat aktif = `is-active` ([kanvas.md](kanvas.md)).
   tali, cincin, dan pendar kartu tidak ada.
 - Colokan tali di kartu berada di tengah vertikal tepi kiri kartu (dipilih user 2026-12-29;
   sebelumnya 26px dari tepi atas, sejajar judul chat).
+- Selama panel chat diubah ukurannya, tali dan bingkai cahaya menempel di kartu pada frame yang sama.
 - Pemilik: `canvas-active-rope.tsx`. Posisi kartu dibaca dari DOM (`#conversation-column`), tanpa state
   baru di Shell.
 

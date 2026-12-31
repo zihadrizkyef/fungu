@@ -1367,7 +1367,8 @@ app
 app.on("will-quit", () => webRemoteControlManager.disposeNotifications());
 registerChromeExtensionIpcHandlers({ bridge: chromeExtensionBrowserBridge, logger });
 // E2E 运行不监听扩展端口：开发者本机 Chrome 若装了扩展，会连进测试实例并改变 browser discovery 结果。
-if (!process.env.ZCODE_E2E_RUN_ID?.trim()) {
+// Fungu: port dan id aplikasinya sama dengan ZCode asli (docs/fungu/identitas-dan-isolasi.md).
+if (!process.env.ZCODE_E2E_RUN_ID?.trim() && ZCODE_PRODUCT_FLAVOR !== "fungu") {
   void app.whenReady().then(async () => {
     await chromeExtensionBrowserBridge.start();
     // 用户已加载过扩展时，把稳定目录同步到当前 App 版本；Chrome 下次重启扩展即生效。

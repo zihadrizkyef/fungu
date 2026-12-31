@@ -74,6 +74,8 @@ function run(command, args) {
           ...process.env,
           ZCODE_ENV: requestedEnv,
           ZCODE_DESKTOP_AGENT_BYTECODE: agentBytecode ? "1" : "0",
+          // Fungu: build agent lewat cache turbo; isi "pnpm" untuk build penuh.
+          ZCODE_DESKTOP_AGENT_BUILD_MODE: process.env.ZCODE_DESKTOP_AGENT_BUILD_MODE ?? "turbo",
           ...computerUseDevEnv,
         },
         process.execPath,

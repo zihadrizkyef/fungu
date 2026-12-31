@@ -18,3 +18,10 @@ loadFont({
   weight: '400 700',
   format: 'woff2',
 });
+
+loadFont({
+  family: 'Fredoka',
+  url: staticFile('fonts/Fredoka-Variable.woff2'),
+  weight: '300 700',
+  format: 'woff2',
+});

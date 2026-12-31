@@ -1,10 +1,21 @@
 ## Proyek: Fungu (fork ZCode)
 
-- Repo ini adalah **Fungu**, fork pribadi dari [ZCode](https://github.com/zai-org/ZCode) dengan basis upstream ZCode v4.0.0. Ringkasan fork, daftar fitur tambahan, dan cara sinkron upstream ada di [README.md](README.md#hubungan-dengan-zcode).
+Fungu adalah aplikasi desktop untuk mengerjakan banyak proyek dengan AI di satu kanvas. Tiap proyek tampil sebagai jamur, tiap chat sebagai cabangnya. Yang bekerja dikelilingi pita cahaya, yang butuh jawaban pengguna menyala. Pengguna memakai langganan AI miliknya (Claude, GLM, Qwen), model gratis opencode, atau API key. Rasanya sengaja dibuat "fun, game, lucu", dan jalur utamanya harus terlihat di layar tanpa perlu dihafal.
+
+| Butuh | Baca |
+| --- | --- |
+| Fungu dari sisi pengguna | [README.md](README.md) |
+| Setup, build, konfigurasi, packaging, struktur repo, sinkron upstream | [docs/fungu/pengembangan.md](docs/fungu/pengembangan.md) |
+| Daftar fitur beserta spec-nya | [docs/fungu/fitur.md](docs/fungu/fitur.md) |
+| Gaya visual | [docs/fungu/gaya-racikan.md](docs/fungu/gaya-racikan.md) |
+| Video README | [docs/fungu/motion-marketing.md](docs/fungu/motion-marketing.md) |
+
+- Repo ini adalah fork pribadi dari [ZCode](https://github.com/zai-org/ZCode). Versi basis upstream dan cara sinkronnya ada di [pengembangan.md](docs/fungu/pengembangan.md#hubungan-dengan-zcode).
+- **README.md dan README.en.md hanya untuk pengguna**: bahasa sehari-hari, tanpa perintah build, nama paket, atau spec. Hal teknis masuk ke berkas di tabel atas.
 - Nama di kode tetap milik upstream (`@zcode/*`, perintah `zcode`, `ZCODE_*`, `.zcode/`). Jangan mengganti nama itu sebagai bagian dari tugas lain; penggantian nama di kode adalah tugas tersendiri.
 - **Fungu = ZCode + Project Management + Langganan Claude.** Definisi lengkap ada di [docs/fungu/README.md](docs/fungu/README.md).
 - Dokumen Fungu hanya di `docs/fungu/`; sisa `docs/` milik upstream ZCode.
-- Setiap fitur Fungu baru: tulis spec di `docs/fungu/` lalu tambahkan barisnya ke tabel "Fitur tambahan Fungu" di README.md dan README.en.md. Usahakan perubahan pada file upstream tetap kecil agar sinkron berikutnya mudah.
+- Setiap fitur Fungu baru: tulis spec di `docs/fungu/` lalu tambahkan barisnya ke tabel di [fitur.md](docs/fungu/fitur.md) dan [fitur.en.md](docs/fungu/fitur.en.md). README hanya disentuh bila fiturnya layak ditonjolkan ke pengguna. Usahakan perubahan pada file upstream tetap kecil agar sinkron berikutnya mudah.
 - Pekerjaan Fungu sebelum reset ada di branch `arsip/fungu-2026-11-24`; pakai sebagai acuan, jangan dipulihkan tanpa diminta.
 - Push ke `main` setiap kali satu fitur selesai agar dua laptop tetap sinkron. Kapan cek lengkap dijalankan ditentukan pengguna lewat prompt, bukan oleh agent ([pre-push](docs/testing/pre-push-hook.md)):
   - **Default (prompt tidak meminta test):** push cepat dengan `git push`, tanpa pengecekan. Untuk perubahan kode tetap jalankan `pnpm typecheck` dan `pnpm lint` sebelum commit; perubahan dokumen saja tidak perlu pengecekan.

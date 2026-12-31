@@ -140,6 +140,8 @@ if (!skipBuild) {
     ZCODE_ENV: "production",
     // Wajib agar build memuat alur auto-update (build-time capability).
     ZCODE_AUTO_UPDATE: "1",
+    // Build agent lewat cache turbo; isi "pnpm" untuk build penuh tanpa cache.
+    ZCODE_DESKTOP_AGENT_BUILD_MODE: process.env.ZCODE_DESKTOP_AGENT_BUILD_MODE ?? "turbo",
     [pathKey]: `${system32};${process.env[pathKey] ?? ""}`,
   });
 }
