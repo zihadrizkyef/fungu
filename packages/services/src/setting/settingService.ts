@@ -35,6 +35,7 @@ import { isEffectiveDevelopmentNodeEnv } from "../runtime-tools/nodeEnv.js";
 import { maybeThrowInjectedFsFault } from "../fs/fsFaultInjection.js";
 import {
   atomicWriteText,
+  readJsonObjectFileForUpdate,
   withAtomicFileLock,
   type AtomicWriteTextOptions,
 } from "../fs/atomicFileUtils.js";
@@ -75,13 +76,21 @@ function bootstrapSettingsFile(): string {
   return join(resolveUserHomeDir(), ".zcode", "v2", "setting.json");
 }
 
+/**
+ * Fungu: berkas penunjuk folder data (diisi Main). Kosong = perilaku upstream, penunjuk berada di
+ * setting.json bersama. Lihat docs/fungu/identitas-dan-isolasi.md.
+ */
+function dataPointerFile(): string {
+  return process.env.FUNGU_DATA_POINTER_FILE?.trim() || bootstrapSettingsFile();
+}
+
 export function verifyConfiguredDataDirectoryMigrationOnStartup(
   onCheck?: () => void,
   onCorruptSelected?: (path: string) => Promise<void>,
 ): Promise<void> {
   return verifyDataDirectoryMigrationOnStartup(
     getDataBaseDir(),
-    bootstrapSettingsFile(),
+    dataPointerFile(),
     onCheck,
     onCorruptSelected,
   );
@@ -358,6 +367,7 @@ async function writeSettingsAt(
   enterCommitPhase: () => void = () => undefined,
   commitAccountSelection = false,
   migration?: { selectionId?: string; runRename?: AtomicWriteTextOptions["runRename"] },
+  keepDataPointer = false,
 ): Promise<void> {
   const settingsDir = dirname(settingsFile);
   log("writing settings to:", settingsFile, JSON.stringify(settings));
@@ -380,6 +390,10 @@ async function writeSettingsAt(
       : raw.dataBaseDir === settings.dataBaseDir
         ? raw.dataDirectorySelectionId
         : undefined,
+    // Fungu: penunjuk di berkas bersama milik ZCode asli, biarkan apa adanya.
+    ...(keepDataPointer
+      ? { dataBaseDir: raw.dataBaseDir, dataDirectorySelectionId: raw.dataDirectorySelectionId }
+      : {}),
   };
   // 旧 Team 尚待 OAuth 补组织时，schema 的默认 {} 不是用户的新选择。
   // 普通偏好保存必须保留新字段缺席；只有迁移提交或用户显式选连接才结束旧导入。
@@ -430,6 +444,8 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
   // 原因：每次 IO 动态读 HOME 会让旧异步投影写进后来实例的目录。
   // 在实例创建时取值，既支持测试/Host 注入，也让读取、文件锁与替换始终同源。
   const settingsFile = bootstrapSettingsFile();
+  const pointerFile = dataPointerFile();
+  const separatePointer = pointerFile !== settingsFile;
   // Fungu-owned settings live in Fungu's own data root so the upstream ZCode app (which shares
   // HOME's setting.json) cannot strip them; see FUNGU_OWNED_SETTING_KEYS.
   const funguSettingsFile = join(getAppConfigDir(), "setting.fungu.json");
@@ -480,15 +496,20 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
       shouldCommit,
       enterCommitPhase,
       commitAccountSelection,
+      undefined,
+      separatePointer,
     );
   };
   const readSettingsWithMetaAndFunguOverlay = async () => {
     const result = await readSettingsWithMeta();
     const overlay = await readFunguOwnedSettingsFile(funguSettingsFile);
+    const pointer = separatePointer
+      ? { dataBaseDir: (await readJsonObjectFileForUpdate(pointerFile)).dataBaseDir }
+      : {};
     return {
       result,
       // Kunci Fungu dari berkas Fungu menang atas nilai (sisa) di setting.json.
-      settings: { ...result.settings, ...overlay } as AppSettings,
+      settings: { ...result.settings, ...overlay, ...pointer } as AppSettings,
       // Nilai lama yang masih ada di setting.json perlu disalin ke berkas Fungu sebelum
       // penyimpanan berikutnya membuangnya dari setting.json.
       needsFunguSeed: FUNGU_OWNED_SETTING_KEYS.some(
@@ -545,7 +566,7 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
   ): Promise<void> => {
     const currentBaseDir = getDataBaseDir();
     const dataBaseDir = newDir?.trim() || undefined;
-    const targetBaseDir = dataBaseDir ?? dirname(dirname(getSettingsDir()));
+    const targetBaseDir = dataBaseDir ?? dirname(dirname(dirname(pointerFile)));
     const validation = validateDataBaseDirTarget(targetBaseDir);
     if (!validation.ok) {
       // 安装器会清理旧安装目录；必须在创建迁移产物前拦截。
@@ -557,8 +578,9 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
       enqueueSettingsWrite(async (shouldCommit, enterCommitPhase) => {
         let committing = false;
         try {
+          await mkdir(dirname(pointerFile), { recursive: true });
           await copyDataDirectory(currentBaseDir, targetBaseDir, {
-            bootstrapSettingsFile: settingsFile,
+            bootstrapSettingsFile: pointerFile,
             confirmedTarget,
             // 修复原因（ZCT-2120723935487688704）：密钥按凭据路径登记，必须在指针提交前复制密钥。
             prepareCommit: async () => {
@@ -566,6 +588,15 @@ export function createSettingServiceWithMigrations(dependencies: SettingServiceD
             },
             commit: async (selectionId, runRename) => {
               committing = true;
+              if (separatePointer) {
+                const raw = await readJsonObjectFileForUpdate(pointerFile);
+                const next = { ...raw, dataBaseDir, dataDirectorySelectionId: selectionId };
+                await atomicWriteText(pointerFile, JSON.stringify(next, null, 2), {
+                  useFileLock: false,
+                  runRename,
+                });
+                return;
+              }
               const merged = appSettingsSchema.parse({ ...(await readSettings()), dataBaseDir });
               await writeSettingsAt(
                 settingsFile,
