@@ -14,6 +14,7 @@ export const projectSidebarModule = {
     "remote-connection-flow",
     "data-sync",
     "ui-motion",
+    "fungu-mushroom",
     "managed-worktree-ui",
     // 分组会话行复用同一张悬停卡片（docs/ui/task-row-hover-details.md）。
     "task-row-hover",

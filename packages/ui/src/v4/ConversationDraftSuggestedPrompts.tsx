@@ -289,7 +289,7 @@ export function ConversationDraftSuggestedPrompts({
     <div
       data-v4-draft-suggested-prompts="true"
       className={cn(
-        "w-full min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "w-full min-w-0 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className,
       )}
     >
@@ -318,7 +318,7 @@ export function ConversationDraftSuggestedPrompts({
                   title={label}
                   disabled={!onSelect || disabled}
                   onClick={onSelect ? () => onSelect(item) : undefined}
-                  className="zcode-draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg px-3 text-left text-ui-caption font-normal leading-4.5 text-foreground"
+                  className="zcode-draft-prompt-waterfall fungu-chip h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-full px-3.5 text-left text-ui-caption font-normal leading-4.5 text-foreground"
                   style={
                     {
                       "--zcode-draft-prompt-waterfall-delay": `${index * 65}ms`,

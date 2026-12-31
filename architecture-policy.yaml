@@ -317,6 +317,8 @@ modules:
       - data-sync
       - managed-worktree-ui
       - ui-motion
+      # Fungu: topi composer sewarna node project (docs/fungu/composer-jamur.md).
+      - fungu-mushroom
       # 分组会话行复用同一张悬停卡片（docs/ui/task-row-hover-details.md）。
       - task-row-hover
       # 主导航挂 nav.primary 插槽组件（docs/plugins/extension-host.md §16.4）。
@@ -2396,6 +2398,17 @@ modules:
     publicEntrypoints:
       - packages/ui/src/motion-presence/index.ts
       - packages/ui/src/motion-presence/contract.ts
+    layers:
+      ui: .
+  # Fungu: jamur composer (docs/fungu/composer-jamur.md).
+  - id: fungu-mushroom
+    roots:
+      - packages/ui/src/fungu-mushroom
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/ui/src/fungu-mushroom/index.ts
+      - packages/ui/src/fungu-mushroom/contract.ts
     layers:
       ui: .
 

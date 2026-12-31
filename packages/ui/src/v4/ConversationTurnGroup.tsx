@@ -53,6 +53,7 @@ import {
   readOffPeakCreateTaskSummary,
   type OffPeakCreateTaskSummary,
 } from "@/ToolCallBlocks/renderers/offpeak-create.js";
+import { useFinishSomersault } from "@/fungu-mushroom/index.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { HighspeedShareDialog } from "@/highspeed/HighspeedShareNoticeCard.js";
 import { isHighspeedShareEligible } from "@/highspeed/highspeedShare.js";
@@ -209,12 +210,15 @@ function toRetryStatus(apiRetry: ApiRetryState): ZCodeApiRetryStatus {
 function TurnChatLoadingSlot({
   apiRetry,
   eligible,
+  completed,
   initialElapsedMs,
 }: {
   apiRetry: ApiRetryState | null;
   eligible: boolean;
+  completed: boolean;
   initialElapsedMs: number;
 }) {
+  useFinishSomersault(completed && !eligible);
   const { intl, locale } = useZCodeIntl();
   const retryStatus = useMemo(() => (apiRetry ? toRetryStatus(apiRetry) : null), [apiRetry]);
   // 配置读取尚未发出模型请求，首次恢复就显示进度，避免用户误以为消息已发送。
@@ -890,6 +894,7 @@ function ConversationTurnFlow({
         <TurnChatLoadingSlot
           apiRetry={apiRetry}
           eligible={showLoading}
+          completed={unit.workStatus?.state === "completed"}
           initialElapsedMs={unit.workStatus?.durationMs ?? 0}
         />
       </div>
@@ -970,6 +975,7 @@ function ConversationTurnFlow({
       <TurnChatLoadingSlot
         apiRetry={apiRetry}
         eligible={showLoading}
+        completed={unit.workStatus?.state === "completed"}
         initialElapsedMs={unit.workStatus?.durationMs ?? 0}
       />
     </div>
@@ -1209,6 +1215,7 @@ function ConversationBackgroundResultWork({
       <TurnChatLoadingSlot
         apiRetry={apiRetry}
         eligible={showLoading}
+        completed={unit.workStatus?.state === "completed"}
         initialElapsedMs={unit.workStatus?.durationMs ?? 0}
       />
     </Collapsible>

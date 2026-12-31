@@ -1,5 +1,8 @@
 # Logo Fungu di draft kosong
 
+Status: digantikan [composer-jamur.md](composer-jamur.md) pada 2026-12-31. Garis jamur di belakang
+sapaan sudah tidak ada; isi di bawah hanya riwayat.
+
 ## Tujuan
 
 - Area draft/kosong chat (sapaan waktu + kotak input composer) tidak lagi menampilkan watermark "Z" milik ZCode. Latar sapaan memakai logo Fungu: jamur dari `design/ikon/fungu-ikon.svg`.

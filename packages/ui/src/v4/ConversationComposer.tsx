@@ -1,6 +1,7 @@
 import { ComposerStatusRow } from "@/v4/ConversationStatusPanel.js";
 import { AnimatePresence, motion } from "motion/react";
 import { Presence, PresenceItem, PresenceList } from "@/motion-presence/index.js";
+import { sendSpores, useDraftMushroomNudge } from "@/fungu-mushroom/index.js";
 import type { SessionLifecycleSnapshot } from "@zcode/shared";
 import {
   WorkspaceHookPendingIndicator,
@@ -203,10 +204,7 @@ import {
   serializeComposerPromptContexts,
 } from "@/v4/composer/composerPromptContexts.js";
 import { useCodeCommentContexts } from "@/v4/composer/useCodeCommentContexts.js";
-import {
-  withdrawnInputContent,
-  type WithdrawnInputRequest,
-} from "@/composer-edit-mode/index.js";
+import { withdrawnInputContent, type WithdrawnInputRequest } from "@/composer-edit-mode/index.js";
 import { useWebElementContexts } from "@/v4/composer/useWebElementContexts.js";
 import {
   webElementScreenshotFiles,
@@ -1537,6 +1535,8 @@ function ConversationComposerImpl({
   const canStop = Boolean(snapshot?.control.canStop);
   const modifiedEnterReversesDelivery = modifiedEnterSubmits && canStop;
   const hasText = textPresence.trimmed;
+  const composerRootRef = useRef<HTMLDivElement>(null);
+  useDraftMushroomNudge(composerRootRef, hasText);
   const hasDraftToSubmit =
     hasText ||
     hasAttachments ||
@@ -2173,6 +2173,7 @@ function ConversationComposerImpl({
       const reverseDelivery = reversePointerDeliveryRef.current;
       reversePointerDeliveryRef.current = false;
       const followupMode = snapshotRef.current?.config.followupMode;
+      sendSpores(composerRootRef.current);
       void submit(
         undefined,
         undefined,
@@ -3023,10 +3024,12 @@ function ConversationComposerImpl({
                     size="icon-md"
                     onClick={handleStopClick}
                     data-testid={TID_V4_STOP}
-                    className="rounded-full"
+                    data-fungu-send="stop"
                     aria-label={stopTooltipTitle}
                   >
-                    <SquareIcon className="size-4 fill-current" />
+                    <span className="fungu-send-cap">
+                      <SquareIcon className="size-3.5 fill-current" />
+                    </span>
                     <span className="sr-only">{stopTooltipTitle}</span>
                   </Button>
                 </ControlHintTooltip>
@@ -3045,9 +3048,16 @@ function ConversationComposerImpl({
                     onClick={handleSendButtonClick}
                     data-testid={TID_V4_COMPOSER_SEND}
                     aria-label={resolvedSendTooltipTitle}
-                    className="fungu-send cursor-pointer gap-1 text-ui-base"
+                    data-fungu-send=""
+                    className="cursor-pointer text-ui-base"
                   >
-                    {pending ? <Spinner className="size-4" /> : <ArrowUpIcon className="size-4" />}
+                    <span className="fungu-send-cap">
+                      {pending ? (
+                        <Spinner className="size-4" />
+                      ) : (
+                        <ArrowUpIcon className="size-4" />
+                      )}
+                    </span>
                     <span className="sr-only">{resolvedSendTooltipTitle}</span>
                   </Button>
                 </ControlHintTooltip>
@@ -3204,6 +3214,9 @@ function ConversationComposerImpl({
     // 视觉上会被误认为输入卡标题栏；将 surface 边界收窄到工作区头和编辑器后，桌面与手机
     // Web 仍共享同一 DOM 顺序，同时恢复错误提示与输入卡之间的独立层级。
     <div
+      ref={composerRootRef}
+      data-fungu-composer=""
+      data-fungu-composer-writing={hasText ? "" : undefined}
       data-testid={TID_V4_COMPOSER}
       data-input-routing={mode}
       aria-hidden={isBlockedByInteraction ? true : undefined}
@@ -3328,7 +3341,8 @@ function ConversationComposerImpl({
         data-highspeed-entrance={highspeedCard ? highspeedEntrance : undefined}
         className={cn(
           "chat-composer-input-surface relative w-full",
-          contextHeader && "rounded-[30px] bg-surface shadow-xl/5",
+          contextHeader &&
+            (highspeedCard ? "rounded-[30px] bg-surface shadow-xl/5" : "fungu-capped"),
           highspeedCard && "highspeed-composer-surface",
           highspeedPresented && "highspeed-placeholder-presented",
         )}
@@ -3342,7 +3356,13 @@ function ConversationComposerImpl({
         ) : null}
         {contextHeader ? (
           // 旧 ChatViewComposer contextHeaderContent 同款包装（workspace 菜单 + Git 分支）。
-          <div className="relative z-10 px-4 py-1.5 flex min-w-0 flex-wrap items-center gap-0">
+          // Fungu: baris ini menjadi topi jamur (docs/fungu/composer-jamur.md).
+          <div
+            className={cn(
+              "relative z-10 px-4 py-1.5 flex min-w-0 flex-wrap items-center gap-0",
+              !highspeedCard && "fungu-cap",
+            )}
+          >
             <ComposerSubmissionPendingContext.Provider value={updateTargetSelectionPending}>
               {contextHeader}
             </ComposerSubmissionPendingContext.Provider>

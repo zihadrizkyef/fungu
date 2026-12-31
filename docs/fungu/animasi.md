@@ -17,7 +17,8 @@ Banyak bagian composer dan kanvas muncul atau hilang seketika sehingga terasa ka
 3. Tidak dianimasikan: aksi keyboard berfrekuensi tinggi (panel `/` dan `@`, navigasi baris, tinggi
    textarea saat mengetik, teks hilang setelah kirim atau pulih dari draf), serta gerak yang
    mengikuti pointer (seret, pan, zoom, resize).
-4. Membuka sesi atau kanvas tidak memutar animasi untuk isi yang sudah ada.
+4. Membuka sesi atau kanvas tidak memutar animasi untuk isi yang sudah ada. Pengecualian: jamur draf
+   melompat sekali saat draf dibuka ([composer-jamur.md](composer-jamur.md)).
 5. `prefers-reduced-motion`: fade saja, tanpa gerak posisi, skala, atau tinggi.
 6. Komponen bersama: `packages/ui/src/motion-presence/`.
 
@@ -102,5 +103,5 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 | `ConversationBottomDockTransition` | - | Tidak diubah: `mode` sengaja selalu `chat`, karena berganti mode me-remount lapisan beserta composer dan draf |
 | Panel `/` dan `@`, tinggi textarea, teks hilang/pulih | - | Dilewati: aturan 3 |
 | Galat lampiran di dalam composer | `collapse`, bisa ditutup | Selesai |
-| Tombol Kirim ditekan | Turun 3px, skala 0.94 | Selesai |
+| Tombol Kirim, topi composer, jamur draf dan jamur kerja | Lihat [composer-jamur.md](composer-jamur.md) | Selesai |
 | Peringatan batas pilihan di dalam composer | - | Dilewati: pesan validasi sesaat |

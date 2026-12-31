@@ -42,7 +42,9 @@ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { ProjectEditor } from "@/project-sidebar/ProjectEditor.js";
 import { ProjectCreation } from "@/project-sidebar/ProjectCreation.js";
 import { ProjectFolderIcon } from "@/project-sidebar/ProjectFolderIcon.js";
+import { canvasProjectHue } from "@/project-sidebar/canvas/canvas-model.js";
 import { projectKey, projectSourceServerId } from "@/project-sidebar/view.js";
+import { ComposerCapPaint } from "@/fungu-mushroom/index.js";
 import { useProjectSelectionDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 
@@ -593,6 +595,12 @@ export function ProjectComposerMenu({
   );
   return (
     <>
+      {/* Fungu: header chat adalah topi composer, sewarna node project-nya di kanvas. */}
+      {showEditProject ? (
+        <ComposerCapPaint
+          hue={currentProject ? canvasProjectHue(projectKey(currentProject)) : undefined}
+        />
+      ) : null}
       {menu}
       {children}
       {canEditProject ? (

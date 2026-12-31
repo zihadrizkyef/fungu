@@ -44,7 +44,7 @@ dan gerak yang sama. Versi terang Racikan belum pernah dinilai user.
 ## Bentuk, huruf, kepadatan
 
 - Composer radius 30px; kontrol di dalamnya berbentuk pil setinggi 32px; bubble user
-  `22px 22px 6px 22px`; tombol Kirim `26px 26px 12px 12px` (topi jamur).
+  `22px 22px 6px 22px`. Topi, kotak tulis, dan tombol Kirim: [composer-jamur.md](composer-jamur.md).
 - Huruf UI Candara, lalu Trebuchet MS, lalu huruf sistem; angka sejajar (`lining-nums`).
 - Jarak antar kontrol 10px.
 

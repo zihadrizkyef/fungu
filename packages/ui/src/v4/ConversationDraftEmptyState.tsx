@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
+import { DraftMushroom } from "@/fungu-mushroom/index.js";
 import { logger } from "@/logger.js";
 
 const GREETING_BOUNDARY_HOURS = [5, 9, 12, 14, 18, 23] as const;
@@ -170,19 +171,16 @@ export function ConversationDraftEmptyState({
   return (
     <div
       className={cn(
-        "relative mb-10 flex w-full max-w-2xl flex-col items-center justify-center gap-6 text-foreground sm:mb-8",
+        "relative mb-10 flex w-full max-w-2xl flex-col items-center justify-center gap-2 text-foreground sm:mb-8",
         className,
       )}
     >
-      <div
-        aria-hidden="true"
+      <DraftMushroom
         className={cn(
-          "pointer-events-none absolute left-1/2 top-1/2 aspect-[5/4] w-[min(72vw,25rem)] -mt-10",
-          "-translate-x-1/2 -translate-y-1/2 text-foreground-subtlest",
+          "cursor-pointer",
+          compactForRemoteControl ? "size-28" : "size-[clamp(6rem,19vh,11rem)]",
         )}
-      >
-        <FunguEmptyStateLogo className="h-full w-full" />
-      </div>
+      />
       <p
         ref={greetingContainerRef}
         data-v4-draft-greeting="true"
@@ -204,49 +202,5 @@ export function ConversationDraftEmptyState({
         <span>{greeting}</span>
       </p>
     </div>
-  );
-}
-
-function FunguEmptyStateLogo({ className }: { className?: string }) {
-  // 草稿空态背景改用 Fungu 蘑菇线框（来源 design/ikon/fungu-ikon.svg）：
-  // 去掉徽章底色，只留菌盖、菌柄和 node 连线，用 currentColor 跟随深浅主题，
-  // 因此不再需要单独的深色位图资源。
-  return (
-    <svg
-      aria-hidden="true"
-      data-v4-draft-logo="fungu"
-      className={cn(
-        className,
-        "opacity-70",
-        "[-webkit-mask-image:linear-gradient(to_bottom,black_0%,transparent_70%,transparent_100%)]",
-        "[-webkit-mask-repeat:no-repeat] [-webkit-mask-size:100%_100%]",
-        "[mask-image:linear-gradient(to_bottom,black_0%,transparent_70%,transparent_100%)]",
-        "[mask-repeat:no-repeat] [mask-size:100%_100%]",
-      )}
-      width="400"
-      height="320"
-      // 菌盖顶点与左右边缘正好在图形边界上，viewBox 需外扩半个描边（4），否则描边被裁平。
-      viewBox="156 202 712 618"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <g
-        transform="translate(0,-14)"
-        stroke="currentColor"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {/* 菌盖 */}
-        <path d="M160 570C160 360 320 220 512 220C704 220 864 360 864 570Q864 612 822 612H202Q160 612 160 570Z" />
-        {/* 菌柄 */}
-        <path d="M400 580H624C620 690 640 760 664 806Q674 830 644 830H380Q350 830 360 806C384 760 404 690 400 580Z" />
-        {/* node tree: 连线在节点边缘截断，节点填充成菌盖斑点 */}
-        <path d="M462.4 409.2L387.2 465.6M566.3 401.9L648 446.9" />
-        <circle cx="512" cy="372" r="62" fill="currentColor" />
-        <circle cx="352" cy="492" r="44" fill="currentColor" />
-        <circle cx="690" cy="470" r="48" fill="currentColor" />
-      </g>
-    </svg>
   );
 }
