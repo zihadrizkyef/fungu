@@ -8,11 +8,12 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "r
 import { createPortal } from "react-dom";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
 import { Button } from "@/components/ui/button.js";
-import { Target } from "lucide-react";
+import { History } from "lucide-react";
 import { TID_SIDEBAR } from "@zcode/shared/test-ids";
 import { remoteHostIdFromWorkspaceIdentity } from "@/project-sidebar/contract.js";
 import type {
   ProjectSidebarProps,
+  ProjectTask,
   VirtualProject,
   Locale,
   Theme,
@@ -33,30 +34,7 @@ export {
   useOptionalProjectSelectionDirectory,
 } from "@/project-sidebar/ProjectDirectoryProvider.js";
 export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
-// Fungu: palet Ctrl+K memakai scope + hasil pencarian catatan dari modul project-sidebar
-// (docs/fungu/catatan-kanvas.md §Interaksi); helper baru ada di folder canvas yang managed.
-export {
-  requestCanvasNoteFocus,
-  useCanvasNoteSearchItems,
-  type CanvasNoteSearchItem,
-} from "@/project-sidebar/canvas/canvas-note-search.js";
-export { canvasStorageScopeKey } from "@/project-sidebar/canvas/canvas-scope.js";
-// Fungu: bagian Project di palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md §Interaksi).
-export {
-  useCanvasProjectSearchItems,
-  type CanvasProjectSearchItem,
-} from "@/project-sidebar/canvas/canvas-project-search.js";
-// Fungu: jembatan fokus dari palet Ctrl+K (docs/fungu/cari-langsung-kanvas.md).
-export {
-  requestCanvasShowProject,
-  requestCanvasNewChat,
-  requestCanvasPinTask,
-} from "@/project-sidebar/canvas/canvas-search-intent.js";
-// Fungu: kanvas membuka palet dengan query awal (docs/fungu/cari-langsung-kanvas.md, keputusan 4).
-export {
-  requestPaletteSeedQuery,
-  consumePaletteSeedQuery,
-} from "@/project-sidebar/canvas/canvas-palette-seed.js";
+export * from "@/project-sidebar/canvas-exports.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
 import { useAppControlNavigation } from "@/project-sidebar/useAppControlNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
@@ -68,7 +46,11 @@ import {
   projectSourceServerId,
 } from "@/project-sidebar/view.js";
 import { TaskGroupedView } from "@/project-sidebar/TaskGroupedView.js";
-import { applyCanvasProjectFocus, applyProjectFocus } from "@/project-sidebar/focus.js";
+import {
+  applyCanvasProjectFocus,
+  applyProjectFocus,
+  taskFocusKey,
+} from "@/project-sidebar/focus.js";
 import { useTaskFocus } from "@/project-sidebar/useTaskFocus.js";
 import { FocusDialog } from "@/project-sidebar/FocusDialog.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
@@ -88,6 +70,7 @@ import { RemoteProjectPicker } from "@/project-sidebar/RemoteProjectPicker.js";
 import { ProjectSections } from "@/project-sidebar/ProjectSections.js";
 import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHeader.js";
 import { CanvasView } from "@/project-sidebar/canvas/CanvasView.js";
+import { useCanvasTreeStore } from "@/project-sidebar/canvas/canvas-tree-store.js";
 import { canvasStorageScopeKey } from "@/project-sidebar/canvas/canvas-scope.js";
 import { useCanvasBranchAdoption } from "@/project-sidebar/canvas/canvas-branch-adoption.js";
 import { useCanvasSearchIntent } from "@/project-sidebar/canvas/canvas-search-intent.js";
@@ -133,7 +116,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   } = useProjectDirectory();
   const { tree: fullTree, pin } = useProjectPinIntent(authoritativeTree);
   // Fungu: sidebar hanya menampilkan daftar fokus (docs/project-focus.md);
-  // dialog Fokus, navigasi, dan composer tetap memakai tree lengkap.
+  // dialog History, navigasi, dan composer tetap memakai tree lengkap.
   const { focus } = preferences;
   const focusWorkspaceKey = props.workspaceIdentity?.trim() || props.workspacePath;
   // Fungu: kanvas adalah panel proyek se-Host, bukan milik satu folder workspace. Tombol +
@@ -191,8 +174,13 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     () => applyProjectFocus(authoritativeTree, focus, visibleActive),
     [authoritativeTree, focus, visibleActive],
   );
-  const [focusDialogOpen, setFocusDialogOpen] = useState(false);
-  const openFocusDialog = useCallback(() => setFocusDialogOpen(true), []);
+  // Fungu: null = dialog History tertutup; projectKey = project yang terpilih saat dibuka.
+  const [focusDialog, setFocusDialog] = useState<{ projectKey: string | null } | null>(null);
+  const openFocusDialog = useCallback(
+    (project?: VirtualProject) =>
+      setFocusDialog({ projectKey: project ? projectKey(project) : null }),
+    [],
+  );
   const remoteSync = useProjectRemoteSync(directory);
   const diagnostics = useProjectConnectionDiagnostics(directory, props, hostReadErrors);
   const navigateToTask = useProjectTaskNavigation(props, fullTree, remoteService);
@@ -374,6 +362,29 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     },
     [start],
   );
+  // Fungu: klik chat di History (docs/fungu/history.md, aturan 2). Setter preferensi memakai
+  // update fungsional, jadi melepas lalu menambah secara beruntun dalam satu event aman.
+  const openHistoryTask = (task: ProjectTask) => {
+    setFocusDialog(null);
+    const project = fullTree.projects.find(
+      (item) => item.id === task.projectId && item.hostId === task.hostId,
+    );
+    if (project && !focus.focusedProjects.includes(projectKey(project))) {
+      // Project tersembunyi: chat lamanya dibersihkan supaya tidak ikut muncul.
+      for (const other of fullTree.tasks) {
+        if (other.projectId !== project.id || other.hostId !== project.hostId) continue;
+        const key = taskFocusKey(other);
+        if (key !== taskFocusKey(task) && focusedTaskSet.has(key)) {
+          setTaskFocusedByUser(other, false);
+        }
+      }
+      preferences.setProjectFocused(project, true);
+    }
+    setTaskFocusedByUser(task, true);
+    // Hanya saat kanvas aktif, supaya permintaan geser tidak tertinggal untuk nanti.
+    if (canvasSurfaceMode) useCanvasTreeStore.getState().requestReveal(taskFocusKey(task));
+    onSelectTask(task.workspacePath, task.taskId, task.workspaceIdentity, undefined, task.unreadAt);
+  };
   // Fungu: permintaan dari palet Ctrl+K diterapkan di sini (satu-satunya pemilik preferensi fokus).
   useCanvasSearchIntent({
     tree: fullTree,
@@ -619,9 +630,9 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                             variant="outline"
                             size="sm"
                             className="transition-transform duration-150 ease-out active:scale-[0.97]"
-                            onClick={() => setFocusDialogOpen(true)}
+                            onClick={() => openFocusDialog()}
                           >
-                            <Target className="size-3.5" aria-hidden />
+                            <History className="size-3.5" aria-hidden />
                             {intl.formatMessage({
                               id: "project.focusEmptyAction",
                             })}
@@ -774,16 +785,17 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
               onDeleted={refresh}
             />
           ) : null}
-          {focusDialogOpen ? (
+          {focusDialog ? (
             <FocusDialog
               tree={fullTree}
               focus={focus}
+              initialProjectKey={focusDialog.projectKey}
               onProjectFocused={preferences.setProjectFocused}
-              onTaskFocused={setTaskFocusedByUser}
-              onClose={() => setFocusDialogOpen(false)}
-              // Dialog Fokus ditutup dulu supaya dialog Buat project tidak bertumpuk.
+              onOpenTask={openHistoryTask}
+              onClose={() => setFocusDialog(null)}
+              // Dialog History ditutup dulu supaya dialog Buat project tidak bertumpuk.
               onCreateProject={() => {
-                setFocusDialogOpen(false);
+                setFocusDialog(null);
                 setCreating(true);
               }}
             />

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en" data-zcode-design data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fungu — History dialog (interactive mockup)</title>
+<style>
+  /* Nilai warna diambil dari Zai Dark / Zai Light di packages/ui/src/styles.css */
+  :root {
+    --bg: #0f1a14; --bar: #18261e; --pop: #213329; --ink: #edf5ec;
+    --sub: color-mix(in oklab, #edf5ec 70%, transparent); --faint: color-mix(in oklab, #edf5ec 52%, transparent);
+    --line: rgba(237,245,236,.12); --line2: rgba(237,245,236,.3); --surface: rgba(237,245,236,.05); --hover: rgba(237,245,236,.1);
+    --brand: #f2b544; --on-brand: #231803; --accent: #2c4a38; --scrim: rgba(5,10,7,.5); --dot: rgba(237,245,236,.1);
+    --shadow: 0 24px 60px rgba(0,0,0,.45);
+  }
+  [data-theme="light"] {
+    --bg: #faf7f2; --bar: #f1ece5; --pop: #fff; --ink: #1c1917;
+    --sub: color-mix(in oklab, #1c1917 72%, transparent); --faint: color-mix(in oklab, #1c1917 60%, transparent);
+    --line: rgba(13,13,13,.1); --line2: rgba(13,13,13,.34); --surface: rgba(13,13,13,.03); --hover: rgba(13,13,13,.05);
+    --brand: #b86f0c; --on-brand: #fff; --accent: #f7ecd4; --scrim: rgba(40,32,20,.26); --dot: rgba(13,13,13,.12);
+    --shadow: 0 24px 60px rgba(72,58,20,.24);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 14px/1.4 ui-sans-serif, system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; text-align: left; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  h2, h3, p { margin: 0; }
+
+  /* Bilah mockup, bukan bagian desain */
+  #bar { position: fixed; z-index: 30; inset: 0 0 auto; height: 48px; padding: 6px 12px; display: flex; align-items: center; gap: 14px; background: var(--bar); border-bottom: 1px solid var(--line); }
+  #hint { flex: 1; min-width: 0; color: var(--sub); font-size: 12px; }
+  .quiet { padding: 5px 10px; border-radius: 6px; color: var(--sub); white-space: nowrap; }
+  .quiet:hover { background: var(--hover); color: var(--ink); }
+
+  /* Kanvas di belakang */
+  #canvas { position: fixed; inset: 48px 0 0; overflow: auto; padding: 60px 24px 80px; background: radial-gradient(circle, var(--dot) 1px, transparent 1.2px) 0 0/22px 22px; }
+  #nodes { columns: 236px; column-gap: 26px; }
+  .cluster { break-inside: avoid; margin-bottom: 22px; padding: 3px; }
+  .node { display: block; width: 100%; padding: 8px 11px; border-radius: 8px; border: 1.5px solid #8f9d48; background: color-mix(in srgb, #8f9d48 16%, var(--bg)); font-weight: 600; font-size: 13px; }
+  .node.task { width: calc(100% - 22px); margin: 8px 0 0 22px; border-color: #b4772f; background: color-mix(in srgb, #b4772f 14%, var(--bg)); font-weight: 450; }
+  .node.hit { outline: 2.5px solid var(--brand); outline-offset: 1px; box-shadow: 0 0 0 7px color-mix(in srgb, var(--brand) 28%, transparent); }
+  #open { position: fixed; z-index: 2; top: 58px; left: 12px; padding: 8px 14px; border-radius: 8px; background: var(--brand); color: var(--on-brand); font-weight: 650; }
+
+  /* Dialog */
+  #scrim { position: fixed; z-index: 10; inset: 48px 0 0; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+  #dlg { width: min(860px, 100%); height: min(600px, 100%); display: flex; flex-direction: column; overflow: hidden; background: var(--pop); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  #dlg header { display: flex; align-items: center; gap: 6px; padding: 14px 14px 10px 20px; }
+  #dlg h2 { flex: 1; font-size: 16px; font-weight: 650; }
+  .ic { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 7px; color: var(--sub); }
+  .ic:hover { background: var(--hover); color: var(--ink); }
+  .search { display: flex; align-items: center; gap: 9px; margin: 0 16px 12px; padding: 0 6px 0 12px; height: 40px; flex: none; border: 1px solid var(--line2); border-radius: 9px; color: var(--sub); }
+  .search:focus-within { border-color: var(--brand); }
+  .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); }
+  .search input::placeholder { color: var(--faint); }
+  .scroll { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+
+  .two { flex: 1; min-height: 0; display: grid; grid-template-columns: 272px 1fr; grid-template-rows: 100%; border-top: 1px solid var(--line); }
+  .left { padding: 0 8px 12px; background: var(--surface); border-right: 1px solid var(--line); }
+  .right { padding: 0 12px 14px; }
+  .sec { position: sticky; top: 0; z-index: 1; padding: 12px 10px 5px; background: var(--pop); font-size: 12px; font-weight: 600; color: var(--sub); }
+  .left .sec { background: color-mix(in srgb, var(--ink) 5%, var(--pop)); margin: 0 -8px; padding-left: 18px; }
+  .p { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 8px; }
+  .p:hover { background: var(--hover); }
+  .p.sel { background: var(--accent); }
+  .p.sel .name { color: var(--ink); font-weight: 600; }
+  .name { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+  .off .name, .off svg { color: var(--faint); }
+  .num { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+
+  .rh { display: flex; align-items: center; gap: 10px; padding: 12px 4px 0 10px; }
+  .rh h3 { font-size: 15px; font-weight: 650; }
+  .rh span { flex: 1; font-size: 12px; color: var(--sub); }
+  .toggle { display: flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid var(--line2); border-radius: 8px; font-size: 13px; white-space: nowrap; }
+  .toggle:hover { background: var(--hover); border-color: var(--brand); }
+
+  .row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 36px; padding: 7px 10px; border-radius: 8px; }
+  .row:hover, .row.at { background: var(--hover); }
+  .row.at { box-shadow: inset 0 0 0 1.5px var(--brand); }
+  .own { display: block; font-size: 12px; color: var(--sub); }
+  .on { flex: none; font-size: 11px; font-weight: 600; color: var(--brand); }
+  time { flex: none; min-width: 58px; text-align: right; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  mark { background: color-mix(in srgb, var(--brand) 34%, transparent); color: inherit; border-radius: 3px; }
+  .empty { padding: 48px 24px; text-align: center; color: var(--sub); }
+  .empty button { display: block; margin: 12px auto 0; padding: 7px 13px; border: 1px solid var(--line2); border-radius: 8px; }
+
+  #menu { position: fixed; z-index: 20; min-width: 200px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--bar); box-shadow: var(--shadow); }
+  #menu button { display: block; width: 100%; padding: 8px 10px; border-radius: 6px; }
+  #menu button:hover { background: var(--hover); }
+  #toast { position: fixed; z-index: 20; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100% - 24px); padding: 10px 12px 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--pop); box-shadow: var(--shadow); }
+  #toast button { padding: 4px 10px; border-radius: 6px; font-weight: 650; color: var(--brand); }
+  #toast button:hover { background: var(--hover); }
+
+  @media (max-width: 720px) {
+    .two { grid-template-columns: 1fr; grid-template-rows: 38% 62%; }
+    .left { border-right: 0; border-bottom: 1px solid var(--line); }
+    .rh { flex-wrap: wrap; }
+    #hint { visibility: hidden; }
+  }
+</style>
+</head>
+<body>
+<div id="bar">
+  <span id="hint">Right-click a project node for its menu. Open History, pick a chat, watch the canvas. Try searching “print”.</span>
+  <button class="quiet" id="theme"></button><button class="quiet" id="reset">Reset sample</button>
+</div>
+<main id="canvas"><button id="open">History</button><div id="nodes"></div></main>
+<div id="scrim" hidden><section id="dlg" role="dialog" aria-modal="true" aria-labelledby="ttl"></section></div>
+<div id="menu" role="menu" hidden><button role="menuitem" data-m="history">History</button><button role="menuitem" data-m="hide">Hide from canvas</button></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const svg = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+  const I = {
+    search: "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.4-3.4", x: "M4 4l8 8M12 4l-8 8", plus: "M8 3v10M3 8h10",
+    eye: "M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8zM8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+    eyeOff: "M2 2l12 12M6.6 3.7A6 6 0 0 1 8 3.5C12 3.5 14.5 8 14.5 8a12 12 0 0 1-1.9 2.4M11 11.800A6 6 0 0 1 8 12.500C4 12.500 1.5 8 1.5 8a12 12 0 0 1 2.700-3.1M6.6 6.6a2 2 0 0 0 2.8 2.8",
+  };
+
+  /* ---------- data contoh (semua rekaan); umur dalam jam ---------- */
+  const D = 24;
+  const RAW = [
+    ["HitungBeton", []], ["CatatLes", [["Export grades to a spreadsheet", 41 * D]]], ["TokokuSdkBayar", []],
+    ["TokokuPanel LYR-80X", [["Detect the type of connected register", 6 * D]]], ["TokokuTerminal", []], ["TokokuTakTerbatas", []],
+    ["SalonKu Kiosk", [["Fix kiosk freezing after QR payment", 2], ["Button text too small on 10-inch screens", 5], ["Queue does not move when a guest cancels", 1.3 * D], ["Daily kiosk test report", 3 * D], ["Add a language choice to the start screen", 5 * D], ["Tidy up service card spacing", 12 * D], ["Kiosk does not return to the start screen after 60 seconds without touch", 19 * D], ["Test queue number printing", 33 * D]]],
+    ["Tokoku Gerai Mandiri", []], ["TokokuPrinterStruk", [["Receipt prints twice when the connection drops", 4 * D], ["Check system version before printing a receipt", 9 * D]]],
+    ["Arsip Foto", []], ["Situs Kampung", [["Replace the front page photo", 52 * D]]], ["Tokoku Nontunai", []],
+    ["Jamur", [["Align defaults across all order forms", 0.6], ["Review the new home page layout", 3], ["Make finding tasks easier in the dialog", 7], ["Canvas is slow with 20 projects open", 1.6 * D], ["Write the 4.3 release notes", 2 * D], ["Keep node positions after dragging", 8 * D]]],
+    ["Resep Ibu", []], ["SalonKu Umpan Balik", [["One-star rating missing from the report", 5], ["Send an automatic thank-you message", 2.4 * D], ["Filter feedback by branch", 15 * D]]],
+    ["Tokoku Windows", [["Service fee is wrong when splitting a bill", 9], ["Reprinted receipt does not show the discount", 1.1 * D], ["Keyboard shortcut to search products", 6 * D], ["Test offline mode for a full day", 22 * D]]],
+    ["Belajar Rust", []], ["Buku Kas", [["Import December bank statement", 10 * D]]], ["Dasbor Mingguan", []], ["Tokoku Android", [["Order screen flickers on old tablets", 3 * D], ["Bluetooth receipt printing fails on the first try", 13 * D]]],
+  ];
+  const projects = RAW.map(([name], i) => ({ id: "p" + i, name, pos: i }));
+  const tasks = RAW.flatMap(([, list], i) => list.map(([title, age], j) => ({ id: `p${i}t${j}`, pid: "p" + i, title, age })));
+  projects.push({ id: "free", name: "No project", pos: 99, free: true });
+  tasks.push({ id: "f0", pid: "free", title: "Compare server rental prices", age: 28 }, { id: "f1", pid: "free", title: "Summarise Monday's meeting notes", age: 4 * D });
+  tasks.sort((a, b) => a.age - b.age);
+  const P = Object.fromEntries(projects.map((p) => [p.id, p])), T = Object.fromEntries(tasks.map((t) => [t.id, t]));
+  /* Skor pemakaian: chat aktif 30 hari terakhir, bobot turun separuh tiap 7 hari. */
+  for (const p of projects) {
+    p.tasks = tasks.filter((t) => t.pid === p.id);
+    p.score = p.tasks.reduce((s, t) => s + (t.age <= 30 * D ? 0.5 ** (t.age / (7 * D)) : 0), 0);
+  }
+  const byUse = [...projects].sort((a, b) => !!a.free - !!b.free || b.score - a.score || b.tasks.length - a.tasks.length || a.pos - b.pos);
+
+  /* ---------- state: fp = project tampil, ft = chat tampil ---------- */
+  let fp, ft, q = "", pick = byUse[0].id, only = null, at = -1, lit = null;
+  const isP = (p) => p.free || fp.has(p.id);
+  const isT = (t) => ft.has(t.id) && isP(P[t.pid]);
+  const seed = () => { fp = new Set(["p6", "p12", "p15"]); ft = new Set(["p6t0", "p6t2", "p12t0", "p12t1", "p15t0"]); };
+
+  /* ---------- kanvas ---------- */
+  function canvas() {
+    $("nodes").innerHTML = byUse.filter((p) => isP(p) && (!p.free || p.tasks.some(isT))).map((p) => `<div class="cluster"><button class="node" data-node="${p.id}">${esc(p.name)}</button>${p.tasks.filter(isT).map((t) => `<button class="node task ${lit === t.id ? "hit" : ""}" data-chat="${t.id}">${esc(t.title)}</button>`).join("")}</div>`).join("");
+  }
+  function toast(text, undo) {
+    const el = $("toast");
+    el.innerHTML = `<span>${esc(text)}</span>${undo ? "<button>Undo</button>" : ""}`;
+    el.hidden = false;
+    if (undo) el.querySelector("button").onclick = () => { undo(); el.hidden = true; canvas(); };
+    clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 6000);
+  }
+  function openChat(t) {
+    const p = P[t.pid];
+    /* Project tersembunyi: bersihkan chat lama supaya hanya chat ini yang ikut muncul. */
+    if (!isP(p)) { p.tasks.forEach((x) => ft.delete(x.id)); fp.add(p.id); }
+    ft.add(t.id); lit = t.id;
+    closeDlg(); canvas();
+    const node = document.querySelector(`[data-chat="${t.id}"]`);
+    node.focus({ preventScroll: true }); node.scrollIntoView({ block: "center" });
+    toast(`Opened “${t.title}”`);
+  }
+
+  /* ---------- dialog ---------- */
+  const words = () => q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (s) => words().every((w) => s.toLowerCase().includes(w));
+  const hl = (s) => {
+    const w = words().map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return w.length ? s.split(new RegExp(`(${w.join("|")})`, "gi")).map((x, i) => i % 2 ? `<mark>${esc(x)}</mark>` : esc(x)).join("") : esc(s);
+  };
+  const unit = (n, u) => `${n} ${u}${n === 1 ? "" : "s"}`;
+  const ago = (h) => h < 1 ? Math.round(h * 60) + " min" : h < 24 ? Math.round(h) + " hr" : h < 14 * D ? unit(Math.round(h / D), "day") : h < 60 * D ? unit(Math.round(h / D / 7), "week") : unit(Math.round(h / D / 30), "month");
+  const BUCKETS = [["Today", 0, 12], ["Last 7 days", 12, 7 * D], ["Older", 7 * D, 1e9]];
+  const byTime = (list, own) => BUCKETS.map(([label, a, b]) => {
+    const x = list.filter((t) => t.age >= a && t.age < b);
+    return x.length ? `<h3 class="sec">${label}</h3>` + x.map((t) => `<button class="row nav" data-t="${t.id}"><span class="name">${hl(t.title)}${own ? `<span class="own">${hl(P[t.pid].name)}</span>` : ""}</span>${isT(t) ? `<span class="on">On canvas</span>` : ""}<time>${ago(t.age)}</time></button>`).join("") : "";
+  }).join("");
+  const none = () => `<div class="empty">Nothing matches “${esc(q)}”.<button data-do="clear">Clear search</button></div>`;
+  const line = (p, count) => `<button class="p ${(q ? only : pick) === p.id ? "sel" : ""} ${isP(p) ? "" : "off"}" data-pick="${p.id}" ${isP(p) ? "" : `title="Hidden from canvas"`}><span class="name">${hl(p.name)}</span>${isP(p) ? "" : svg(I.eyeOff) + `<span hidden>Hidden from canvas</span>`}<span class="num">${count || ""}</span></button>`;
+  const heading = (p) => {
+    const n = p.tasks.filter(isT).length;
+    const status = !isP(p) ? "Hidden from canvas" : p.tasks.length ? `${n} of ${unit(p.tasks.length, "chat")} on canvas` : "On canvas";
+    return `<div class="rh"><h3>${esc(p.name)}</h3><span>${status}</span>${p.free ? "" : `<button class="toggle" data-do="toggle" data-id="${p.id}">${svg(isP(p) ? I.eyeOff : I.eye)}${isP(p) ? "Hide from canvas" : "Show on canvas"}</button>`}</div>`;
+  };
+
+  function columns() {
+    if (q) {
+      const found = tasks.filter((t) => hit(t.title + " " + P[t.pid].name));
+      const left = byUse.filter((p) => hit(p.name) || found.some((t) => t.pid === p.id));
+      const list = only ? found.filter((t) => t.pid === only) : found;
+      const l = `<h3 class="sec">Matching projects</h3><button class="p ${only ? "" : "sel"}" data-pick=""><span class="name">All projects</span><span class="num">${found.length}</span></button>` + left.map((p) => line(p, found.filter((t) => t.pid === p.id).length)).join("");
+      const r = (only ? heading(P[only]) : "") + (list.length ? byTime(list, !only) : left.length ? `<div class="empty">${only ? "No matching chats in this project." : "No matching chats. Pick a project on the left."}</div>` : none());
+      return [l, r];
+    }
+    const p = P[pick];
+    const sect = (label, list) => list.length ? `<h3 class="sec">${label}</h3>` + list.map((x) => line(x, x.tasks.length)).join("") : "";
+    const l = sect("Frequently used", byUse.filter((x) => x.score && !x.free)) + sect("Not used lately", byUse.filter((x) => !x.score && x.tasks.length)) + sect("No chats yet", byUse.filter((x) => !x.tasks.length)) + sect("Other", byUse.filter((x) => x.free));
+    return [l, heading(p) + (p.tasks.length ? byTime(p.tasks, false) : `<div class="empty">No chats in this project yet.</div>`)];
+  }
+
+  const dlg = $("dlg");
+  dlg.innerHTML = `<header><h2 id="ttl">History</h2><button class="ic" data-do="new" aria-label="Add project" title="Add project">${svg(I.plus)}</button><button class="ic" data-do="close" aria-label="Close" title="Close">${svg(I.x)}</button></header>
+    <div class="search">${svg(I.search)}<input id="q" type="text" autocomplete="off" aria-label="Search projects and chats" placeholder="Search projects and chats"><button class="ic" data-do="clear" aria-label="Clear search" hidden>${svg(I.x)}</button></div>
+    <div class="two"><div class="left scroll" id="l"></div><div class="right scroll" id="r"></div></div>`;
+
+  /* top: kolom yang digulung kembali ke atas ("all" atau "r"). */
+  function render(top) {
+    const keep = { l: $("l").scrollTop, r: $("r").scrollTop };
+    const f = document.activeElement, key = f && dlg.contains(f) && ["data-pick", "data-do", "data-t"].find((a) => f.hasAttribute(a)), val = key && f.getAttribute(key);
+    [$("l").innerHTML, $("r").innerHTML] = columns();
+    for (const id of ["l", "r"]) $(id).scrollTop = top === "all" || top === id ? 0 : keep[id];
+    if (key) dlg.querySelector(`[${key}="${CSS.escape(val)}"]`)?.focus({ preventScroll: true });
+    dlg.querySelector(".search [data-do]").hidden = !q;
+    mark();
+  }
+  function mark() {
+    const rows = [...dlg.querySelectorAll(".nav")]; at = Math.min(at, rows.length - 1);
+    rows.forEach((r, i) => r.classList.toggle("at", i === at));
+    if (at < 0) return;
+    const box = $("r"), a = rows[at].getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom + 8; else if (a.top < b.top + 36) box.scrollTop -= b.top + 36 - a.top;
+  }
+  const setQ = (v) => { q = v.trim() ? v : ""; $("q").value = v; at = q ? 0 : -1; only = null; render("all"); };
+  function openDlg(pid) {
+    $("menu").hidden = $("toast").hidden = true;
+    $("scrim").hidden = false;
+    pick = pid || byUse[0].id;
+    setQ("");
+    dlg.querySelector(`[data-pick="${pick}"]`).scrollIntoView({ block: "nearest" });
+    $("q").focus();
+  }
+  function closeDlg() { $("scrim").hidden = true; $("open").focus(); }
+
+  /* ---------- interaksi ---------- */
+  dlg.addEventListener("input", (e) => setQ(e.target.value));
+  dlg.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if (d.t) return openChat(T[d.t]);
+    if (d.pick !== undefined) { if (q) only = d.pick || null; else pick = d.pick; at = -1; return render("r"); }
+    if (d.do === "close") return closeDlg();
+    if (d.do === "clear") { setQ(""); return $("q").focus(); }
+    if (d.do === "new") return toast("Add project opens the existing dialog (not simulated).");
+    if (d.do === "toggle") {
+      fp.has(d.id) ? fp.delete(d.id) : fp.add(d.id);
+      canvas(); render();
+      dlg.querySelector(`[data-do="toggle"]`).focus();
+    }
+  });
+  $("nodes").addEventListener("contextmenu", (e) => {
+    const n = e.target.closest("[data-node]"); if (!n) return;
+    e.preventDefault();
+    const menu = $("menu"), r = n.getBoundingClientRect();
+    menu.dataset.id = n.dataset.node;
+    menu.querySelector(`[data-m="hide"]`).hidden = !!P[n.dataset.node].free;
+    menu.hidden = false;
+    /* Lewat keyboard tidak ada posisi penunjuk. */
+    menu.style.left = Math.min(e.clientX || r.left, innerWidth - menu.offsetWidth - 8) + "px";
+    menu.style.top = Math.min(e.clientY || r.bottom, innerHeight - menu.offsetHeight - 8) + "px";
+    menu.querySelector("button").focus();
+  });
+  $("menu").addEventListener("click", (e) => {
+    const m = e.target.dataset.m, id = $("menu").dataset.id; if (!m) return;
+    $("menu").hidden = true;
+    if (m === "history") return openDlg(id);
+    fp.delete(id); canvas();
+    toast(`${P[id].name} hidden from canvas`, () => fp.add(id));
+  });
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu")) $("menu").hidden = true; });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("menu").hidden) { $("menu").hidden = true; return; }
+    if ($("scrim").hidden) return;
+    if (e.key === "Escape") { if (q) { setQ(""); $("q").focus(); } else closeDlg(); return; }
+    if (e.target.id !== "q") return;
+    const rows = dlg.querySelectorAll(".nav");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, Math.min(rows.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); mark(); }
+    if (e.key === "Enter" && rows[at]) { e.preventDefault(); rows[at].click(); }
+  });
+  $("scrim").addEventListener("click", (e) => { if (e.target.id === "scrim") closeDlg(); });
+  $("open").onclick = () => openDlg();
+  $("reset").onclick = () => { seed(); lit = null; $("menu").hidden = $("toast").hidden = true; $("scrim").hidden = true; canvas(); };
+
+  const params = new URLSearchParams(location.search);
+  const theme = (t) => { document.documentElement.dataset.theme = t; $("theme").textContent = t === "dark" ? "Light theme" : "Dark theme"; };
+  $("theme").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  theme(params.get("theme") === "light" ? "light" : "dark");
+  seed(); canvas();
+  if (params.get("open") === "1") openDlg();
+})();
+</script>
+</body>
+</html>

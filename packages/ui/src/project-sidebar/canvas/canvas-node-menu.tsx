@@ -141,7 +141,7 @@ export interface CanvasTaskMenuOptions {
   /** Fungu: Tandai nanti / Fokuskan lagi untuk project; tanpa ini itemnya disembunyikan. */
   onSetProjectLater?: (project: VirtualProject, later: boolean) => void;
   /** Fungu: Focus dari menu latar kanvas; membuka dialog Fokus. */
-  onOpenFocus?: () => void;
+  onOpenFocus?: (project?: VirtualProject) => void;
   /** Fungu: Rapikan dari menu latar; di dalam cabang hanya cabang itu yang dirapikan. */
   onTidy(): void;
   /** Fungu: Muat semua dari menu latar. */
@@ -503,6 +503,7 @@ export function useCanvasTaskMenu({
               ? () => onSetProjectLater(menuProject, !laterProjectKeys?.has(menuNode.key))
               : undefined
           }
+          onOpenFocus={onOpenFocus}
           onUnfocus={() => unfocusProject(menuProject)}
           onDeleteProject={onDeleteProject}
         />

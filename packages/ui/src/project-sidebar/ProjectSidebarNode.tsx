@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { shallow } from "zustand/shallow";
-import { FolderGit2, Plug, Target } from "lucide-react";
+import { Eye, EyeOff, FolderGit2, Plug } from "lucide-react";
 import type {
   IProjectService,
   IRemoteProjectService,
@@ -128,7 +128,7 @@ export const ProjectSidebarNode = memo(
                 {
                   id: "focus",
                   label: msg(focused ? "unfocus" : "focus"),
-                  icon: Target,
+                  icon: focused ? EyeOff : Eye,
                   run: () => onFocusedChange(project, !focused),
                 },
               ]

@@ -9,7 +9,7 @@ import {
   ListTree,
   Moon,
   Pin,
-  Target,
+  Eye,
   Smartphone,
 } from "lucide-react";
 import { isCronTask, isOffPeakTask, type ZCodeTaskMeta } from "@zcode/shared";
@@ -460,7 +460,7 @@ export const MemoTaskItem = memo(function TaskListItem({
           onToggleFocus();
         }}
       >
-        {isFocused ? <CircleCheck className="size-3.5" /> : <Target className="size-3.5" />}
+        {isFocused ? <CircleCheck className="size-3.5" /> : <Eye className="size-3.5" />}
       </TaskRowActionButton>
     ) : null;
   const taskActionGroupNode =

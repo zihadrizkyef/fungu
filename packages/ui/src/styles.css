@@ -2493,14 +2493,13 @@ body {
   padding-top: 0;
 }
 
-/* Fungu: aksen dialog Fokus (docs/project-focus.md). Semua warna aksen dialog memakai
- * variabel lokal di blok ini; varian Biru/Hijau/Netral nanti cukup mengganti tiga nilai
+/* Fungu: aksen dialog History (docs/fungu/history.md). Semua warna aksen dialog memakai
+ * variabel lokal di blok ini; varian Biru/Hijau/Netral nanti cukup mengganti dua nilai
  * di .fungu-focus-dialog tanpa menyentuh struktur komponen. Jangan menambah nilai varian
  * yang belum dipakai. */
 .fungu-focus-dialog {
   --fungu-focus-accent: var(--color-brand);
   --fungu-focus-accent-surface: var(--color-accent);
-  --fungu-focus-accent-foreground: var(--color-foreground-inverse);
 }
 
 .fungu-focus-dialog .fungu-focus-selected {
@@ -2520,21 +2519,6 @@ body {
   border-radius: 3px;
   background-color: color-mix(in srgb, var(--fungu-focus-accent) 34%, transparent);
   color: inherit;
-}
-
-/* Garis bawaan (10-12%) nyaris hilang di daftar panjang; kotak kosong harus tetap terlihat. */
-.fungu-focus-dialog [data-slot="checkbox"][data-state="unchecked"] {
-  border-color: color-mix(in oklab, var(--color-foreground) 34%, transparent);
-}
-
-.fungu-focus-dialog [data-slot="checkbox"][data-state="checked"] {
-  border-color: var(--fungu-focus-accent);
-  background-color: var(--fungu-focus-accent);
-  color: var(--fungu-focus-accent-foreground);
-}
-
-.fungu-focus-dialog [data-slot="checkbox"]:not(:disabled):hover {
-  border-color: var(--fungu-focus-accent);
 }
 
 /* Fungu (docs/fungu/animasi.md): overlay Radix tetap fade, tanpa zoom/geser saat kurangi gerak. */
@@ -2618,7 +2602,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-fungu-edit-turn] :is(.history-message > *, .group\/assistant-turn > *, .group\/user-row > *) {
+  [data-fungu-edit-turn]
+    :is(.history-message > *, .group\/assistant-turn > *, .group\/user-row > *) {
     transition: opacity 140ms ease !important;
   }
 

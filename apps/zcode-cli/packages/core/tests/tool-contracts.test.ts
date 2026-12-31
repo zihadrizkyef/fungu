@@ -1246,7 +1246,8 @@ describe("tool contract declarations", () => {
     );
     expect(agentInput.properties).not.toHaveProperty("run_in_background");
     expect(agentInput.properties.subagent_type.enum).toBeUndefined();
-    expect(agentInput.properties.model.description).toContain("NEVER set this unless");
+    expect(agentInput.properties.model.description).toContain("providerId/modelId$effort");
+    expect(agentInput.properties.model.description).toContain("Choose it yourself per task");
 
     expect(bashInput.properties.command.description).toBe("The command to execute");
     expect(bashInput.properties.timeout.description).toBe(

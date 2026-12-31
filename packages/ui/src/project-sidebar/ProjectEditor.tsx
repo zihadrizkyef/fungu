@@ -9,7 +9,7 @@ import {
   Monitor,
   Plus,
   Server,
-  Target,
+  Eye,
   TriangleAlert,
   X,
 } from "lucide-react";
@@ -730,7 +730,7 @@ export function ProjectEditor({
                         onClose();
                       }}
                     >
-                      <Target className="size-3.5" aria-hidden="true" />
+                      <Eye className="size-3.5" aria-hidden="true" />
                       {msg("useExisting")}
                     </Button>
                   </div>
