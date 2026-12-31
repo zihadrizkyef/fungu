@@ -1,9 +1,5 @@
 import { SidebarTooltipProvider } from "@/ControlHintTooltip.js";
-export { readProjectSidebarView } from "@/project-sidebar/view-preference.js";
 import { SortableProjects } from "@/project-sidebar/SortableProjects.js";
-export { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
-export { useWebRemoteControlRendererActions } from "@/project-sidebar/useWebRemoteControlRendererActions.js";
-export { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
@@ -27,14 +23,7 @@ import { useProjectRemoteSync } from "@/project-sidebar/useProjectRemoteSync.js"
 import { useProjectConnectionDiagnostics } from "@/project-sidebar/useProjectConnectionDiagnostics.js";
 import { useWebRemoteControlFeatureEnabled } from "@/WebRemoteControlFeatureProvider.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
-export {
-  ProjectDirectoryProvider,
-  useOptionalProjectDirectory,
-  useOptionalProjectDirectoryActions,
-  useOptionalProjectSelectionDirectory,
-} from "@/project-sidebar/ProjectDirectoryProvider.js";
-export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
-export * from "@/project-sidebar/canvas-exports.js";
+export * from "@/project-sidebar/reexports.js";
 import { useProjectTaskNavigation } from "@/project-sidebar/useProjectTaskNavigation.js";
 import { useAppControlNavigation } from "@/project-sidebar/useAppControlNavigation.js";
 import { useProjectFileTree } from "@/project-sidebar/useProjectFileTree.js";
@@ -87,9 +76,6 @@ import { useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
-export { attachRemoteProjectWorkspace } from "@/project-sidebar/remote-navigation.js";
-export { useRemoteWorkspaceConnectionGate } from "@/project-sidebar/useRemoteWorkspaceConnectionGate.js";
-export { resolveEntryProject } from "@/project-sidebar/view.js";
 export type {
   SidebarFileTreeOpenRequest,
   ProjectSidebarProps,
@@ -806,6 +792,3 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     </ProjectTaskListContext.Provider>
   );
 });
-
-export { ComposerSubmissionPendingContext } from "@/project-sidebar/ComposerSubmissionPendingContext.js";
-export { ProjectFolderIcon } from "./ProjectFolderIcon.js";

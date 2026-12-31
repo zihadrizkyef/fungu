@@ -1,3 +1,19 @@
+export { readProjectSidebarView } from "@/project-sidebar/view-preference.js";
+export { ArchiveManagement } from "@/project-sidebar/ArchiveManagement.js";
+export { useWebRemoteControlRendererActions } from "@/project-sidebar/useWebRemoteControlRendererActions.js";
+export { ProjectManagement } from "@/project-sidebar/ProjectManagement.js";
+export {
+  ProjectDirectoryProvider,
+  useOptionalProjectDirectory,
+  useOptionalProjectDirectoryActions,
+  useOptionalProjectSelectionDirectory,
+} from "@/project-sidebar/ProjectDirectoryProvider.js";
+export { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
+export { attachRemoteProjectWorkspace } from "@/project-sidebar/remote-navigation.js";
+export { useRemoteWorkspaceConnectionGate } from "@/project-sidebar/useRemoteWorkspaceConnectionGate.js";
+export { resolveEntryProject } from "@/project-sidebar/view.js";
+export { ComposerSubmissionPendingContext } from "@/project-sidebar/ComposerSubmissionPendingContext.js";
+export { ProjectFolderIcon } from "@/project-sidebar/ProjectFolderIcon.js";
 // Fungu: palet Ctrl+K memakai scope + hasil pencarian catatan dari modul project-sidebar
 // (docs/fungu/catatan-kanvas.md §Interaksi); helper baru ada di folder canvas yang managed.
 export {
