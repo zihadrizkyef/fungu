@@ -305,20 +305,42 @@
 .fungu-canvas-node--project {
   --fungu-canvas-node-color: var(--fungu-canvas-cap-ink);
   --fungu-canvas-hue-now: var(--fungu-project-hue, var(--fungu-hue-0));
-  padding: 0 14px 0 18px;
-  border-width: 0;
-  border-radius: 40px 40px 14px 14px;
-  background: radial-gradient(
+  --fungu-canvas-lip: 5px;
+  --fungu-canvas-spot: rgb(255 255 255 / 53%);
+  --fungu-canvas-cap: radial-gradient(
     130% 150% at 35% 0 in oklab,
-    color-mix(in oklab, var(--fungu-canvas-hue-now) 62%, #fff),
-    var(--fungu-canvas-hue-now) 48%,
-    color-mix(in oklab, var(--fungu-canvas-hue-now) 82%, #000)
+    color-mix(in oklab, var(--fungu-canvas-hue-now) 55%, #fff),
+    var(--fungu-canvas-hue-now) 55%,
+    color-mix(in oklab, var(--fungu-canvas-hue-now) 88%, #000)
   );
+  --fungu-canvas-relief:
+    inset 0 1px #ffffff90,
+    inset 0 calc(-1 * var(--fungu-canvas-lip))
+      color-mix(in oklab, var(--fungu-canvas-hue-now) 52%, #000),
+    0 8px 14px -8px var(--fungu-shade);
+  /* Kanan 20 px memuat bintik; saat zoom kecil margin tombol masuk sudah menyediakan tempatnya. */
+  padding: 0 max(14px, 20px - (var(--fungu-canvas-hit) - 20px) / 2) var(--fungu-canvas-lip) 18px;
+  border-width: 0;
+  border-radius: 44px 44px 16px 16px;
+  /* Dua bintik jamur sebagai lapisan latar: tanpa elemen tambahan, tidak menangkap klik. */
+  background:
+    radial-gradient(
+      circle at calc(100% - 26px) 15px,
+      var(--fungu-canvas-spot) 7.5px,
+      transparent 8px
+    ),
+    radial-gradient(
+      circle at calc(100% - 41px) 9px,
+      var(--fungu-canvas-spot) 4px,
+      transparent 4.5px
+    ),
+    var(--fungu-canvas-cap);
   color: var(--fungu-canvas-cap-ink);
-  box-shadow:
-    inset 0 1px #ffffff80,
-    inset 0 -5px 8px -4px color-mix(in oklab, var(--fungu-canvas-hue-now) 45%, #000),
-    0 10px 18px -8px var(--fungu-shade);
+}
+
+/* Tanpa tombol masuk (cabang yang sedang tampil), tempat bintik tetap dikosongkan. */
+.fungu-canvas-node--project:not(.is-chip, :has(> .fungu-canvas-enter)) {
+  padding-right: 47px;
 }
 
 /* Isi topi memakai tinta gelap di kedua tema. */
@@ -338,6 +360,28 @@
 .fungu-canvas-node--unassigned {
   --fungu-canvas-node-color: var(--fungu-canvas-unassigned);
   --fungu-canvas-node-fill: var(--fungu-canvas-unassigned-fill);
+}
+
+/* Wadah tanpa bintik: bibir bawah yang sama dengan topi project, warnanya netral. */
+.fungu-canvas-node--unassigned,
+.fungu-canvas-node--group {
+  --fungu-canvas-relief:
+    var(--fungu-lit), inset 0 -4px color-mix(in oklab, var(--fungu-shade) 55%, transparent),
+    0 8px 14px -8px var(--fungu-shade);
+  padding-bottom: 3px;
+}
+
+/*
+ * Reset fokus global di styles.css membuang box-shadow dengan !important; tanpa selector sekuat ini
+ * bibir node hilang begitu diklik.
+ */
+.fungu-canvas
+  :is(
+    .fungu-canvas-node--project,
+    .fungu-canvas-node--unassigned,
+    .fungu-canvas-node--group
+  ).fungu-canvas-node {
+  box-shadow: var(--fungu-canvas-relief) !important;
 }
 
 /*
@@ -376,9 +420,22 @@
  * punya tempat sendiri di ujung kanan supaya tidak menutupi nama.
  */
 .fungu-canvas-node--project.is-chip {
+  --fungu-canvas-lip: 3px;
   gap: 2px;
-  padding: 0 4px 0 12px;
-  border-radius: 99px;
+  padding: 0 4px var(--fungu-canvas-lip) 12px;
+  border-radius: 20px 20px 9px 9px;
+  background:
+    radial-gradient(
+      circle at calc(100% - 31px) 10px,
+      var(--fungu-canvas-spot) 4px,
+      transparent 4.5px
+    ),
+    radial-gradient(
+      circle at calc(100% - 39px) 6px,
+      var(--fungu-canvas-spot) 2.2px,
+      transparent 2.7px
+    ),
+    var(--fungu-canvas-cap);
 }
 
 .fungu-canvas-node--project.is-chip > .fungu-canvas-node-title {
@@ -393,7 +450,8 @@
   position: relative;
   top: auto;
   left: auto;
-  margin: 0;
+  /* 16 px di kiri = tempat bintik, supaya tidak menimpa nama. */
+  margin: 0 0 0 16px;
 }
 
 /* Paling tinggi 38 px = chip + celah atas-bawah, supaya tidak masuk ke chip tetangga. */
@@ -833,7 +891,8 @@
   .fungu-canvas-node--group,
   .fungu-canvas-node--note
 ).is-selected {
-  outline: 2px solid var(--color-foreground);
+  /* !important: reset fokus global membuang outline, padahal klik selalu memberi fokus. */
+  outline: 2px solid var(--color-foreground) !important;
   outline-offset: 2px;
 }
 
@@ -1656,7 +1715,7 @@
 }
 
 .fungu-canvas-node.is-drop-target {
-  outline: 3px solid var(--fungu-canvas-brand);
+  outline: 3px solid var(--fungu-canvas-brand) !important;
   outline-offset: 3px;
   z-index: 3;
 }

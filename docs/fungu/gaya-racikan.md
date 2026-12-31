@@ -52,6 +52,14 @@ dan gerak yang sama. Versi terang Racikan belum pernah dinilai user.
 
 - Tiap project punya satu dari enam warna, tetap berdasarkan kuncinya. Node project adalah topi jamur
   sewarna itu; garis, penanda, dan status chat-nya ikut. Merah hanya untuk masalah.
+- Bahan topi (2026-12-31, bahasa yang sama dengan ikon jamur Fungu): cahaya radial dari kiri atas, garis
+  terang 1px di tepi atas, bibir bawah padat 5px yang lebih gelap, dan dua bintik putih tembus di kanan
+  atas. Bintik adalah lapisan latar, bukan elemen: tidak menangkap klik dan tidak dibaca pembaca layar.
+  Bibir digambar ke dalam node, jadi cincin terpilih, handel ukuran, dan garis tetap pada tepi yang sama.
+- Bintik punya ruang sendiri di kanan nama; nama, jumlah chat, dan titik status tidak pernah di atasnya.
+  Tombol masuk cabang boleh menimpanya karena hanya muncul saat hover, terpilih, atau fokus. Chip
+  memakai topi yang sama dalam ukuran kecil (bibir 3px), bintiknya di antara nama dan `+`.
+- Kelompok dan Tanpa proyek: bibir bawah yang sama tanpa bintik, karena bintik berarti project.
 - Node chat radius 18px: datar saat selesai, timbul saat bekerja atau galat, berpendar saat perlu jawaban.
 - Chat atau draf yang terpilih (menu klik kanan, dicentang): isinya lebih terang, garis dari induknya
   menyala, sedangkan chat, draf, catatan, dan garis lain diredupkan. Yang perlu jawaban, bekerja, dan

@@ -62,14 +62,14 @@ User memilih **Pohon ringkas** di [design/kanvas-banyak-project.html](../../desi
 2026-12-23, supaya banyak project tetap terbaca.
 
 1. Project yang **belum berisi apa pun** (chat, draf, atau catatan) di dalam kelompok tampil sebagai **chip** kecil,
-   berjejer di bawah nama kelompoknya: maksimal 3 per baris dan 340 px.
+   berjejer di bawah nama kelompoknya: maksimal 3 per baris dan 388 px (340 px sebelum chip berbintik, 2026-12-31).
 2. Project tanpa kelompok, Tanpa proyek, node cabang yang sedang dimasuki, dan project yang ukurannya diatur user
    tetap tampil sebagai node biasa.
 3. Chip menjadi node biasa begitu mendapat isi, dan kembali menjadi chip bila isinya habis. Tidak ada state baru
    yang disimpan; bentuknya selalu dihitung dari data.
 4. Klik, menu, seret, centang, pindah induk, keyboard, dan jatuhkan chat berlaku sama pada chip. Chip tidak punya
    garis ke kelompoknya dan tidak punya handel ukuran.
-5. Lebar tiap project dan kelompok mengikuti namanya sendiri (170-300 px), menggantikan lebar seragam antarsaudara
+5. Lebar tiap project dan kelompok mengikuti namanya sendiri (170-306 px), menggantikan lebar seragam antarsaudara
    di Tahap 1 butir 7. Jarak antarnode dirapatkan.
 6. Posisi dan ukuran yang pernah diatur user tidak berubah. **Rapikan** menyusun semuanya dengan tata letak baru.
 

@@ -12,8 +12,8 @@ export const CANVAS_UNASSIGNED_KEY = "__fungu_canvas_unassigned__";
 export const CANVAS_SIZES = {
   /** Fungu: lebar bawaan terkecil dan terbesar project/kelompok (docs/fungu/kanvas-nyaman.md). */
   projectWidth: 170,
-  holderMaxWidth: 300,
-  projectHeight: 40,
+  holderMaxWidth: 306,
+  projectHeight: 46,
   taskWidth: 236,
   taskHeight: 44,
   taskGap: 6,
@@ -49,8 +49,8 @@ export function canvasCharEm(char: string): number {
  * Ruang di node project/kelompok selain nama (canvas.css). Tombol dihitung 40 px = area klik
  * 20 px layar pada zoom 0,5, ditambah gap 7 px.
  */
-/** Padding 18 px kiri dan 14 px kanan (canvas.css). */
-const HOLDER_FRAME_PX = 32;
+/** Padding 18 px kiri dan 20 px kanan (canvas.css); bersama tombol masuk memuat bintik topi. */
+const HOLDER_FRAME_PX = 38;
 const HOLDER_DOT_PX = 13;
 const HOLDER_BUTTON_PX = 47;
 /** Pil jumlah chat sampai tiga angka, ditambah gap 7 px. */

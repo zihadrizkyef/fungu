@@ -10,11 +10,11 @@ export const CANVAS_CHIP = {
   /** Jarak blok chip dari bawah kelompok. */
   offset: 7,
   perRow: 3,
-  maxRowWidth: 340,
+  maxRowWidth: 388,
 } as const;
 
-/** Border 2, padding 11 + 3, gap 2, dan tempat tombol `+` 20 px (canvas.css). */
-const CHIP_FRAME_PX = 38;
+/** Padding 12 + 4, gap 2, bintik topi 16, dan tempat tombol `+` 20 px (canvas.css). */
+const CHIP_FRAME_PX = 54;
 
 /** Lebar chip menurut namanya; nama yang melebihi satu baris dipotong elipsis. */
 export function canvasChipWidth(name: string): number {
