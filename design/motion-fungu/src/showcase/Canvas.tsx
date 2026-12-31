@@ -31,7 +31,8 @@ export const inWork = (id: keyof Copy) =>
 
 export type NodeState = {
   show?: number;
-  opacity?: number;
+  /** 0..1: node menyusut dan hilang tanpa menggeser tetangganya. */
+  gone?: number;
   running?: number;
   attention?: number;
   draft?: boolean;
@@ -50,23 +51,25 @@ const W = {group: 128, project: 168, chat: 236};
 const X = {group: 44, project: 262, chat: 540};
 const H = {group: 36, project: 42, chat: 36};
 
-/** Baris dihitung dari `show`, jadi node baru mendorong tetangganya dengan halus. */
+/** Dua node ini lahir di tengah cerita; yang lain selalu punya tempat walau belum tampil. */
+const share = (id: keyof Copy, states: States) =>
+  id === 'shopNew' || id === 'blogDraft' ? Math.min(1, states[id]?.show ?? 0) : 1;
+
+/** Baris dihitung dari `share`, jadi node baru mendorong tetangga dan induknya dengan halus. */
 export const layout = (states: States): Record<string, Box> => {
   const boxes: Record<string, Box> = {};
   let y = 78;
   for (const d of DEFS) {
     if (d.kind !== 'chat') continue;
-    const optional = d.id === 'shopNew' || d.id === 'blogDraft';
-    const share = optional ? Math.min(1, states[d.id]?.show ?? 0) : 1;
     boxes[d.id] = {x: X.chat, y, w: W.chat, h: H.chat};
-    y += ROW * share;
+    y += ROW * share(d.id, states);
     if (d.id === 'shopNew' || d.id === 'run3' || d.id === 'blogDraft') y += 10;
   }
   for (const kind of ['project', 'group'] as const)
     for (const d of DEFS) {
       if (d.kind !== kind) continue;
-      const kids = DEFS.filter((k) => k.parent === d.id && (states[k.id]?.show ?? 1) > 0.5).map((k) => boxes[k.id]);
-      const mid = kids.reduce((sum, b) => sum + b.y + b.h / 2, 0) / Math.max(1, kids.length);
+      const kids = DEFS.filter((k) => k.parent === d.id).map((k) => ({...boxes[k.id], part: share(k.id, states)}));
+      const mid = kids.reduce((sum, b) => sum + (b.y + b.h / 2) * b.part, 0) / kids.reduce((sum, b) => sum + b.part, 0);
       boxes[d.id] = {x: X[kind], y: mid - H[kind] / 2, w: W[kind], h: H[kind]};
     }
   return boxes;
@@ -117,6 +120,7 @@ const NodeView: React.FC<{def: NodeDef; box: Box; st: NodeState; label: string; 
 }) => {
   const hue = def.hue ?? C.sub;
   const show = st.show ?? 1;
+  const gone = st.gone ?? 0;
   const run = st.running ?? 0;
   const ask = st.attention ?? 0;
   const active = st.active ?? 0;
@@ -129,9 +133,9 @@ const NodeView: React.FC<{def: NodeDef; box: Box; st: NodeState; label: string; 
     boxSizing: 'border-box',
     display: 'flex',
     alignItems: 'center',
-    transform: `scale(${show})`,
+    transform: `scale(${show * (1 - 0.6 * gone)})`,
     transformOrigin: '0% 50%',
-    opacity: Math.min(1, show * 1.6) * (st.opacity ?? 1),
+    opacity: Math.min(1, show * 1.6) * (1 - gone),
     fontSize: 15,
     fontWeight: 650,
     whiteSpace: 'nowrap',
@@ -190,6 +194,7 @@ const NodeView: React.FC<{def: NodeDef; box: Box; st: NodeState; label: string; 
             height: 22,
             borderRadius: 99,
             opacity: st.enter ?? 0,
+            transform: `scale(${1 + 0.35 * (st.plusHot ?? 0)})`,
             background: `rgba(237,245,236,${0.16 + 0.3 * (st.plusHot ?? 0)})`,
           }}
         >
@@ -251,7 +256,7 @@ export const CanvasLayer: React.FC<{
   const ropeOn = activeId ? (states[activeId]?.active ?? 0) * Math.max(0, panel * 3 - 2) : 0;
   let ropePath = '';
   if (rope) {
-    const x1 = (rope.x + rope.w + 3) * view.s + view.x;
+    const x1 = (rope.x + rope.w * (states[activeId]?.show ?? 1) + 3) * view.s + view.x;
     const y1 = (rope.y + rope.h / 2) * view.s + view.y;
     const x2 = PANEL.x;
     const y2 = PANEL.y + PANEL.h / 2;
@@ -291,8 +296,11 @@ export const CanvasLayer: React.FC<{
           {DEFS.filter((d) => d.parent).map((d) => {
             const from = boxes[d.parent as string];
             const to = boxes[d.id];
-            const st = states[d.id] ?? {};
-            const x1 = from.x + from.w + (d.kind === 'chat' ? 29 : 0);
+            const st = states[d.id] ?? defaultState(d.id);
+            // Tali tumbuh dari induk ke anak, dan tergulung kembali saat anaknya hilang.
+            const grown = Math.max(0, Math.min(1, st.show ?? 1)) * (1 - (st.gone ?? 0));
+            // Ikut pantulan induknya, supaya pangkal tali tidak mengintip di sela tombol +.
+            const x1 = from.x + (from.w + (d.kind === 'chat' ? 29 : 0)) * (states[d.parent as keyof Copy]?.show ?? 1);
             const y1 = from.y + from.h / 2;
             const y2 = to.y + to.h / 2;
             const mid = (x1 + to.x) / 2;
@@ -303,8 +311,9 @@ export const CanvasLayer: React.FC<{
                 fill="none"
                 stroke={`color-mix(in oklab, ${d.hue} 26%, color-mix(in oklab, ${C.edge} 70%, ${C.bg}))`}
                 strokeWidth={1.8}
-                strokeDasharray={st.draft ? '5 4' : undefined}
-                opacity={Math.max(0, Math.min(1, (st.show ?? 1) * 1.5 - 0.5)) * (st.opacity ?? 1)}
+                pathLength={st.draft || grown === 1 ? undefined : 1}
+                strokeDasharray={st.draft ? '5 4' : grown === 1 ? undefined : `${grown} 2`}
+                opacity={st.draft ? grown : Math.min(1, grown * 4)}
               />
             );
           })}

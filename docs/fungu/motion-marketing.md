@@ -6,14 +6,16 @@ protokol, atau skema data.
 ## Video README (`FunguShowcase`)
 
 Status: 2026-12-31. Video utama Fungu, tampil di [README.md](../../README.md) (Indonesia) dan
-[README.en.md](../../README.en.md) (Inggris). Durasi 63 detik, 1920×1080, 30 fps, tanpa suara.
+[README.en.md](../../README.en.md) (Inggris). Durasi 76 detik, 1920×1080, 30 fps, tanpa suara.
 
 | Berkas | Pakai untuk |
 | --- | --- |
-| `docs/fungu/media/fungu-id.webp`, `fungu-en.webp` | Tampil dan berputar otomatis di README (960 px, 15 fps) |
-| `docs/fungu/media/fungu-id.mp4`, `fungu-en.mp4` | Versi tajam, dibuka dengan mengklik gambar README |
+| `docs/fungu/media/fungu-id.avif`, `fungu-en.avif` | Tampil dan berputar otomatis di README (1080p, 30 fps) |
+| `docs/fungu/media/fungu-id.mp4`, `fungu-en.mp4` | Video biasa yang bisa dijeda, dibuka dengan mengklik gambar README |
 
-GitHub tidak memutar MP4 dari dalam repo di README, jadi yang ditempel adalah WebP animasi.
+GitHub tidak memutar MP4 dari dalam repo di README, jadi yang ditempel adalah AVIF animasi.
+WebP 960 px yang dipakai sebelumnya tampak pecah di GitHub (dilaporkan user 2026-12-31): layar
+berskala memperbesarnya, dan sumbernya sudah terkompres.
 
 ### Aturan: satu titik perhatian
 
@@ -23,6 +25,8 @@ Diminta user 2026-12-31: penonton tidak bisa melihat dua titik bersamaan.
 2. Fitur baru bergerak **setelah teksnya hilang**. Tidak ada teks penjelas selama fitur berjalan.
 3. Kamera zoom in ke satu hal yang sedang terjadi, lalu zoom out untuk menunjukkan akibatnya di peta.
 4. Saat kamera di panel chat, kanvas meredup. Catatan tempel hanya tampil di adegan peta dan penutup.
+5. Teks tampil cukup lama untuk dibaca: lamanya mengikuti jumlah kata (`readUntil`). Tulisan di dalam
+   fitur, misalnya kartu pertanyaan, juga ditahan sebelum kursor mengklik.
 
 ### Adegan
 
@@ -30,13 +34,12 @@ Diminta user 2026-12-31: penonton tidak bisa melihat dua titik bersamaan.
 | --- | --- |
 | (jamur mendarat, "Fungu") Ruang kerja AI yang rasanya seperti main. | - |
 | Semua proyekmu, satu peta. | Node tumbuh satu per satu sambil kamera mundur |
-| Klik, tulis, langsung jalan. | Klik `+`, tulis, kirim, jamur bekerja, node baru lahir di peta |
+| Klik, tulis, langsung jalan. | Klik `+`, tulis, kirim, jamur bekerja, node draf di peta berubah menjadi chat |
 | Banyak kerjaan, jalan bersamaan. | Empat chat mulai berjalan bergiliran |
 | Yang butuh kamu, menyala. | Node berpendar, diklik, pertanyaan dijawab, AI lanjut |
-| Dapat ide? Simpan dulu. | Prompt disimpan, node draf putus-putus muncul |
-| Mau fokus? Masuk satu cabang. | Panah di kelompok diklik, cabang lain hilang |
+| Dapat ide? Tulis saja. | Prompt ditulis tanpa dikirim, node draf putus-putus muncul sendiri |
+| Mau fokus? Masuk satu cabang. | Kamera diam. Panah di kelompok diklik, cabang lain hilang satu per satu, baru cabang ini mengisi kanvas |
 | Pakai langganan AI yang kamu punya. | Menu model: opencode, Qwen, GLM, Claude |
-| Kuota habis? Nanti lanjut sendiri. | Kotak dicentang, jam berjalan, chat bekerja lagi |
 | Fungu. Gratis untuk Windows. | Peta mengecil, jamur salto |
 
 Tampilan meniru aplikasi ([gaya-racikan.md](gaya-racikan.md), [composer-jamur.md](composer-jamur.md)).
@@ -48,7 +51,7 @@ penyedia. Huruf antarmuka Candara berasal dari Windows, jadi render di Windows.
 ```bash
 cd design/motion-fungu
 npm ci
-npm run readme     # MP4 + WebP dua bahasa, langsung ke docs/fungu/media/ (butuh ffmpeg)
+npm run readme     # MP4 + AVIF dua bahasa, langsung ke docs/fungu/media/ (butuh ffmpeg)
 ```
 
 Teks ada di `src/showcase/copy.ts`, adegan dan durasinya di `src/showcase/Showcase.tsx`.

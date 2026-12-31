@@ -15,7 +15,6 @@ export const C = {
   ink: '#1d1610',
   edge: '#5f8a6c',
   bubble: '#2c4a38',
-  ok: '#92d69a',
   lip: 'color-mix(in oklab, #213329 48%, #000)',
   shade: 'color-mix(in oklab, #0f1a14 40%, #000)',
   lit: 'inset 0 1px rgba(237,245,236,.16)',

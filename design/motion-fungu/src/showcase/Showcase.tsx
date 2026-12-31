@@ -9,8 +9,11 @@ import {ChatView, DraftView, PanelFrame, Working} from './Panel';
 const CopyContext = createContext<Copy>(COPY.id);
 const useCopy = () => useContext(CopyContext);
 
-/** Teks tampil sendirian selama TEXT frame; adegan baru bergerak setelah teksnya hilang. */
-const TEXT = 53;
+type TextKey = 'tagline' | 'map' | 'start' | 'parallel' | 'ask' | 'draft' | 'branch' | 'models';
+/** Frame saat teks mulai pergi. Makin banyak kata, makin lama; kedua bahasa memakai yang terpanjang. */
+const readUntil = (key: TextKey) => 40 + 9 * Math.max(...Object.values(COPY).map((copy) => copy[key].split(' ').length));
+/** Teks tampil sendirian selama ini; adegan baru bergerak setelah teksnya hilang. */
+const textFrames = (key: TextKey) => readUntil(key) + 13;
 
 const Title: React.FC<{text: string; frame: number; out: number; size?: number}> = ({text, frame, out, size = 132}) => {
   let accent = false;
@@ -157,11 +160,12 @@ const AppWindow: React.FC<{a: number; s: AppState}> = ({a, s}) => {
   );
 };
 
-const Act: React.FC<{text: string; at: (a: number, copy: Copy) => AppState}> = ({text, at}) => {
+const Act: React.FC<{text: TextKey; at: (a: number, copy: Copy) => AppState}> = ({text, at}) => {
+  const lead = textFrames(text);
   const frame = useCurrentFrame();
   const copy = useCopy();
-  const a = Math.max(0, frame - TEXT);
-  const veil = 1 - ramp(frame, TEXT - 7, TEXT + 6);
+  const a = Math.max(0, frame - lead);
+  const veil = 1 - ramp(frame, lead - 7, lead + 6);
   const enter = ramp(frame, 0, 7);
   return (
     <AbsoluteFill>
@@ -169,7 +173,7 @@ const Act: React.FC<{text: string; at: (a: number, copy: Copy) => AppState}> = (
         <AppWindow a={a} s={at(a, copy)} />
       </AbsoluteFill>
       <AbsoluteFill style={{background: C.bg, opacity: veil * (1 - 0.06 * enter)}} />
-      <Title text={text} frame={frame} out={TEXT - 13} />
+      <Title text={copy[text]} frame={frame} out={readUntil(text)} />
     </AbsoluteFill>
   );
 };
@@ -179,11 +183,13 @@ const typed = (text: string, a: number, from: number, to: number) =>
 const loopHop = (a: number) => hopPose(((a % 34) / 34) * 1.25, 330);
 const press = (a: number, at: number) => interpolate(a, [at, at + 3, at + 9], [0, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 
+/** Menahan adegan di frame `at` selama `length`, supaya isi layar sempat dibaca. */
+const hold = (a: number, at: number, length: number) => (a < at ? a : Math.max(at, a - length));
+
 const PLACEHOLDER = 'Ask Fungu anything…';
 const FOLLOW_UP = 'Ask for follow-up changes';
 const SEND_DRAFT = {x: 1209, y: 512};
-const SAVE_DRAFT = {x: 1163, y: 512};
-const MODEL = {x: 1075, y: 512};
+const MODEL = {x: 1113, y: 512};
 const COMPOSER = {x: 1068, y: 440, z: 2.1};
 
 /** Keadaan peta setelah chat QRIS dibuat; dipakai adegan-adegan berikutnya. */
@@ -205,7 +211,7 @@ const mapAct = (a: number): AppState => {
     note: pop(a, 84),
     move: 74,
     shots: [
-      {at: 0, x: 280, y: 140, z: 2.4},
+      {at: 0, x: 427, y: 250, z: 1.5},
       {at: 16, ...MAP},
     ],
   };
@@ -213,11 +219,12 @@ const mapAct = (a: number): AppState => {
 
 const startAct = (a: number, copy: Copy): AppState => {
   const sent = a >= 132;
-  const born = pop(a, 196);
+  // Node draf muncul saat mengetik, lalu mengerut sedikit dan menjadi chat setelah dikirim.
+  const born = pop(a, 90) * (1 - 0.08 * press(a, 208));
   return {
     states: {
       shop: {plusHot: ramp(a, 36, 44) - ramp(a, 50, 58)},
-      shopNew: {show: born, running: ramp(a, 206, 214), active: ramp(a, 198, 206)},
+      shopNew: {show: born, draft: a < 211, running: ramp(a, 211, 219), active: ramp(a, 198, 206)},
     },
     shots: [
       {at: 0, ...MAP},
@@ -310,16 +317,17 @@ const AskCard: React.FC<{a: number}> = ({a}) => {
   );
 };
 
-const askAct = (a: number, copy: Copy): AppState => {
+const askAct = (raw: number, copy: Copy): AppState => {
+  const a = hold(raw, 100, 40);
   const ask = pop(a, 10) * (1 - ramp(a, 126, 134));
   const active = ramp(a, 66, 76);
   return {
-    states: busy({blog1: {attention: ask, active, running: ramp(a, 194, 202)}}),
+    states: busy({blog1: {attention: ask, active, running: ramp(a, 218, 226)}}),
     shots: [
       {at: 0, ...MAP},
       {at: 26, x: 640, y: 431, z: 2.4},
       {at: 70, x: 1068, y: 250, z: 2},
-      {at: 172, x: 640, y: 431, z: 2.2},
+      {at: 196, x: 640, y: 431, z: 2.2},
     ],
     ways: [{at: 44, x: 760, y: 510}, {at: 64, x: 690, y: 438, click: true}, {at: 100, x: 1010, y: 400}, {at: 124, x: 1060, y: 307, click: true}, {at: 146, x: 1100, y: 420}],
     panel: pop(a, 66, 18),
@@ -335,14 +343,14 @@ const askAct = (a: number, copy: Copy): AppState => {
 };
 
 const draftAct = (a: number, copy: Copy): AppState => ({
-  states: busy({blogDraft: {show: pop(a, 118), draft: true}}),
+  states: busy({blogDraft: {show: pop(a, 100), draft: true, active: ramp(a, 112, 120)}}),
   shots: [
     {at: 0, ...FULL},
     {at: 6, ...COMPOSER},
-    {at: 92, x: 610, y: 505, z: 2.2},
+    {at: 76, x: 610, y: 505, z: 2.2},
   ],
-  ways: [{at: 50, x: 1080, y: 590}, {at: 80, ...SAVE_DRAFT, click: true}, {at: 104, x: 1100, y: 590}],
   panel: 1,
+  panelActive: ramp(a, 112, 120),
   panelView: (
     <DraftView
       greeting={copy.greeting}
@@ -351,43 +359,42 @@ const draftAct = (a: number, copy: Copy): AppState => ({
       mushroom={hopPose((a - 32) / 24, 260)}
       composer={{
         placeholder: PLACEHOLDER,
-        text: a < 86 ? typed(copy.blogDraft, a, 32, 58) : '',
+        text: typed(copy.blogDraft, a, 32, 58),
         caret: true,
-        ready: a < 86 ? pop(a, 36) : 0,
-        saveHot: ramp(a, 72, 80) - ramp(a, 88, 94),
+        ready: pop(a, 36),
       }}
     />
   ),
 });
 
+/** Kamera diam: yang terlihat adalah cabang lain menghilang, baru cabang ini mengisi kanvas. */
 const branchAct = (a: number): AppState => {
-  const inside = ramp(a, 52, 82);
+  const inside = ramp(a, 104, 134);
   const states = busy({blogDraft: {show: 1, draft: true}});
-  for (const id of NODE_ORDER) if (!inWork(id)) states[id] = {...states[id], opacity: 1 - ramp(a, 50, 60)};
-  states.work = {enter: ramp(a, 26, 34) * (1 - ramp(a, 50, 58)), plusHot: ramp(a, 38, 44)};
+  const others = NODE_ORDER.filter((id) => !inWork(id)).reverse();
+  others.forEach((id, i) => {
+    states[id] = {...states[id], gone: ramp(a, 50 + i * 4, 62 + i * 4)};
+  });
+  states.work = {enter: ramp(a, 22, 30) * (1 - ramp(a, 94, 102)), plusHot: ramp(a, 34, 42) - ramp(a, 56, 64)};
   return {
     states,
-    view: {s: 1 + 0.5 * inside, x: 25 * inside, y: 20 * inside},
-    crumb: ramp(a, 86, 96),
-    shots: [
-      {at: 0, ...MAP},
-      {at: 6, x: 290, y: 250, z: 2.2},
-      {at: 52, ...FULL},
-    ],
-    ways: [{at: 20, x: 240, y: 330}, {at: 46, x: 153, y: 247, click: true}, {at: 80, x: 130, y: 600}],
+    view: {s: 1 + 0.35 * inside, x: 18 * inside, y: 50 * inside},
+    crumb: ramp(a, 128, 138),
+    shots: [{at: 0, ...MAP}],
+    ways: [{at: 10, x: 300, y: 380}, {at: 44, x: 153, y: 251, click: true}, {at: 76, x: 110, y: 420}],
   };
 };
 
 const MODEL_ROWS = [
-  {name: 'Claude', at: 100},
-  {name: 'GLM', at: 86},
-  {name: 'Qwen', at: 72},
-  {name: 'opencode', at: 58},
+  {name: 'Claude', at: 120},
+  {name: 'GLM', at: 100},
+  {name: 'Qwen', at: 80},
+  {name: 'opencode', at: 60},
 ];
 
 const ModelMenu: React.FC<{a: number}> = ({a}) => {
   const copy = useCopy();
-  const open = pop(a, 40, 16) * (1 - ramp(a, 114, 120));
+  const open = pop(a, 40, 16) * (1 - ramp(a, 136, 142));
   return (
     <div
       style={{
@@ -445,8 +452,9 @@ const modelsAct = (a: number, copy: Copy): AppState => ({
     {at: 38, ...MODEL, click: true},
     ...MODEL_ROWS.slice()
       .reverse()
-      .map((row, i) => ({at: row.at, x: 1040, y: 456 - i * 48, click: row.name === 'Claude' && a >= 110})),
-    {at: 140, x: 1010, y: 580},
+      .map((row, i) => ({at: row.at, x: 1040, y: 456 - i * 48})),
+    {at: 132, x: 1040, y: 312, click: true},
+    {at: 164, x: 1010, y: 580},
   ],
   panel: 1,
   panelView: (
@@ -455,84 +463,17 @@ const modelsAct = (a: number, copy: Copy): AppState => ({
         greeting={copy.greeting}
         project={copy.shop}
         hue={HUE.amber}
-        mushroom={hopPose((a - 122) / 24, 260)}
+        mushroom={hopPose((a - 144) / 24, 260)}
         composer={{
           placeholder: PLACEHOLDER,
-          model: a >= 114 ? 'Claude Opus' : 'GLM',
-          modelHot: a > 36 && a < 114 ? 1 : ramp(a, 114, 118) - ramp(a, 128, 136),
+          model: a >= 136 ? 'Claude Opus' : 'GLM',
+          modelHot: a > 36 && a < 136 ? 1 : ramp(a, 136, 140) - ramp(a, 156, 164),
         }}
       />
-      {a >= 40 && a < 121 && <ModelMenu a={a} />}
+      {a >= 40 && a < 143 && <ModelMenu a={a} />}
     </>
   ),
 });
-
-const QuotaBanner: React.FC<{a: number}> = ({a}) => {
-  const checked = a >= 46;
-  const waiting = ramp(a, 56, 64);
-  const minutes = Math.round(interpolate(a, [64, 104], [11 * 60 + 20, 14 * 60], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}));
-  const clock = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
-  const gone = ramp(a, 108, 116);
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: 14,
-        right: 14,
-        top: 400,
-        height: 126,
-        boxSizing: 'border-box',
-        padding: '15px 20px',
-        borderRadius: 24,
-        background: C.input,
-        boxShadow: `${C.lit}, 0 5px 0 ${C.lip}`,
-        opacity: 1 - gone,
-        transform: `translateY(${20 * gone}px)`,
-      }}
-    >
-      <div style={{fontSize: 17, fontWeight: 700}}>Claude 5-hour limit reached</div>
-      <div style={{fontSize: 14, color: C.sub, marginTop: 3}}>Quota returns around 14:00.</div>
-      <div style={{position: 'absolute', left: 20, top: 74, display: 'flex', gap: 10, alignItems: 'center', fontSize: 14.5, fontWeight: 600, opacity: 1 - waiting}}>
-        <span style={{width: 20, height: 20, boxSizing: 'border-box', borderRadius: 6, border: `2px solid ${checked ? C.brand : C.sub}`, background: checked ? C.brand : 'transparent', transform: `scale(${1 + 0.3 * press(a, 46)})`}}>
-          {checked && (
-            <svg viewBox="0 0 16 16" style={{display: 'block'}}>
-              <path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke={C.ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )}
-        </span>
-        Continue automatically when the quota returns
-      </div>
-      <div style={{position: 'absolute', left: 20, right: 20, top: 66, opacity: waiting}}>
-        <div style={{fontFamily: HEAD_FONT, fontSize: 30, fontWeight: 600, color: C.brand, lineHeight: 1}}>{clock}</div>
-        <div style={{marginTop: 8, height: 6, borderRadius: 9, background: 'rgba(237,245,236,.12)'}}>
-          <div style={{height: 6, borderRadius: 9, background: C.brand, width: `${ramp(a, 64, 104, 4, 100)}%`}} />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const quotaAct = (a: number, copy: Copy): AppState => {
-  const back = ramp(a, 128, 136);
-  return {
-    states: busy({shopNew: {show: 1, active: 1, running: back}, blogDraft: {show: 1, draft: true}}),
-    shots: [
-      {at: 0, ...FULL},
-      {at: 6, x: 1068, y: 530, z: 2.1},
-      {at: 108, x: 1068, y: 230, z: 2.1},
-    ],
-    ways: [{at: 18, x: 1090, y: 600}, {at: 46, x: 908, y: 537, click: true}, {at: 74, x: 1000, y: 640}],
-    panel: 1,
-    panelActive: 1,
-    panelView: (
-      <ChatView title={copy.shopNew} prompt={copy.shopNew} composer={{placeholder: FOLLOW_UP, model: 'Claude Opus', stop: a > 126}}>
-        <div style={{position: 'absolute', left: 20, right: 20, top: 140, textAlign: 'center', fontSize: 15, color: C.ok, opacity: ramp(a, 120, 128)}}>Limit reset · 14:00</div>
-        <Working top={178} pose={loopHop(a - 130)} opacity={back} />
-        {a < 117 && <QuotaBanner a={a} />}
-      </ChatView>
-    ),
-  };
-};
 
 const Spores: React.FC<{frame: number; at: number; size: number}> = ({frame, at, size}) => {
   const t = (frame - at) / 26;
@@ -572,7 +513,7 @@ const Dots: React.FC = () => (
   </AbsoluteFill>
 );
 
-const INTRO = 108;
+const INTRO = 56 + readUntil('tagline') + 9;
 const Intro: React.FC = () => {
   const f = useCurrentFrame();
   const copy = useCopy();
@@ -598,12 +539,12 @@ const Intro: React.FC = () => {
           })}
         </div>
       </AbsoluteFill>
-      {f >= 56 && <Title text={copy.tagline} frame={f - 56} out={INTRO - 56 - 9} />}
+      {f >= 56 && <Title text={copy.tagline} frame={f - 56} out={readUntil('tagline')} />}
     </AbsoluteFill>
   );
 };
 
-const OUTRO = 135;
+const OUTRO = 180;
 const Outro: React.FC = () => {
   const f = useCurrentFrame();
   const copy = useCopy();
@@ -639,18 +580,17 @@ const Outro: React.FC = () => {
   );
 };
 
-const ACTS: {text: keyof Copy; length: number; at: (a: number, copy: Copy) => AppState}[] = [
+const ACTS: {text: TextKey; length: number; at: (a: number, copy: Copy) => AppState}[] = [
   {text: 'map', length: 112, at: mapAct},
   {text: 'start', length: 236, at: startAct},
   {text: 'parallel', length: 82, at: parallelAct},
-  {text: 'ask', length: 222, at: askAct},
+  {text: 'ask', length: 286, at: askAct},
   {text: 'draft', length: 148, at: draftAct},
-  {text: 'branch', length: 118, at: branchAct},
-  {text: 'models', length: 146, at: modelsAct},
-  {text: 'quota', length: 166, at: quotaAct},
+  {text: 'branch', length: 170, at: branchAct},
+  {text: 'models', length: 176, at: modelsAct},
 ];
 
-export const SHOWCASE_FRAMES = INTRO + OUTRO + ACTS.reduce((sum, act) => sum + TEXT + act.length, 0);
+export const SHOWCASE_FRAMES = INTRO + OUTRO + ACTS.reduce((sum, act) => sum + textFrames(act.text) + act.length, 0);
 
 export const FunguShowcase: React.FC<{lang: Lang}> = ({lang}) => {
   const copy = COPY[lang];
@@ -663,10 +603,11 @@ export const FunguShowcase: React.FC<{lang: Lang}> = ({lang}) => {
         </Sequence>
         {ACTS.map((act) => {
           const start = from;
-          from += TEXT + act.length;
+          const length = textFrames(act.text) + act.length;
+          from += length;
           return (
-            <Sequence key={act.text} from={start} durationInFrames={TEXT + act.length}>
-              <Act text={copy[act.text]} at={act.at} />
+            <Sequence key={act.text} from={start} durationInFrames={length}>
+              <Act text={act.text} at={act.at} />
             </Sequence>
           );
         })}

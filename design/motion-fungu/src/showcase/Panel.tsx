@@ -62,7 +62,6 @@ export type ComposerState = {
   stop?: boolean;
   model?: string;
   modelHot?: number;
-  saveHot?: number;
 };
 
 const Composer: React.FC<ComposerState> = (p) => (
@@ -86,21 +85,6 @@ const Composer: React.FC<ComposerState> = (p) => (
         }}
       >
         {p.model ?? 'Opus'} <span style={{color: C.sub, fontWeight: 500}}>Medium</span>
-      </span>
-      <span
-        style={{
-          width: 30,
-          height: 30,
-          display: 'grid',
-          placeItems: 'center',
-          borderRadius: 99,
-          background: `rgba(242,181,68,${0.35 * (p.saveHot ?? 0)})`,
-          transform: `scale(${1 + 0.2 * (p.saveHot ?? 0)})`,
-        }}
-      >
-        <svg width={18} height={18} viewBox="0 0 18 18">
-          <path d="M4.5 3.5h9v11.5L9 12l-4.5 3zM9 5.6v4M7 7.6h4" fill="none" stroke={C.text} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
       </span>
       <Send ready={p.ready ?? 0} press={p.press} stop={p.stop} />
     </div>
