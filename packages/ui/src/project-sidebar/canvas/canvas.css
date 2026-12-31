@@ -258,6 +258,22 @@
   opacity: 0.6;
 }
 
+/* Topi jamur sekejap saat draf menjadi chat (canvas-motion.ts); di belakang isi node. */
+.fungu-canvas-sprout {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 16px;
+  background: radial-gradient(
+    130% 150% at 35% 0 in oklab,
+    color-mix(in oklab, var(--fungu-canvas-hue-now) 55%, #fff),
+    var(--fungu-canvas-hue-now) 55%,
+    color-mix(in oklab, var(--fungu-canvas-hue-now) 88%, #000)
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
 .fungu-canvas-node.is-dim {
   opacity: 0.34;
 }

@@ -83,6 +83,8 @@ Lapisan yang sama dengan [animasi.md](animasi.md) §Kanvas (`canvas-motion.ts`),
   warna project mengisi node, lalu memegas ke ukuran penuh sambil kembali ke warna chat biasa, dengan
   beberapa spora kecil beterbangan dari tepi atasnya. Teks judul tidak melompat.
 - Bila urutan kolom berubah, node bergeser dari tempat drafnya, bukan muncul di tempat baru.
+- Animasi ditahan di wujud draf sampai frame berjalan lancar (maks. 600 ms), karena panel chat dipasang
+  pada saat yang sama dan membuat awal animasinya terlewat.
 - Hanya untuk pengiriman yang terjadi saat kanvas terbuka; membuka kanvas/reload tidak memutarnya.
 - `prefers-reduced-motion`: hanya crossfade 200 ms, tanpa skala dan spora.
 
@@ -98,7 +100,7 @@ Lapisan yang sama dengan [animasi.md](animasi.md) §Kanvas (`canvas-motion.ts`),
 3. Ketik di draf 1 lalu **segera** (< 350 ms) klik draf 2, dan sebaliknya: tidak ada isi yang tertukar
    atau hilang.
 4. Klik draf dari chat yang sedang berjalan: composer berisi draf itu; chat tetap berjalan.
-5. Reload: semua draf ada; draf yang tadi terbuka tetap berisi teksnya.
+5. Reload: semua draf ada dengan isi terakhir. Composer bisa kembali kosong; klik node untuk membukanya lagi.
 6. Kosongkan teks: node hilang; ketik lagi: node muncul lagi.
 7. Draf bergambar: pindah lalu kembali, thumbnail muncul lagi. Draf tanpa lampiran tidak mewarisi
    lampiran draf sebelumnya.

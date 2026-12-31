@@ -50,17 +50,40 @@ function animateIn(element: Element, hidden: Keyframe): void {
   element.animate([{ ...hidden, offset: 0 }], { duration: ENTER_MS, easing: SPRING });
 }
 
+/** Menjalankan `start` setelah tiga frame lancar berturut-turut, paling lama 600 ms. */
+function whenFramesFlow(start: () => void): void {
+  const began = performance.now();
+  let last = began;
+  let smooth = 0;
+  const tick = () => {
+    const now = performance.now();
+    smooth = now - last < 40 ? smooth + 1 : 0;
+    last = now;
+    if (smooth >= 3 || now - began > 600) start();
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/** Bergeser dari tempat lama (selisih terhadap tempat sekarang) dengan pegas. */
+function slideFrom(element: Element, { x, y }: CanvasPoint): Animation {
+  return element.animate([{ translate: `${x}px ${y}px` }, { translate: "0px 0px" }], {
+    duration: ENTER_MS,
+    easing: SPRING,
+  });
+}
+
 /**
  * Draf terkirim menjadi chat (docs/fungu/draft-prompt.md §Animasi draf → chat). `element` sudah
  * node chat; bingkai awalnya meniru gaya draf supaya terbaca sebagai satu node yang berubah.
  */
-function animateSprout(element: Element, draftOpacity: string): void {
+function animateSprout(element: Element, draftOpacity: string, from: CanvasPoint | null): void {
   if (prefersReducedMotion()) {
     element.animate([{ opacity: draftOpacity, offset: 0 }], { duration: FADE_MS, easing: EASING });
     return;
   }
   const hue = "var(--fungu-canvas-hue-now)";
-  element.animate(
+  const look = element.animate(
     [
       {
         opacity: draftOpacity,
@@ -73,15 +96,29 @@ function animateSprout(element: Element, draftOpacity: string): void {
         opacity: 1,
         borderStyle: "solid",
         borderColor: hue,
-        backgroundColor: hue,
-        color: "var(--fungu-canvas-cap-ink)",
         easing: EASING,
         offset: SPROUT_PEAK,
       },
     ],
     { duration: SPROUT_MS },
   );
-  element.animate(
+  // Elemen sendiri, bukan backgroundColor: latar gradien chat yang berjalan akan menutupinya.
+  const cap = document.createElement("span");
+  cap.className = "fungu-canvas-sprout";
+  cap.setAttribute("aria-hidden", "true");
+  element.append(cap);
+  const fill = cap.animate(
+    [
+      { opacity: 0, easing: "ease-out" },
+      { opacity: 1, offset: SPROUT_PEAK },
+      { opacity: 1, offset: SPROUT_PEAK + 0.12, easing: "ease-in-out" },
+      { opacity: 0 },
+    ],
+    { duration: SPROUT_MS },
+  );
+  fill.onfinish = () => cap.remove();
+  fill.oncancel = () => cap.remove();
+  const squash = element.animate(
     [
       { scale: "1", easing: "ease-out" },
       { scale: "0.94", offset: SPROUT_PEAK, easing: SPRING },
@@ -89,11 +126,34 @@ function animateSprout(element: Element, draftOpacity: string): void {
     ],
     { duration: SPROUT_MS },
   );
-  window.setTimeout(() => {
+  const steps = [look, fill, squash];
+  // Judul chat aktif/berjalan punya warna sendiri, jadi tidak mewarisi warna node.
+  const title = element.querySelector(".fungu-canvas-node-title");
+  const ink = { color: "var(--fungu-canvas-cap-ink)" };
+  if (title) {
+    steps.push(
+      title.animate(
+        [
+          { ...ink, offset: SPROUT_PEAK },
+          { ...ink, offset: SPROUT_PEAK + 0.12 },
+        ],
+        { duration: SPROUT_MS },
+      ),
+    );
+  }
+  if (from) steps.push(slideFrom(element, from));
+  // Panel chat ikut dipasang saat ini dan membuat beberapa frame macet: tahan di wujud draf sampai
+  // frame berjalan lagi, supaya awal animasinya tidak terlewat.
+  for (const step of steps) step.pause();
+  whenFramesFlow(() => {
     if (!element.isConnected) return;
-    const rect = element.getBoundingClientRect();
-    puffSpores(rect.left + rect.width / 2, rect.top, 5, Math.min(0.8, rect.height / 50));
-  }, SPROUT_MS * SPROUT_PEAK);
+    for (const step of steps) step.play();
+    window.setTimeout(() => {
+      if (!element.isConnected) return;
+      const rect = element.getBoundingClientRect();
+      puffSpores(rect.left + rect.width / 2, rect.top, 5, Math.min(0.8, rect.height / 50));
+    }, SPROUT_MS * SPROUT_PEAK);
+  });
 }
 
 /** Elemen yang sudah dilepas React ditempel lagi sebagai salinan mati, memudar, lalu dibuang. */
@@ -194,23 +254,21 @@ function useCanvasNodeMotion(
     const moved = new Set<string>();
     for (const [key, element] of next.nodes) {
       const draftKey = draftOf.get(key);
-      if (draftKey !== undefined) {
-        animateSprout(element, previous.draftOpacity.get(draftKey) ?? "1");
-      } else if (!previous.nodes.has(key)) {
+      if (draftKey === undefined && !previous.nodes.has(key)) {
         animateIn(element, { translate: "0px 10px" });
         continue;
       }
       const before = previous.positions.get(draftKey ?? key);
       const after = next.positions.get(key);
-      if (held || previous.held || !before || !after || prefersReducedMotion()) continue;
-      const dx = before.x - after.x;
-      const dy = before.y - after.y;
-      if (Math.hypot(dx, dy) < 0.5) continue;
-      moved.add(key);
-      element.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
-        duration: ENTER_MS,
-        easing: SPRING,
-      });
+      const still = held || previous.held || !before || !after || prefersReducedMotion();
+      const offset = still ? null : { x: before.x - after.x, y: before.y - after.y };
+      const shift = offset && Math.hypot(offset.x, offset.y) >= 0.5 ? offset : null;
+      if (shift) moved.add(key);
+      if (draftKey !== undefined) {
+        animateSprout(element, previous.draftOpacity.get(draftKey) ?? "1", shift);
+      } else if (shift) {
+        slideFrom(element, shift);
+      }
     }
     for (const [key, element] of next.edges) {
       const parent = model.tree.parentOf.get(key) ?? null;
