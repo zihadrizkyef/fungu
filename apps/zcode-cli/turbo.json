@@ -1,11 +1,38 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalPassThroughEnv": ["NODE_OPTIONS", "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN", "NPM_CONFIG_WORKSPACE_DIR"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "!dist/**", "!.turbo/**"],
-      "outputs": ["dist/**"],
-      "cache": true
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!dist/**",
+        "!.turbo/**",
+        "$TURBO_ROOT$/../../pnpm-lock.yaml",
+        "$TURBO_ROOT$/../../packages/formal-proof/package.json",
+        "$TURBO_ROOT$/../../packages/formal-proof/src/**",
+        "$TURBO_ROOT$/../../packages/model-option-map/package.json",
+        "$TURBO_ROOT$/../../packages/model-option-map/src/**",
+        "$TURBO_ROOT$/../../packages/provider/package.json",
+        "$TURBO_ROOT$/../../packages/provider/src/**",
+        "$TURBO_ROOT$/../../packages/provider-node/package.json",
+        "$TURBO_ROOT$/../../packages/provider-node/src/**",
+        "$TURBO_ROOT$/../../packages/session-control/package.json",
+        "$TURBO_ROOT$/../../packages/session-control/src/**",
+        "$TURBO_ROOT$/../../packages/shared/package.json",
+        "$TURBO_ROOT$/../../packages/shared/src/**",
+        "$TURBO_ROOT$/../../packages/zcode-cua/package.json",
+        "$TURBO_ROOT$/../../packages/zcode-cua/*.js",
+        "$TURBO_ROOT$/../../packages/zcode-cua/*.d.ts"
+      ],
+      "outputs": [
+        "dist/**",
+        "dist-types/**",
+        "scripts/browser-client.mjs",
+        "src/compiler/libs.generated.ts"
+      ],
+      "cache": true,
+      "env": ["ZCODE_CUA_HELPER_BUILD_ID", "ZCODE_TURBO_TOOLCHAIN"]
     },
     "build:desktop-agent": {
       "dependsOn": [
@@ -15,7 +42,9 @@
         "@zcode/core#build",
         "@zcode/adapters#build",
         "@zcode/bootstrap#build",
-        "@zcode/i18n#build"
+        "@zcode/i18n#build",
+        "@zcode/telemetry#build",
+        "@zcode/dynamic-workflow-runtime#build"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -28,6 +57,8 @@
         "$TURBO_ROOT$/../../config/provider/zcode-builtin.json",
         "$TURBO_ROOT$/../../config/provider/zcode-builtin.test.json",
         "$TURBO_ROOT$/../../scripts/builtin-provider-config.mjs",
+        "$TURBO_ROOT$/../../scripts/third-party-notices.mjs",
+        "$TURBO_ROOT$/../../THIRD-PARTY-NOTICES.md",
         "$TURBO_ROOT$/../../packages/provider/src/**",
         "$TURBO_ROOT$/../../packages/provider-node/src/zcode-builtin-release.ts",
         "$TURBO_ROOT$/../../packages/model-option-map/src/**",
@@ -36,11 +67,22 @@
         "$TURBO_ROOT$/../../.env.development",
         "$TURBO_ROOT$/../../.env.development.local",
         "$TURBO_ROOT$/../../package.json",
-        "$TURBO_ROOT$/../../pnpm-lock.yaml"
+        "$TURBO_ROOT$/../../pnpm-lock.yaml",
+        "$TURBO_ROOT$/../../packages/formal-proof/package.json",
+        "$TURBO_ROOT$/../../packages/formal-proof/src/**",
+        "$TURBO_ROOT$/../../packages/model-option-map/package.json",
+        "$TURBO_ROOT$/../../packages/provider/package.json",
+        "$TURBO_ROOT$/../../packages/provider-node/package.json",
+        "$TURBO_ROOT$/../../packages/provider-node/src/**",
+        "$TURBO_ROOT$/../../packages/session-control/package.json",
+        "$TURBO_ROOT$/../../packages/session-control/src/**",
+        "$TURBO_ROOT$/../../packages/zcode-cua/package.json",
+        "$TURBO_ROOT$/../../packages/zcode-cua/*.js",
+        "$TURBO_ROOT$/../../packages/zcode-cua/*.d.ts"
       ],
       "outputs": ["dist/**"],
       "cache": true,
-      "env": ["ZCODE_ENV", "NODE_ENV"]
+      "env": ["ZCODE_ENV", "NODE_ENV", "ZCODE_E2E_COVERAGE", "ZCODE_TURBO_TOOLCHAIN"]
     },
     "dev": {
       "cache": false,
@@ -65,6 +107,39 @@
     "clean": {
       "cache": false
     },
+    "@zcode/office-runtime#build": {
+      "dependsOn": ["^build"],
+      "outputs": [],
+      "cache": true
+    },
+    "@zcode/zcode-site-plugin#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!dist/**",
+        "!.turbo/**",
+        "$TURBO_ROOT$/packages/office-runtime/scripts/**",
+        "$TURBO_ROOT$/../../pnpm-lock.yaml",
+        "$TURBO_ROOT$/../../packages/formal-proof/package.json",
+        "$TURBO_ROOT$/../../packages/formal-proof/src/**",
+        "$TURBO_ROOT$/../../packages/model-option-map/package.json",
+        "$TURBO_ROOT$/../../packages/model-option-map/src/**",
+        "$TURBO_ROOT$/../../packages/provider/package.json",
+        "$TURBO_ROOT$/../../packages/provider/src/**",
+        "$TURBO_ROOT$/../../packages/provider-node/package.json",
+        "$TURBO_ROOT$/../../packages/provider-node/src/**",
+        "$TURBO_ROOT$/../../packages/session-control/package.json",
+        "$TURBO_ROOT$/../../packages/session-control/src/**",
+        "$TURBO_ROOT$/../../packages/shared/package.json",
+        "$TURBO_ROOT$/../../packages/shared/src/**",
+        "$TURBO_ROOT$/../../packages/zcode-cua/package.json",
+        "$TURBO_ROOT$/../../packages/zcode-cua/*.js",
+        "$TURBO_ROOT$/../../packages/zcode-cua/*.d.ts"
+      ],
+      "outputs": ["dist/**"],
+      "cache": true,
+      "env": ["ZCODE_TURBO_TOOLCHAIN"]
+    },
     "@zcode/cli#build": {
       "dependsOn": ["^build"],
       "inputs": [
@@ -74,6 +149,8 @@
         "$TURBO_ROOT$/../../config/provider/zcode-builtin.json",
         "$TURBO_ROOT$/../../config/provider/zcode-builtin.test.json",
         "$TURBO_ROOT$/../../scripts/builtin-provider-config.mjs",
+        "$TURBO_ROOT$/../../scripts/third-party-notices.mjs",
+        "$TURBO_ROOT$/../../THIRD-PARTY-NOTICES.md",
         "$TURBO_ROOT$/../../packages/provider/src/**",
         "$TURBO_ROOT$/../../packages/provider-node/src/zcode-builtin-release.ts",
         "$TURBO_ROOT$/../../packages/model-option-map/src/**",
@@ -83,11 +160,23 @@
         "$TURBO_ROOT$/../../.env.development",
         "$TURBO_ROOT$/../../.env.development.local",
         "$TURBO_ROOT$/../../package.json",
-        "$TURBO_ROOT$/../../pnpm-lock.yaml"
+        "$TURBO_ROOT$/../../pnpm-lock.yaml",
+        "$TURBO_ROOT$/../../packages/formal-proof/package.json",
+        "$TURBO_ROOT$/../../packages/formal-proof/src/**",
+        "$TURBO_ROOT$/../../packages/model-option-map/package.json",
+        "$TURBO_ROOT$/../../packages/provider/package.json",
+        "$TURBO_ROOT$/../../packages/provider-node/package.json",
+        "$TURBO_ROOT$/../../packages/provider-node/src/**",
+        "$TURBO_ROOT$/../../packages/session-control/package.json",
+        "$TURBO_ROOT$/../../packages/session-control/src/**",
+        "$TURBO_ROOT$/../../packages/shared/package.json",
+        "$TURBO_ROOT$/../../packages/zcode-cua/package.json",
+        "$TURBO_ROOT$/../../packages/zcode-cua/*.js",
+        "$TURBO_ROOT$/../../packages/zcode-cua/*.d.ts"
       ],
       "outputs": ["dist/**"],
       "cache": true,
-      "env": ["ZCODE_ENV", "NODE_ENV"]
+      "env": ["ZCODE_ENV", "NODE_ENV", "ZCODE_E2E_COVERAGE", "ZCODE_TURBO_TOOLCHAIN"]
     }
   }
 }

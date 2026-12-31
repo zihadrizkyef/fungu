@@ -378,8 +378,16 @@ function buildCliBundle() {
 }
 
 function buildOfficialPluginRuntimes() {
+  // 修复原因：turbo 模式下 build-desktop-agent-cli.mjs 刚经缓存构建过同一批插件，这里再逐个
+  // 无缓存重建会让缓存失效，并换成子 workspace 的 TypeScript 5.9。只保留产物校验。
+  const builtByTurbo =
+    !isBootstrapWithRemote && process.env.ZCODE_DESKTOP_AGENT_BUILD_MODE === "turbo";
   for (const plugin of officialPluginPackages) {
     if (!plugin.requiresRuntime) continue;
+    if (builtByTurbo) {
+      assertOfficialPluginRuntime(plugin);
+      continue;
+    }
     console.log(`[prepare:agent-bundle] building ${plugin.packageName} runtime ...`);
     if (isBootstrapWithRemote) {
       buildOfficialPluginRuntimeForBootstrap(plugin);

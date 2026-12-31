@@ -11,14 +11,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, resolve } from "node:path";
-
-const SOURCEMAP_REFERENCE_EXTENSIONS = new Set([".js", ".cjs", ".mjs", ".css"]);
-// 只清理位于行首的 sourceMappingURL 注释。压缩后的 bundle 可能在模板字符串里内嵌
-// 这段文本（例如内嵌 TypeScript 编译器的 emitter 源码），行中匹配会把该行剩余内容整段
-// 吞掉，直接产出语法损坏的产物；真实的 sourcemap 注释总是由构建工具单独成行输出。
-const SOURCE_MAPPING_URL_LINE_RE = /(?:^|\r?\n)[ \t]*\/\/[#@][ \t]*sourceMappingURL=[^\r\n]*/g;
-const SOURCE_MAPPING_URL_BLOCK_RE =
-  /(?:^|\r?\n)[ \t]*\/\*[#@][ \t]*sourceMappingURL=[\s\S]*?\*\/[ \t]*/g;
+import {
+  assertAsarFreeOfSourcemaps,
+  findInPlacePatchBlocker,
+  patchAsarSourcemapReferencesInPlace,
+  SOURCE_MAPPING_URL_BLOCK_RE,
+  SOURCE_MAPPING_URL_LINE_RE,
+  SOURCEMAP_REFERENCE_EXTENSIONS,
+} from "./packaged-sourcemap-asar-patch.mjs";
 
 export function stripSourceMappingUrlComments(source) {
   return source.replace(SOURCE_MAPPING_URL_LINE_RE, "").replace(SOURCE_MAPPING_URL_BLOCK_RE, "");
@@ -84,9 +84,30 @@ export async function cleanupPackagedSourcemaps({
   runTimedAsync,
   replaceAppAsarFromStaging,
   pruneStagingDirectory = null,
+  targetPlatformKey,
   logger = console,
 }) {
+  let fallbackReason = null;
   if (existsSync(appAsarPath)) {
+    fallbackReason = pruneStagingDirectory
+      ? "pruneStagingDirectory aktif"
+      : findInPlacePatchBlocker(appAsarPath, targetPlatformKey);
+    if (fallbackReason === null) {
+      logger.log("[afterPack] sourcemap cleanup path=in-place");
+      const summary = await runTimedAsync("afterPack:sourcemap-cleanup:asar-patch", () =>
+        patchAsarSourcemapReferencesInPlace(appAsarPath),
+      );
+      logger.log(
+        `[afterPack] stripped sourceMappingURL references=${summary.referencesRemoved} files=${summary.filesChanged} maps=0`,
+      );
+      await runTimedAsync("afterPack:sourcemap-cleanup:asar-verify", () =>
+        assertAsarFreeOfSourcemaps(appAsarPath),
+      );
+    }
+  }
+
+  if (fallbackReason !== null) {
+    logger.log(`[afterPack] sourcemap cleanup path=extract-pack reason=${fallbackReason}`);
     mkdirSync(tmpdir(), { recursive: true });
     const stagingDir = mkdtempSync(resolve(tmpdir(), "zcode-app-asar-sourcemap-"));
     try {

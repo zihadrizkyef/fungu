@@ -2,6 +2,7 @@ import { access } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stageAgentBundle } from "../packages/desktop/scripts/stage-agent-bundle.mjs";
+import { fingerprintPatchedDependencies } from "./patched-dependency-fingerprint.mjs";
 import { runCommand } from "./spawn-command.mjs";
 
 // adapters tsc 在内存受限机器上会 OOM（exit 134），给整条构建链路提高堆上限。
@@ -193,22 +194,43 @@ if (!useTurboBuild) {
   process.exit(0);
 }
 
-runCommand(
-  "pnpm",
-  [
-    "exec",
-    "turbo",
-    "--skip-infer",
-    "--cwd",
-    "apps/zcode-cli",
-    "run",
-    "build:desktop-agent",
-    "--filter=@zcode/cli",
-  ],
-  {
-    env: pnpmRunEnv,
-    stdio: "inherit",
-  },
+// 修复原因：turbo 在 apps/zcode-cli 子 workspace 里跑 `pnpm run`，PATH 上先命中子 workspace 的
+// TypeScript 5.9，默认路径用的是仓库根的 6.x，产物不一致（`using` 不降级）。让 pnpm 以仓库根为
+// workspace 根，两条路径共用同一套工具链；ZCODE_TURBO_TOOLCHAIN 参与缓存哈希，避免命中旧工具链产物。
+const turboRunEnv = {
+  ...pnpmRunEnv,
+  NPM_CONFIG_WORKSPACE_DIR: repoRoot,
+  // 所有 git worktree 共用 turbo 缓存，已安装的补丁依赖内容也必须参与哈希。
+  ZCODE_TURBO_TOOLCHAIN: `root-${await fingerprintPatchedDependencies(repoRoot)}`,
+};
+
+function runTurboBuild(task, packageNames) {
+  runCommand(
+    "pnpm",
+    [
+      "exec",
+      "turbo",
+      "--skip-infer",
+      "--cwd",
+      "apps/zcode-cli",
+      "run",
+      task,
+      ...packageNames.map((packageName) => `--filter=${packageName}`),
+    ],
+    {
+      env: turboRunEnv,
+      stdio: "inherit",
+    },
+  );
+}
+
+// 修复原因：turbo 路径过去只构建 @zcode/cli，官方插件的 MCP runtime 不会产出。
+// 与默认路径共用同一份插件清单；分两次调用，避免 filter 让 cli 多跑一遍完整 build。
+runTurboBuild(
+  "build",
+  requiredDevPluginRuntimeBuilds.map(({ packageName }) => packageName),
 );
+await verifyRequiredDevPluginRuntimeArtifacts();
+runTurboBuild("build:desktop-agent", ["@zcode/cli"]);
 await stageDevAgentBundle();
 stageDevCuaPluginRuntime({ env: cuaPluginRuntimeStagingEnv });
