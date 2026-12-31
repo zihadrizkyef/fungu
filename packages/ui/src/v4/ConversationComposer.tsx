@@ -52,7 +52,6 @@ import { useHighspeedComposerEntrance } from "@/highspeed/useHighspeedComposerEn
 import {
   type HighspeedCardSnapshot,
   type PlanIdentitySnapshot,
-  remoteHostIdFromWorkspaceIdentity,
   type ZCodeProvider,
 } from "@zcode/shared";
 import {
@@ -77,7 +76,6 @@ import type {
 } from "@zcode/shared/zcode-protocol-v4";
 import {
   ArrowUpIcon,
-  BookmarkPlusIcon,
   ClipboardPenLineIcon,
   InfoIcon,
   RotateCcwIcon,
@@ -85,9 +83,6 @@ import {
   XIcon,
 } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { toast } from "@/components/ui/toast.js";
-import { usePromptDraftStore } from "@/store/promptDraftStore.js";
-import { capturePromptDraftAttachments } from "@/lib/promptDraftAttachments.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import {
   ChatErrorBanner,
@@ -184,7 +179,8 @@ import {
 import { isAppleKeyboardPlatform } from "@/lib/keyboardShortcuts.js";
 import { usePrimaryFollowupModifier } from "@/v4/composer/usePrimaryFollowupModifier.js";
 import {
-  consumeV4ComposerDraftAttachments,
+  registerV4ComposerDraftFlush,
+  usePromptDraftAttachments,
   registerV4ComposerDraftReader,
   consumeV4ComposerDraftWorkspaceTransferRequest,
 } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
@@ -271,6 +267,8 @@ const MODEL_SELECTION_LOADING_STATE: ModelSelectionState = { status: "loading" }
 export interface ConversationComposerSendOptions {
   /** 原始正文供接纳恢复对账；协议正文可能已经附加文件或页面上下文。 */
   submittedDraftText?: string;
+  /** Fungu：首发来自哪份草稿 prompt。 */
+  promptDraftId?: string;
   /** 点击发送时复制的配置；null 表示未完成选择，Host 不得从 Session 补齐。 */
   submission?: ComposerSubmissionConfig | null;
   heldQueueDisposition?: "clearQueueAndSend" | "keepQueueAndSend";
@@ -427,6 +425,8 @@ export interface ConversationComposerProps {
   rootDraftScopeKey?: string;
   /** 当前草稿 scope incarnation；A₁→B→A₂ 时 token 不复用。 */
   composerDraftScopeToken: symbol;
+  /** 新建 chat composer 的草稿 id。 */
+  composerDraftId?: string;
   /** 输入热路径只暂存当前 scope 正文，不触发父级 render 或同步写盘。 */
   stageComposerContent: (content: ComposerDraftContent) => void;
   /** effect setup 捕获一次性生命周期收口；切换后仍只写回对应旧 scope。 */
@@ -616,6 +616,7 @@ function ConversationComposerImpl({
   draftMode = false,
   draftConfig,
   composerDraft,
+  composerDraftId,
   composerDraftScopeToken,
   rootDraftScopeKey,
   stageComposerContent,
@@ -719,8 +720,6 @@ function ConversationComposerImpl({
     draftScopeIdProp ??
     sessionId ??
     (rootDraftScopeKey ? `${V4_DRAFT_SCOPE_ROOT}:${rootDraftScopeKey}` : V4_DRAFT_SCOPE_ROOT);
-  // Fungu「Draf prompt」：无会话且非编辑态才是「新建 chat」composer，只有它显示「保存草稿」。
-  const isNewChatComposer = !sessionId && !draftScopeIdProp;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const configPickerScopeKey = `${workspaceKey}\0${draftScopeId}`;
   const [reloadText, setReloadText] = useState(false);
@@ -1118,21 +1117,38 @@ function ConversationComposerImpl({
     return registerV4ComposerDraftReader(workspaceKey, () => ({
       draft: { ...ownerDraftRef.current.draft, ...snapshotDraftOfEditor() },
       attachments: attachmentsApi.attachments,
+      draftId: composerDraftId,
     }));
-  }, [draftScopeId, workspaceKey, snapshotDraftOfEditor, attachmentsApi.attachments]);
+  }, [
+    draftScopeId,
+    workspaceKey,
+    snapshotDraftOfEditor,
+    attachmentsApi.attachments,
+    composerDraftId,
+  ]);
+
+  // Fungu: 新建 composer 回填之前编辑器装的还是上一份草稿正文，此时落盘会写进新草稿。
+  const restoredDraftTokenRef = useRef<symbol | null>(null);
+  const editorHoldsScope = useCallback(
+    (scopeToken: symbol) =>
+      !draftScopeRef.current.startsWith(V4_DRAFT_SCOPE_ROOT) ||
+      restoredDraftTokenRef.current === scopeToken,
+    [],
+  );
 
   const persistDraftNow = useCallback(
     (scopeId: string) => {
       if (activeSubmissionDraftTransactionRef.current?.matchesTarget(composerDraftScopeToken)) {
         return;
       }
+      if (!editorHoldsScope(composerDraftScopeToken)) return;
       const content = snapshotDraftOfEditor();
       if (scopeId === draftScopeRef.current) {
         persistComposerContent(content);
         return;
       }
     },
-    [composerDraftScopeToken, snapshotDraftOfEditor, persistComposerContent],
+    [composerDraftScopeToken, editorHoldsScope, snapshotDraftOfEditor, persistComposerContent],
   );
 
   const scheduleDraftPersist = useCallback(() => {
@@ -1154,11 +1170,29 @@ function ConversationComposerImpl({
   const draftFocusVersion = useZCodeSessionStore(
     (state) => state.getWorkspaceState(workspacePath, workspaceIdentity).draftFocusVersion,
   );
+  // Fungu: 换草稿前同步落盘。
   useEffect(() => {
     if (!draftScopeId.startsWith(V4_DRAFT_SCOPE_ROOT)) return;
-    const attachments = consumeV4ComposerDraftAttachments(workspaceKey, draftFocusVersion);
-    if (attachments) attachmentsApi.restoreDraftAttachments(attachments);
-  }, [draftFocusVersion, draftScopeId, workspaceKey, attachmentsApi.restoreDraftAttachments]);
+    return registerV4ComposerDraftFlush(() => persistDraftNow(draftScopeRef.current));
+  }, [draftScopeId, persistDraftNow]);
+  const platform = usePlatform();
+  const persistCreatedDraft = useCallback(
+    () => persistDraftNow(draftScopeRef.current),
+    [persistDraftNow],
+  );
+  usePromptDraftAttachments({
+    isRootDraft: draftScopeId.startsWith(V4_DRAFT_SCOPE_ROOT),
+    draftId: composerDraftId,
+    draftScopeKey: rootDraftScopeKey,
+    workspacePath,
+    workspaceIdentity,
+    draftFocusVersion,
+    attachmentScopeKey: attachmentsApi.scopeKey,
+    attachments: attachmentsApi.attachments,
+    restoreDraftAttachments: attachmentsApi.restoreDraftAttachments,
+    platform,
+    onDraftCreated: persistCreatedDraft,
+  });
   const pendingFocusRef = useRef(false);
   // 本次 focus 是否由程序触发（见 flushPendingFocus），供 send_input_focus 过滤非用户动作。
   const programmaticFocusRef = useRef(false);
@@ -1314,6 +1348,7 @@ function ConversationComposerImpl({
         api.clearHistory();
       }
       editorDraftScopeTokenRef.current = composerDraftScopeToken;
+      restoredDraftTokenRef.current = composerDraftScopeToken;
       if (!draft) {
         if (textRef.current) {
           api.clear();
@@ -1499,7 +1534,10 @@ function ConversationComposerImpl({
     window.addEventListener("pagehide", flush);
     window.addEventListener("blur", flush);
     return () => {
-      if (!activeSubmissionDraftTransactionRef.current?.matchesTarget(composerDraftScopeToken)) {
+      if (
+        !activeSubmissionDraftTransactionRef.current?.matchesTarget(composerDraftScopeToken) &&
+        editorHoldsScope(composerDraftScopeToken)
+      ) {
         commitLifecycleContent(snapshotDraftOfEditor());
       }
       window.removeEventListener("pagehide", flush);
@@ -1514,6 +1552,7 @@ function ConversationComposerImpl({
   }, [
     captureComposerContentLifecycleCommit,
     composerDraftScopeToken,
+    editorHoldsScope,
     persistDraftNow,
     snapshotDraftOfEditor,
   ]);
@@ -1976,6 +2015,7 @@ function ConversationComposerImpl({
         }
         const sendResult = await onSendText(promptText, {
           submittedDraftText: submittedDraft.text,
+          promptDraftId: composerDraftId,
           submission,
           ...(currentConversationSelections.length
             ? {
@@ -2078,6 +2118,7 @@ function ConversationComposerImpl({
       uiStore,
       attachmentsApi,
       captureComposerSubmissionDraftTransaction,
+      composerDraftId,
       conversationSelectionReferences,
       conversationTelemetry,
       draftConfig,
@@ -2230,60 +2271,6 @@ function ConversationComposerImpl({
       failureStage: "stop_generation",
     });
   }, [onStop]);
-
-  // Fungu「Draf prompt」：新建 chat 把当前文本和附件存为草稿，不发送（spec: docs/fungu/draft-prompt.md §1）。
-  // 附件按路径引用持久化；没有路径的 File 先经平台落成宿主临时文件，平台不支持时拒绝保存并保留内容。
-  // 成功后清空编辑器与附件并立即持久化空草稿，行为与发送成功后的清理一致。
-  const platform = usePlatform();
-  const saveDraftTitle = intl.formatMessage({ id: "promptDraft.save" });
-  const handleSaveDraft = useCallback(async () => {
-    if (!isNewChatComposer) return;
-    const { text } = snapshotDraftOfEditor();
-    if (!text.trim()) return;
-    const currentAttachments = attachmentsApi.attachments;
-    const attachments =
-      currentAttachments.length > 0
-        ? await capturePromptDraftAttachments(currentAttachments, platform)
-        : [];
-    if (attachments === null) {
-      toast(intl.formatMessage({ id: "promptDraft.attachmentsUnsupported" }));
-      return;
-    }
-    // 远程 workspace 的 host 写在 identity 里；本地 workspace 没有 identity，与 project.hostId 的 "local" 约定一致。
-    const hostId =
-      (workspaceIdentity?.trim()
-        ? remoteHostIdFromWorkspaceIdentity(workspaceIdentity.trim())
-        : null) ?? "local";
-    // 未提交草稿的项目选择；无项目时为 null，草稿挂在「无项目」下。
-    const projectId =
-      useZCodeSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
-        .draftProjectId ?? null;
-    const saved = usePromptDraftStore.getState().addDraft({
-      hostId,
-      projectId,
-      workspacePath,
-      ...(workspaceIdentity ? { workspaceIdentity } : {}),
-      text,
-      ...(attachments.length > 0 ? { attachments } : {}),
-    });
-    if (!saved) return;
-    inputApiRef.current?.clear();
-    attachmentsApi.clearAttachments();
-    updateText("");
-    persistDraftNow(draftScopeId);
-    toast(intl.formatMessage({ id: "promptDraft.saved" }));
-  }, [
-    attachmentsApi,
-    draftScopeId,
-    intl,
-    isNewChatComposer,
-    persistDraftNow,
-    platform,
-    snapshotDraftOfEditor,
-    updateText,
-    workspaceIdentity,
-    workspacePath,
-  ]);
 
   // 发送键是 type="submit"，与 Enter 共用 handleEditorSubmit；DOM 事件顺序保证 click 早于
   // submit，故这里只置标记，由 submit() 读取并复位。
@@ -2989,22 +2976,6 @@ function ConversationComposerImpl({
             disabled={voiceInputBlocked}
           />
         ) : null}
-        {isNewChatComposer ? (
-          <ControlHintTooltip title={saveDraftTitle}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-md"
-              disabled={!hasText}
-              onClick={handleSaveDraft}
-              aria-label={saveDraftTitle}
-              className="cursor-pointer rounded-full"
-            >
-              <BookmarkPlusIcon className="size-4" />
-              <span className="sr-only">{saveDraftTitle}</span>
-            </Button>
-          </ControlHintTooltip>
-        ) : null}
         {/* Fungu: crossfade Stop <-> Kirim 120ms (docs/fungu/animasi.md). */}
         <span className="relative inline-flex">
           <AnimatePresence initial={false} mode="popLayout">
@@ -3088,10 +3059,7 @@ function ConversationComposerImpl({
       draftMode,
       handleStopClick,
       handleSendButtonClick,
-      handleSaveDraft,
       hasText,
-      isNewChatComposer,
-      saveDraftTitle,
       handleConfigPickerOpenChange,
       highspeedCard,
       highspeedEntranceAnimated,
@@ -3397,7 +3365,6 @@ function ConversationComposerImpl({
           }
           enterSubmits={enterSubmits}
           onModifiedSubmit={modifiedEnterSubmits ? handleModifiedEditorSubmit : undefined}
-          onSaveDraftShortcut={isNewChatComposer ? handleSaveDraft : undefined}
           submitLabel={sendTooltipTitle}
           showSlashButton
           // @ 是 Plugin / 文件 / 对话 / 画板主入口；# 会话与 $ / ¥ / ￥ Skills

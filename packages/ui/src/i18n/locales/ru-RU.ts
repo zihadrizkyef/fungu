@@ -372,8 +372,6 @@ const ruRU: Record<string, string> = {
   "project.canvasDeleteProjectConfirmDescription":
     "Он исчезнет из списка фокуса и с холста. Папки не удаляются, проект можно восстановить в Настройки › Проекты.",
   "project.canvasNotePlaceholder": "Напишите заметку…",
-  "promptDraft.save": "Сохранить черновик",
-  "promptDraft.saved": "Черновик сохранён",
   "promptDraft.run": "Запустить",
   "promptDraft.delete": "Удалить черновик",
   "promptDraft.deleted": "Черновик удалён",
@@ -389,7 +387,6 @@ const ruRU: Record<string, string> = {
   "promptDraft.savedDaysAgo": "Сохранено {days} дн назад",
   "promptDraft.savedWeeksAgo": "Сохранено {weeks} нед назад",
   "promptDraft.undo": "Отменить",
-  "promptDraft.attachmentsUnsupported": "Это вложение нельзя сохранить в черновике",
   "project.canvasResumeFocus": "Вернуть в фокус",
   "project.canvasArchiveChat": "Архивировать чат",
   "project.canvasMarkDoneToast": "«{title}» отмечен выполненным",

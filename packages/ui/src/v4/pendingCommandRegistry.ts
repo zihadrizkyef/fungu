@@ -14,6 +14,7 @@ import {
 } from "@/v4/pendingCommandWorkspace.js";
 import { pendingCommandReplayFor, type PendingCommandReplay } from "@/v4/pendingCommandReplay.js";
 import { logger } from "@/logger.js";
+import { usePromptDraftStore } from "@/store/promptDraftStore.js";
 import { acceptComposerRecentReceipt, type FullAccessRecentReceipt } from "@/lib/composerRecent.js";
 import {
   completePendingTaskDraft,
@@ -22,7 +23,6 @@ import {
   readPendingTaskDraft,
   readV4ComposerDraft,
   persistV4ComposerDraft,
-  clearV4ComposerDraft,
   V4_DRAFT_SCOPE_ROOT,
 } from "@/v4/composer/composerDraftStore.js";
 export type { PendingCommandReplay } from "@/v4/pendingCommandReplay.js";
@@ -398,51 +398,51 @@ export class PendingCommandRegistry {
     if (!composer) return true;
     if (!acceptComposerRecentReceipt(composer, this.storage)) return false;
     try {
-      if (composer.draftId && this.ownsPendingDraft(entry)) {
+      const pendingTask = Boolean(composer.draftId) && this.ownsPendingDraft(entry);
+      // 只处理发送时记下的那份草稿，不能按“当前活动”清掉同项目的其他草稿。
+      const { promptDraftId } = composer;
+      const payload = entry.replay.kind === "input" ? entry.replay.payload : undefined;
+      const sentInput =
+        entry.replay.type === "createSession"
+          ? (payload?.firstInput as { text?: string } | undefined)
+          : payload;
+      if (pendingTask && (!entry.clientContext?.workspace || !entry.sessionId)) return false;
+      if (promptDraftId && entry.sessionId && sentInput) {
         const workspace = entry.clientContext?.workspace;
-        if (!workspace || !entry.sessionId) return false;
+        if (!workspace) return false;
         const draft = readV4ComposerDraft(
           workspace.workspacePath,
           workspace.workspaceIdentity,
           V4_DRAFT_SCOPE_ROOT,
           composer.scope,
+          promptDraftId,
         );
         // 首发期间可能已经切走；下一条输入仍归该 session，不能遗留给下一份任务目录。
         // 传输失败恢复的原文已被权威接纳，应清除而不是再次放入正式会话输入框。
-        if (draft && entry.replay.kind === "input") {
-          const payload = entry.replay.payload;
-          const sentText =
-            composer.submittedText ??
-            (entry.replay.type === "createSession"
-              ? (payload.firstInput as { text?: string } | undefined)?.text
-              : (payload.displayText ?? payload.text));
-          if (
-            draft.text !== sentText &&
-            !readV4ComposerDraft(
-              workspace.workspacePath,
-              workspace.workspaceIdentity,
-              entry.sessionId,
-            ) &&
-            !persistV4ComposerDraft(
-              workspace.workspacePath,
-              workspace.workspaceIdentity,
-              entry.sessionId,
-              draft,
-            )
-          )
-            return false;
-        }
+        const sentText =
+          composer.submittedText ??
+          (entry.replay.type === "createSession"
+            ? (sentInput as { text?: string }).text
+            : (payload?.displayText ?? payload?.text));
         if (
-          !clearV4ComposerDraft(
+          draft?.text.trim() &&
+          draft.text !== sentText &&
+          !readV4ComposerDraft(
             workspace.workspacePath,
             workspace.workspaceIdentity,
-            V4_DRAFT_SCOPE_ROOT,
-            composer.scope,
+            entry.sessionId,
+          ) &&
+          !persistV4ComposerDraft(
+            workspace.workspacePath,
+            workspace.workspaceIdentity,
+            entry.sessionId,
+            draft,
           )
         )
           return false;
-        completePendingTaskDraft(composer.scope, composer.draftId);
+        usePromptDraftStore.getState().linkSession(promptDraftId, entry.sessionId);
       }
+      if (pendingTask) completePendingTaskDraft(composer.scope, composer.draftId!);
       return true;
     } catch {
       return false;

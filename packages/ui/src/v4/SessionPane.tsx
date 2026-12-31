@@ -1918,6 +1918,7 @@ export function SessionPane({
   // Composer 保存下一次 Submission 的 renderer intent；prewarm session 仅承载草稿预热。
   const {
     composerDraft,
+    composerDraftId,
     composerDraftScopeToken,
     modelSelectionRead,
     draftConfig,
@@ -2306,6 +2307,7 @@ export function SessionPane({
       recentSubmissionOverride?: ComposerSubmissionConfig | null,
       creationTaskGroupId?: string | null,
       submittedDraftText?: string,
+      promptDraftId?: string,
     ): Promise<CommandAck> => {
       // 离线点击/快捷键不得进入 accepted 命令恢复账本，更不能在重连后自动发送。
       if (!remoteAvailable) throw createRemoteWorkspaceDisconnectedError();
@@ -2365,6 +2367,7 @@ export function SessionPane({
                     composer: {
                       ...recentReceipt,
                       submittedText: submittedDraftText,
+                      promptDraftId,
                       ...(pendingDraft?.workspacePath === workspacePath
                         ? { draftId: pendingDraft.draftId }
                         : {}),
@@ -2403,6 +2406,7 @@ export function SessionPane({
                 composer: {
                   ...recentReceipt,
                   submittedText: submittedDraftText,
+                  ...(sessionId === null ? { promptDraftId } : {}),
                   ...(pendingDraft?.workspacePath === workspacePath
                     ? { draftId: pendingDraft.draftId }
                     : {}),
@@ -4015,6 +4019,7 @@ export function SessionPane({
         args[9] = createSourceAtSend;
         args[11] = taskGroupIdAtSend;
         args[12] = options?.submittedDraftText ?? text;
+        args[13] = options?.promptDraftId;
         if (args[0] === "sendText") args[1] = { ...args[1], genUiContext: [] };
         if (
           args[0] === "sendText" &&
@@ -6711,6 +6716,7 @@ export function SessionPane({
       draftConfig={draftConfig}
       composerDraft={composerDraft}
       composerDraftScopeToken={composerDraftScopeToken}
+      composerDraftId={composerDraftId}
       rootDraftScopeKey={composerScopeKey(newTaskComposerScope)}
       replaceComposerDraft={replaceComposerDraft}
       modelSelectionPending={modelSelectionPending}

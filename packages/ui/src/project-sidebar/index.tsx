@@ -73,8 +73,10 @@ import { useTaskFocus } from "@/project-sidebar/useTaskFocus.js";
 import { FocusDialog } from "@/project-sidebar/FocusDialog.js";
 import { taskGroupKey } from "@/project-sidebar/grouped-view.js";
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
-import { usePromptDraftActions } from "@/project-sidebar/usePromptDraftActions.js";
-import type { ChatComposerAttachment } from "@/lib/chatAttachments.js";
+import {
+  usePromptDraftActions,
+  useSettleSentPromptDrafts,
+} from "@/project-sidebar/usePromptDraftActions.js";
 import { usePromptDraftStore, draftProjectKey } from "@/store/promptDraftStore.js";
 import type { PromptDraft } from "@/store/promptDraftStore.js";
 import {
@@ -264,10 +266,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       projectId?: string,
       hostId?: string,
       taskGroupId?: string | null,
-      // Fungu: draf prompt dijalankan lewat jalur ini hanya untuk mengisi composer (tidak dikirim).
-      initialPrompt?: string,
-      // Fungu: lampiran draf dipulihkan sebagai attachment composer (hanya di memori renderer).
-      initialAttachments?: readonly ChatComposerAttachment[],
+      // Fungu: draf prompt dibuka lewat jalur ini untuk mengisi composer (tidak dikirim).
+      promptDraftId?: string,
     ) => {
       // Fungu: membuat chat dari mana pun (HUD, + node project, draf) menampilkan panel chat lagi.
       requestChatPanelVisible?.();
@@ -289,10 +289,11 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
             : null;
       onCreateTask({
         projectId: projectId ?? null,
-        taskGroupId: taskGroupId === undefined ? inheritedGroup : taskGroupId,
+        // Draf yang dibuka membawa kelompoknya sendiri.
+        ...(promptDraftId
+          ? { promptDraftId }
+          : { taskGroupId: taskGroupId === undefined ? inheritedGroup : taskGroupId }),
         ...(hostId ? { hostId } : {}),
-        ...(initialPrompt ? { initialPrompt } : {}),
-        ...(initialAttachments?.length ? { initialAttachments } : {}),
       });
     },
     [groups, onCreateTask, requestChatPanelVisible, workspaceIdentity, workspacePath, view],
@@ -328,7 +329,8 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
   // Fungu: draf prompt (docs/fungu/draft-prompt.md). Satu langganan store di sini; baris project
   // hanya membaca Map yang sudah dikelompokkan, sehingga array per project tidak baru setiap render.
   const promptDrafts = usePromptDraftStore((state) => state.drafts);
-  const { runDraft, deleteDraft } = usePromptDraftActions(start);
+  const { openDraft, deleteDraft } = usePromptDraftActions(start);
+  useSettleSentPromptDrafts(fullTree.tasks);
   // Draf tanpa project (projectId null) tidak tampil di sidebar; kanvas menampilkannya di node "tanpa proyek".
   const promptDraftsByProject = useMemo(() => {
     const byProject = new Map<string, PromptDraft[]>();
@@ -351,7 +353,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       laterProjects: laterProjectSet,
       onSetTaskFocused: setTaskFocusedByUser,
       promptDraftsByProject,
-      onRunPromptDraft: runDraft,
+      onRunPromptDraft: openDraft,
       onDeletePromptDraft: deleteDraft,
     }),
     [
@@ -366,7 +368,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
       laterProjectSet,
       setTaskFocusedByUser,
       promptDraftsByProject,
-      runDraft,
+      openDraft,
       deleteDraft,
     ],
   );
@@ -519,7 +521,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
                           onSetTaskLater={preferences.setTaskLater}
                           refreshTasks={refresh}
                           promptDrafts={promptDrafts}
-                          runDraft={runDraft}
+                          runDraft={openDraft}
                           deleteDraft={deleteDraft}
                         />,
                         canvasSurfaceHost,

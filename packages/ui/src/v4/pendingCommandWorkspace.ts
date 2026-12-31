@@ -2,7 +2,12 @@ import type { SessionCreateSource } from "@zcode/shared";
 import type { ComposerRecentReceipt, FullAccessRecentReceipt } from "@/lib/composerRecent.js";
 export interface PendingCommandClientContext {
   fullAccess?: FullAccessRecentReceipt;
-  composer?: ComposerRecentReceipt & { draftId?: string; submittedText?: string };
+  composer?: ComposerRecentReceipt & {
+    draftId?: string;
+    submittedText?: string;
+    /** Fungu：首发来自哪份草稿 prompt；刷新后仍能链接到会话。 */
+    promptDraftId?: string;
+  };
   workspace?: {
     workspacePath: string;
     workspaceIdentity?: string;

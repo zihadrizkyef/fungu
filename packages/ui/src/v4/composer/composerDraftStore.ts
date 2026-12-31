@@ -8,6 +8,8 @@
 // 仅有非空白正文才持久化；mode/modelSelection 随正文保存，删空后删除整个 scope。
 // 附件不入草稿（objectUrl/File 不可序列化，localPath 附件重启后归属难校验——
 // 与「v4 composer 不做附件草稿持久化」的裁决一致）。
+// Fungu: root scope + ComposerScope 改为 promptDraftStore 的适配器（docs/fungu/draft-prompt.md，附件在那里按路径保存）；
+// session、edit scope 与不带 ComposerScope 的调用仍走本文件自己的存储。
 import { logger } from "@/logger.js";
 import {
   modelSelectionSchema,
@@ -17,6 +19,11 @@ import {
 import { submissionModeSchema, type SubmissionMode } from "@zcode/shared/zcode-protocol-v4";
 import type { ComposerMentionPrefill } from "@/store/zcodeSessionStoreTypes.js";
 import { isComposerEditScopeId } from "@/composer-edit-mode/contract.js";
+import {
+  peekActiveDraftId,
+  usePromptDraftStore,
+  type PromptDraft,
+} from "@/store/promptDraftStore.js";
 
 export interface V4ComposerDraft {
   text: string;
@@ -252,8 +259,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function readDraft(value: unknown): V4ComposerDraft | null {
-  if (!isRecord(value) || typeof value.text !== "string" || !value.text.trim()) return null;
+function readDraft(value: unknown, allowBlank = false): V4ComposerDraft | null {
+  if (!isRecord(value) || typeof value.text !== "string") return null;
+  if (!allowBlank && !value.text.trim()) return null;
   const mode = submissionModeSchema.safeParse(value.mode);
   const selection = modelSelectionSchema.safeParse(value.modelSelection);
   // 坏 options 不应连带丢掉可确定的模型身份；不读取旧 provider/model/thought 别名。
@@ -321,6 +329,71 @@ function writeDraftFile(key: string, file: V4DraftFile) {
   }
 }
 
+function isPromptDraftScope(scopeId: string, scope?: ComposerScope): scope is ComposerScope {
+  return scopeId === V4_DRAFT_SCOPE_ROOT && scope !== undefined;
+}
+
+function findPromptDraft(id: string): PromptDraft | undefined {
+  return usePromptDraftStore.getState().drafts.find((draft) => draft.id === id);
+}
+
+/** 只有附件的草稿正文为空，仍返回以带出模型与模式。 */
+function fromPromptDraft(record: PromptDraft): V4ComposerDraft | null {
+  return readDraft({ ...record, updatedAt: record.updatedAt ?? record.createdAt }, true);
+}
+
+/** 旧版每个项目只有一份 root 正文。 */
+function readLegacyRootDraft(
+  workspacePath: string,
+  workspaceIdentity: string | undefined,
+  scope: ComposerScope,
+): V4ComposerDraft | null {
+  const key = draftStorageKey(workspacePath, workspaceIdentity, V4_DRAFT_SCOPE_ROOT, scope);
+  const file = readDraftFile(key);
+  const draft = file.scopes[V4_DRAFT_SCOPE_ROOT];
+  if (draft) return draft;
+  // 旧记录只有显式项目归属才能认领；未归类历史不能靠最近目录猜测。
+  if (file.legacyClaimed || !scope.projectId) return null;
+  const legacy = readDraftFile(getV4ComposerDraftStorageKey(workspacePath, workspaceIdentity))
+    .scopes[V4_DRAFT_SCOPE_ROOT];
+  return legacy?.projectId === scope.projectId ? legacy : null;
+}
+
+/** 旧正文只取一次：进入 store 后删掉旧记录，并结束旧目录认领。 */
+function consumeLegacyRootDraft(
+  workspacePath: string,
+  workspaceIdentity: string | undefined,
+  scope: ComposerScope,
+): void {
+  if (!readLegacyRootDraft(workspacePath, workspaceIdentity, scope)) return;
+  const key = draftStorageKey(workspacePath, workspaceIdentity, V4_DRAFT_SCOPE_ROOT, scope);
+  const file = readDraftFile(key);
+  delete file.scopes[V4_DRAFT_SCOPE_ROOT];
+  if (scope.projectId) file.legacyClaimed = true;
+  writeDraftFile(key, file);
+}
+
+/** 新建 chat 预订新 id 之前调用，否则旧正文会出现在新 composer 里。 */
+export function migrateLegacyRootDraft(
+  workspacePath: string,
+  workspaceIdentity: string | undefined,
+  scope: ComposerScope,
+): void {
+  const legacy = readLegacyRootDraft(workspacePath, workspaceIdentity, scope);
+  if (!legacy) return;
+  const scopeKey = composerScopeKey(scope);
+  const activeId = peekActiveDraftId(scopeKey);
+  const { updatedAt: _updatedAt, projectId: _projectId, ...content } = legacy;
+  usePromptDraftStore
+    .getState()
+    .upsertDraft(
+      findPromptDraft(activeId) ? crypto.randomUUID() : activeId,
+      { scopeKey, workspacePath, workspaceIdentity },
+      content,
+    );
+  consumeLegacyRootDraft(workspacePath, workspaceIdentity, scope);
+}
+
 // composer 编辑态的 edit scope 只留在 renderer 内存（docs/ui/composer-edit-mode.md）：
 // 编辑内容不写 localStorage，刷新后原 scope 的草稿原样恢复，edit scope 自然消失。
 const editScopeDrafts = new Map<string, V4ComposerDraft>();
@@ -334,23 +407,19 @@ export function readV4ComposerDraft(
   workspaceIdentity: string | undefined,
   scopeId: string,
   scope?: ComposerScope,
+  draftId?: string,
 ): V4ComposerDraft | null {
+  if (isPromptDraftScope(scopeId, scope)) {
+    const record = findPromptDraft(draftId ?? peekActiveDraftId(composerScopeKey(scope)));
+    return record
+      ? fromPromptDraft(record)
+      : readLegacyRootDraft(workspacePath, workspaceIdentity, scope);
+  }
   const key = draftStorageKey(workspacePath, workspaceIdentity, scopeId, scope);
   if (isComposerEditScopeId(scopeId)) {
     return editScopeDrafts.get(editScopeDraftKey(key, scopeId)) ?? null;
   }
-  const file = readDraftFile(key);
-  const draft = file.scopes[scopeId];
-  if (!draft || typeof draft.text !== "string") {
-    // 旧记录只有显式项目归属才能认领；未归类历史不能靠最近目录猜测。
-    if (!file.legacyClaimed && scopeId === V4_DRAFT_SCOPE_ROOT && scope?.projectId) {
-      const legacy = readDraftFile(getV4ComposerDraftStorageKey(workspacePath, workspaceIdentity))
-        .scopes[scopeId];
-      if (legacy?.projectId === scope.projectId) return legacy;
-    }
-    return null;
-  }
-  return draft;
+  return readDraftFile(key).scopes[scopeId] ?? null;
 }
 
 export function persistV4ComposerDraft(
@@ -359,7 +428,22 @@ export function persistV4ComposerDraft(
   scopeId: string,
   draft: Omit<V4ComposerDraft, "updatedAt">,
   scope?: ComposerScope,
+  draftId?: string,
 ) {
+  if (isPromptDraftScope(scopeId, scope)) {
+    const scopeKey = composerScopeKey(scope);
+    const { projectId: _projectId, ...content } = draft;
+    const written = usePromptDraftStore
+      .getState()
+      .upsertDraft(
+        draftId ?? peekActiveDraftId(scopeKey),
+        { scopeKey, workspacePath, workspaceIdentity },
+        content,
+      );
+    if (written) consumeLegacyRootDraft(workspacePath, workspaceIdentity, scope);
+    // 锁定/已删除的草稿忽略写入，不算存储失败。
+    return true;
+  }
   const key = draftStorageKey(workspacePath, workspaceIdentity, scopeId, scope);
   if (isComposerEditScopeId(scopeId)) {
     const { projectId: _projectId, taskGroupId: _taskGroupId, ...content } = draft;
@@ -367,7 +451,6 @@ export function persistV4ComposerDraft(
     return true;
   }
   const file = readDraftFile(key);
-  const hadDraft = Boolean(file.scopes[scopeId]);
   // 正文/模型各自更新草稿时不能抹掉项目意图；显式新建传 null 才清除项目归属。
   const savedGroupId = file.scopes[scopeId]?.taskGroupId;
   const savedProjectId = file.scopes[scopeId]?.projectId;
@@ -391,16 +474,6 @@ export function persistV4ComposerDraft(
   } else {
     file.scopes[scopeId] = { ...next, updatedAt: Date.now() };
   }
-  // 新 key 首次写入即结束旧目录认领；保留旧数据，避免删除失败或换目录后复活正文。
-  if (
-    scopeId === V4_DRAFT_SCOPE_ROOT &&
-    scope?.projectId &&
-    (hadDraft ||
-      Boolean(file.scopes[scopeId]) ||
-      readDraftFile(getV4ComposerDraftStorageKey(workspacePath, workspaceIdentity)).scopes[scopeId]
-        ?.projectId === scope.projectId)
-  )
-    file.legacyClaimed = true;
   return writeDraftFile(key, file);
 }
 
@@ -410,14 +483,27 @@ export function clearV4ComposerDraftTaskGroup(
   workspaceIdentity?: string,
   scope?: ComposerScope,
 ) {
-  const key = draftStorageKey(workspacePath, workspaceIdentity, V4_DRAFT_SCOPE_ROOT, scope);
+  if (scope) {
+    const scopeKey = composerScopeKey(scope);
+    const record = findPromptDraft(peekActiveDraftId(scopeKey));
+    if (record?.taskGroupId) {
+      const content = fromPromptDraft(record)!;
+      usePromptDraftStore
+        .getState()
+        .upsertDraft(
+          record.id,
+          { scopeKey, workspacePath, workspaceIdentity },
+          { ...content, taskGroupId: null },
+        );
+    }
+    return true;
+  }
+  const key = draftStorageKey(workspacePath, workspaceIdentity, V4_DRAFT_SCOPE_ROOT);
   const file = readDraftFile(key);
-  const draft = readV4ComposerDraft(workspacePath, workspaceIdentity, V4_DRAFT_SCOPE_ROOT, scope);
+  const draft = file.scopes[V4_DRAFT_SCOPE_ROOT];
   if (!draft || draft.taskGroupId === undefined) return true;
-  // 分组只是草稿的组织意图；关闭时必须沿用项目 key，不能修改同目录的其他项目。
+  // 分组只是草稿的组织意图，撤销时保留正文。
   delete draft.taskGroupId;
-  file.scopes[V4_DRAFT_SCOPE_ROOT] = draft;
-  if (scope?.projectId) file.legacyClaimed = true;
   return writeDraftFile(key, file);
 }
 
@@ -426,24 +512,22 @@ export function clearV4ComposerDraft(
   workspaceIdentity: string | undefined,
   scopeId: string,
   scope?: ComposerScope,
+  draftId?: string,
 ) {
+  if (isPromptDraftScope(scopeId, scope)) {
+    consumeLegacyRootDraft(workspacePath, workspaceIdentity, scope);
+    // 只清指定的那一份；同项目的其他草稿不受影响。
+    usePromptDraftStore
+      .getState()
+      .removeDraft(draftId ?? peekActiveDraftId(composerScopeKey(scope)));
+    return true;
+  }
   const key = draftStorageKey(workspacePath, workspaceIdentity, scopeId, scope);
   if (isComposerEditScopeId(scopeId)) {
     editScopeDrafts.delete(editScopeDraftKey(key, scopeId));
     return true;
   }
   const file = readDraftFile(key);
-  const hadDraft = Boolean(file.scopes[scopeId]);
   delete file.scopes[scopeId];
-  // 新 key 首次写入即结束旧目录认领；保留旧数据，避免删除失败或换目录后复活正文。
-  if (
-    scopeId === V4_DRAFT_SCOPE_ROOT &&
-    scope?.projectId &&
-    (hadDraft ||
-      Boolean(file.scopes[scopeId]) ||
-      readDraftFile(getV4ComposerDraftStorageKey(workspacePath, workspaceIdentity)).scopes[scopeId]
-        ?.projectId === scope.projectId)
-  )
-    file.legacyClaimed = true;
   return writeDraftFile(key, file);
 }

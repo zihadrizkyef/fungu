@@ -373,8 +373,6 @@ const koKR: Record<string, string> = {
   "project.canvasDeleteProjectConfirmDescription":
     "포커스 목록과 캔버스에서 사라집니다. 폴더는 삭제되지 않으며 나중에 설정 › 프로젝트에서 복원할 수 있습니다.",
   "project.canvasNotePlaceholder": "메모 작성…",
-  "promptDraft.save": "초안 저장",
-  "promptDraft.saved": "초안 저장됨",
   "promptDraft.run": "실행",
   "promptDraft.delete": "초안 삭제",
   "promptDraft.deleted": "초안 삭제됨",
@@ -390,7 +388,6 @@ const koKR: Record<string, string> = {
   "promptDraft.savedDaysAgo": "{days}일 전 저장",
   "promptDraft.savedWeeksAgo": "{weeks}주 전 저장",
   "promptDraft.undo": "실행 취소",
-  "promptDraft.attachmentsUnsupported": "이 첨부 파일은 초안에 저장할 수 없습니다",
   "project.canvasResumeFocus": "다시 포커스",
   "project.canvasArchiveChat": "채팅 보관",
   "project.canvasMarkDoneToast": '"{title}" 완료됨',

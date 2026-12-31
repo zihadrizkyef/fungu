@@ -1,20 +1,19 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
-import type { ChatComposerAttachment } from "@/lib/chatAttachments.js";
-import { composerAttachmentsFromDraft } from "@/lib/promptDraftAttachments.js";
-import { usePromptDraftStore, type PromptDraft } from "@/store/promptDraftStore.js";
+import {
+  isPromptDraftLocked,
+  usePromptDraftStore,
+  type PromptDraft,
+} from "@/store/promptDraftStore.js";
+import { flushV4ComposerDrafts } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
 
-/**
- * Fungu: 新建 chat 入口（index.tsx 的 start），草稿与普通新建共用同一条路径，只多带 initialPrompt
- * 和草稿附件；附件由 Root 在内存中交给新 composer，不进入 localStorage 之外的任何通道。
- */
+/** Fungu: 新建 chat 入口（index.tsx 的 start）；带 promptDraftId 即打开已有草稿。 */
 export type StartDraftChat = (
   projectId: string | undefined,
   hostId: string | undefined,
   taskGroupId: undefined,
-  initialPrompt: string,
-  initialAttachments?: readonly ChatComposerAttachment[],
+  promptDraftId: string,
 ) => unknown;
 
 /**
@@ -41,27 +40,39 @@ export function usePromptDraftActions(startChat: StartDraftChat) {
     [intl, restoreDraft],
   );
 
-  // docs/fungu/draft-prompt.md §3：Jalankan mengisi composer chat baru lalu draf langsung dihapus
-  // dari kanvas (tanpa toast Urungkan, tanpa penanda "dipakai"). Teks dan lampiran sudah pindah ke
-  // composer, jadi tidak ada yang hilang.
-  const runDraft = useCallback(
+  // Draf tidak dihapus saat dibuka; composer chat baru menjadi draf itu.
+  const openDraft = useCallback(
     (draft: PromptDraft) => {
-      const attachments = draft.attachments?.length
-        ? composerAttachmentsFromDraft(draft.attachments)
-        : undefined;
-      startChat(draft.projectId ?? undefined, draft.hostId, undefined, draft.text, attachments);
-      removeDraft(draft.id);
+      if (isPromptDraftLocked(draft)) return;
+      startChat(draft.projectId ?? undefined, draft.hostId, undefined, draft.id);
     },
-    [removeDraft, startChat],
+    [startChat],
   );
 
   const deleteDraft = useCallback(
     (draft: PromptDraft) => {
+      // Flush dulu supaya Urungkan mengembalikan isi terakhir; composer yang membukanya ikut kosong.
+      flushV4ComposerDrafts();
       const removed = removeDraft(draft.id);
       if (removed) showUndoToast(intl.formatMessage({ id: "promptDraft.deleted" }), removed);
     },
     [intl, removeDraft, showUndoToast],
   );
 
-  return { runDraft, deleteDraft };
+  return { openDraft, deleteDraft };
+}
+
+/**
+ * Draf yang sudah terkirim dihapus saat chat-nya muncul di tree (tree penuh, bukan yang difokuskan),
+ * termasuk setelah reload. Pewarisan posisi kanvas menempel di titik ini.
+ */
+export function useSettleSentPromptDrafts(tasks: readonly { taskId: string }[]) {
+  const drafts = usePromptDraftStore((state) => state.drafts);
+  const settleDraft = usePromptDraftStore((state) => state.settleDraft);
+  useEffect(() => {
+    for (const draft of drafts) {
+      if (draft.sessionId && tasks.some((task) => task.taskId === draft.sessionId))
+        settleDraft(draft.id);
+    }
+  }, [drafts, tasks, settleDraft]);
 }

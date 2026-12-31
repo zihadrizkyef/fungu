@@ -3,7 +3,7 @@
  *
  * 草稿存在 localStorage，不能放 File/base64。这里只保存「路径引用」：已经有 localPath 的附件
  * 直接记录；仍在内存里的 File（粘贴图片、白板导出、Web picker）先经平台落成宿主临时文件再记录。
- * 平台不支持落盘（Web/手机远控）或读取失败时返回 null，由调用方拒绝保存并保留 composer 内容。
+ * 平台不支持落盘（Web/手机远控）或读取失败的附件不进入草稿，只留在当前 composer 里。
  */
 import type { IPlatformService } from "@zcode/shared";
 import {
@@ -73,8 +73,7 @@ function copyChipMetadata(attachment: ChipMetadata): ChipMetadata {
 
 /**
  * 把当前 composer 附件转换成可持久化草稿附件。
- * 返回 null 表示至少一个附件既没有路径也无法落盘；此时调用方必须整体放弃保存，
- * 不能只保存一部分，否则用户会以为附件已经在草稿里。
+ * 返回 null 表示至少一个附件既没有路径也无法落盘。
  */
 export async function capturePromptDraftAttachments(
   attachments: readonly ChatComposerAttachment[],
@@ -116,6 +115,56 @@ export async function capturePromptDraftAttachments(
     });
   }
   return captured;
+}
+
+// 上传进度会让附件数组反复变化；同一个内存 File 只落一次临时文件。
+const tempCaptures = new Map<string, Promise<PromptDraftAttachment[] | null>>();
+const captureSequence = new Map<string, number>();
+
+/**
+ * composer 附件 → 当前草稿。无法取得路径的附件直接跳过（仍留在 composer 里）。
+ * draftId 由调用方在发起时冻结；同一草稿较早发起、较晚完成的读取结果被丢弃。
+ * 全部已有路径时同步写回，避免换草稿前丢掉最后一次增删。
+ */
+export function syncPromptDraftAttachments(
+  draftId: string,
+  attachments: readonly ChatComposerAttachment[],
+  platform: IPlatformService,
+  save: (captured: PromptDraftAttachment[]) => void,
+): void {
+  const sequence = (captureSequence.get(draftId) ?? 0) + 1;
+  captureSequence.set(draftId, sequence);
+  if (attachments.every((attachment) => attachment.localPath)) {
+    save(attachments.map((attachment) => toDraftAttachment(attachment, attachment.localPath!)));
+    return;
+  }
+  void Promise.all(
+    attachments.map((attachment) => {
+      if (attachment.localPath)
+        return [toDraftAttachment(attachment, attachment.localPath)] as PromptDraftAttachment[];
+      let capture = tempCaptures.get(attachment.id);
+      if (!capture) {
+        capture = capturePromptDraftAttachments([attachment], platform);
+        tempCaptures.set(attachment.id, capture);
+      }
+      return capture;
+    }),
+  ).then((captured) => {
+    if (captureSequence.get(draftId) === sequence) save(captured.flatMap((items) => items ?? []));
+  });
+}
+
+function toDraftAttachment(
+  attachment: ChatComposerAttachment,
+  localPath: string,
+): PromptDraftAttachment {
+  return {
+    filename: attachment.filename,
+    mimeType: attachment.mimeType,
+    sizeBytes: attachment.sizeBytes,
+    localPath,
+    ...copyChipMetadata(attachment),
+  };
 }
 
 /** 草稿附件恢复成 composer 附件：只有路径，不带 File；发送时按 localPath 引用上传。 */

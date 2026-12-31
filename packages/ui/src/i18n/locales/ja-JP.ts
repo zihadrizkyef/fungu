@@ -383,8 +383,6 @@ const jaJP: Record<string, string> = {
   "project.canvasDeleteProjectConfirmDescription":
     "フォーカス一覧とキャンバスから消えます。フォルダは削除されず、後で 設定 › プロジェクト から復元できます。",
   "project.canvasNotePlaceholder": "メモを書く…",
-  "promptDraft.save": "下書きを保存",
-  "promptDraft.saved": "下書きを保存しました",
   "promptDraft.run": "実行",
   "promptDraft.delete": "下書きを削除",
   "promptDraft.deleted": "下書きを削除しました",
@@ -400,7 +398,6 @@ const jaJP: Record<string, string> = {
   "promptDraft.savedDaysAgo": "{days}日前に保存",
   "promptDraft.savedWeeksAgo": "{weeks}週間前に保存",
   "promptDraft.undo": "元に戻す",
-  "promptDraft.attachmentsUnsupported": "この添付ファイルは下書きに保存できません",
   "project.canvasResumeFocus": "再度フォーカス",
   "project.canvasArchiveChat": "チャットをアーカイブ",
   "project.canvasMarkDoneToast": "「{title}」を完了しました",

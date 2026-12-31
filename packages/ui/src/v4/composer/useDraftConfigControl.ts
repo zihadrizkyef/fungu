@@ -46,7 +46,6 @@ import {
   type DraftModelMigrationSource,
 } from "@/v4/composer/draftModelMigration.js";
 import {
-  clearV4ComposerDraft,
   persistV4ComposerDraft,
   readV4ComposerDraft,
   V4_DRAFT_SCOPE_ROOT,
@@ -54,6 +53,7 @@ import {
 } from "@/v4/composer/composerDraftStore.js";
 import { resolveAppFollowupMode } from "@/v4/composer/followupModeSettings.js";
 import { isComposerEditScopeId } from "@/composer-edit-mode/contract.js";
+import { peekActiveDraftId, usePromptDraftStore } from "@/store/promptDraftStore.js";
 import { logger } from "@/logger.js";
 import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
 import { isExternalEngineProvider } from "@/external-engine/index.js";
@@ -118,6 +118,8 @@ export interface DraftConfigControl {
   /** 当前草稿生命周期冻结的初始化 config；只供 prewarm/createSession 建立时使用。 */
   resolveInitialDraftConfig: () => Partial<SessionConfigState> | undefined;
   composerDraft: V4ComposerDraft;
+  /** 新建 chat composer 的草稿 id；会话与编辑态为 undefined。 */
+  composerDraftId?: string;
   /** 当前 scope incarnation；Root promotion 沿用同一 token，离开再返回会生成新 token。 */
   composerDraftScopeToken: symbol;
   /** 输入热路径只暂存正文，不触发父级 render 或 localStorage。 */
@@ -159,6 +161,7 @@ export interface DraftConfigControl {
 interface ComposerDraftPersistenceTarget {
   scopeKey: string;
   incarnation: symbol;
+  draftId?: string;
   contentRevision: { current: number };
   baseDraft: V4ComposerDraft;
   persist: (draft: V4ComposerDraft) => boolean;
@@ -168,6 +171,8 @@ interface ComposerState {
   scopeKey: string;
   incarnation: symbol;
   workspaceKey: string;
+  /** Fungu：载入本次 root composer 时冻结的草稿 id；所有写入都带它，不读“当前活动”。 */
+  draftId?: string;
   draft: V4ComposerDraft;
   /** edit = composer 编辑态的 edit scope：内容与配置由进入编辑态时预填，不跟随 Session 快照。 */
   initialization: "new-task" | "session" | "promotion" | "edit";
@@ -245,12 +250,18 @@ export function useDraftConfigControl(params: {
   const draftFocusVersion = useZCodeSessionStore((state) =>
     sessionId === null ? (state.workspaces[workspaceKey]?.draftFocusVersion ?? 0) : 0,
   );
+  const rootScopeKey = composerScopeKey(rootScope);
+  // Fungu：删除/撤销当前草稿不会递增 draftFocusVersion，靠它让 root composer 重新载入。
+  const draftEpoch = usePromptDraftStore((state) =>
+    sessionId === null ? (state.scopeEpoch[rootScopeKey] ?? 0) : 0,
+  );
   // New Task 可以复用同一个 pane；无文字时必须重新取 Recent，不能只清磁盘留旧内存。
   const scopeKey = JSON.stringify([
     workspaceKey,
     scopeId,
     draftFocusVersion,
-    sessionId === null ? composerScopeKey(rootScope) : null,
+    sessionId === null ? rootScopeKey : null,
+    draftEpoch,
   ]);
   const navigationInitialization = useZCodeSessionStore((state) => {
     const workspace = state.workspaces[workspaceKey];
@@ -260,11 +271,19 @@ export function useDraftConfigControl(params: {
       : undefined;
   });
   const loadedScope = useMemo<ComposerState>(() => {
-    const saved = readV4ComposerDraft(workspacePath, workspaceIdentity, scopeId, rootScope);
+    const draftId = sessionId === null ? peekActiveDraftId(rootScopeKey) : undefined;
+    const saved = readV4ComposerDraft(
+      workspacePath,
+      workspaceIdentity,
+      scopeId,
+      rootScope,
+      draftId,
+    );
     return {
       scopeKey,
       incarnation: Symbol(scopeKey),
       workspaceKey,
+      draftId,
       draft: saved ?? { text: "", updatedAt: 0, ...navigationInitialization?.config },
       initialization: isComposerEditScopeId(scopeId)
         ? "edit"
@@ -418,7 +437,9 @@ export function useDraftConfigControl(params: {
     sessionId !== null && currentState.initialization !== "edit" && !currentState.observedConfig;
   // Fungu: the registry view never resolves external-engine providers (`claude-cli`, `opencode-acp`); keep the draft intent as-is.
   const effectiveSelection =
-    modelSelectionView && !sessionConfigPending && !isExternalEngineProvider(draft.modelSelection?.providerId)
+    modelSelectionView &&
+    !sessionConfigPending &&
+    !isExternalEngineProvider(draft.modelSelection?.providerId)
       ? (modelSelectionView.effectiveSelection ?? undefined)
       : draft.modelSelection;
   const draftConfig = useMemo<Partial<SessionConfigState>>(
@@ -448,6 +469,7 @@ export function useDraftConfigControl(params: {
       const workspace = useZCodeSessionStore
         .getState()
         .getWorkspaceState(workspacePath, workspaceIdentity);
+      const draftId = stateRef.current.draftId;
       return (value: V4ComposerDraft) => {
         const current = useZCodeSessionStore
           .getState()
@@ -475,6 +497,7 @@ export function useDraftConfigControl(params: {
               }
             : value,
           rootScope,
+          draftId,
         );
       };
     },
@@ -497,6 +520,7 @@ export function useDraftConfigControl(params: {
     return {
       scopeKey,
       incarnation,
+      draftId: stateRef.current.draftId,
       contentRevision,
       baseDraft: stateRef.current.draft,
       persist: createDraftPersistence(),
@@ -907,6 +931,8 @@ export function useDraftConfigControl(params: {
           bumpScopeContentRevision(target);
           claimedRevision = target.contentRevision.current;
           state = "claimed";
+          // 发送中的草稿冻结：下面写入的空正文不能删掉它。
+          if (target.draftId) usePromptDraftStore.getState().markSending(target.draftId);
           target.persist(claimedDraft);
           // Bug 根因：迁移判定只看 pane 是否已切到正式会话。首发在途时规则才到达，草稿仍会被迁移：
           // 首条消息用源模型，交接到新会话的却是目标模型；Recent 又被回执写回源模型，而标记已写，
@@ -922,6 +948,7 @@ export function useDraftConfigControl(params: {
             return { current: isCurrent(), applied: state === "restored" };
           }
           const current = isCurrent();
+          if (target.draftId) usePromptDraftStore.getState().unmarkSending(target.draftId);
           const restored = target.contentRevision.current === claimedRevision;
           if (restored) {
             const restoredDraft = {
@@ -966,6 +993,8 @@ export function useDraftConfigControl(params: {
               setStoredState(nextState);
             }
           }
+          // 会话在这之前已 linkSession（记录保留）；没有产生会话的发送按原语义清掉正文。
+          if (target.draftId) usePromptDraftStore.getState().unmarkSending(target.draftId);
           const expectedRevision =
             state === "claimed" ? claimedRevision : state === "restored" ? restoredRevision : null;
           const finalized =
@@ -1049,7 +1078,10 @@ export function useDraftConfigControl(params: {
       scopePersistenceTarget.persist = promotedPersistence;
       draftPersistenceRef.current = promotedPersistence;
       setStoredState(next);
-      clearV4ComposerDraft(workspacePath, workspaceIdentity, V4_DRAFT_SCOPE_ROOT, rootScope);
+      // 只链接本次发送中的草稿；恢复旧命令时 composer 里可能是另一份草稿。
+      const { draftId } = stateRef.current;
+      const drafts = usePromptDraftStore.getState();
+      if (draftId && drafts.sendingIds[draftId]) drafts.linkSession(draftId, targetSessionId);
       return true;
     },
     [
@@ -1060,7 +1092,6 @@ export function useDraftConfigControl(params: {
       scopePersistenceTarget,
       workspaceIdentity,
       workspacePath,
-      rootScope,
     ],
   );
 
@@ -1249,6 +1280,7 @@ export function useDraftConfigControl(params: {
     draftConfigRef,
     resolveInitialDraftConfig,
     composerDraft: draft,
+    composerDraftId: sessionId === null ? currentState.draftId : undefined,
     composerDraftScopeToken: incarnation,
     stageComposerContent,
     captureComposerContentLifecycleCommit,

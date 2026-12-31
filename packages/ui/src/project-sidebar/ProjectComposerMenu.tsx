@@ -24,6 +24,8 @@ import {
   X,
 } from "lucide-react";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { useComposerClientNamespace } from "@/hooks/useServices.js";
+import { captureV4ComposerDraftHandoff } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
 import { useRemoteConnectionEntryVisibility } from "@/hooks/useRemoteConnectionEntryVisibility.js";
 import { cn } from "@/components/lib/utils.js";
 import { logger } from "@/logger.js";
@@ -106,6 +108,7 @@ export function ProjectComposerMenu({
     refresh,
   } = useProjectSelectionDirectory();
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
+  const composerClientNamespace = useComposerClientNamespace();
   const projectId = useZCodeSessionStore((state) => state.workspaces[workspaceKey]?.draftProjectId);
   const activeTaskId = useZCodeSessionStore(
     (state) => state.workspaces[workspaceKey]?.activeTaskId,
@@ -115,6 +118,16 @@ export function ProjectComposerMenu({
       typeof request === "object"
         ? {
             ...request,
+            // Fungu: composer 里换项目要带走当前草稿（同一个 id），不是另开一份。
+            ...(!activeTaskId && !request.initialComposerDraft
+              ? {
+                  initialComposerDraft: captureV4ComposerDraftHandoff(
+                    workspacePath,
+                    workspaceIdentity,
+                    composerClientNamespace,
+                  ),
+                }
+              : {}),
             // 远程目录确认曾遗漏草稿分组；两个项目入口必须从同一草稿 owner 读取组织意图。
             taskGroupId: !activeTaskId
               ? useZCodeSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)

@@ -1,4 +1,9 @@
-import { stageV4ComposerDraftAttachments } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
+import {
+  flushV4ComposerDrafts,
+  stageV4ComposerDraftAttachments,
+} from "@/v4/composer/composerDraftWorkspaceTransfer.js";
+import { composerAttachmentsFromDraft } from "@/lib/promptDraftAttachments.js";
+import { peekActiveDraftId, usePromptDraftStore } from "@/store/promptDraftStore.js";
 import { readProjectSidebarView } from "@/project-sidebar/index.js";
 /* eslint-disable max-lines -- Root workspace action hook 集中编排项目、远程和 conversation 入口；合并期保持动作边界完整，后续按领域拆分。 */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -50,6 +55,8 @@ import {
   persistV4ComposerDraft,
   readV4ComposerDraft,
   V4_DRAFT_SCOPE_ROOT,
+  composerScopeKey,
+  migrateLegacyRootDraft,
 } from "@/v4/composer/composerDraftStore.js";
 
 /** 新任务落点：identity 缺省一律归一化为 null，供只读校验、focus/addTab 统一消费。 */
@@ -179,12 +186,30 @@ export function useRootWorkspaceActions({
   const composerClientNamespace = useComposerClientNamespace();
   const startDraftInWorkspace = useCallback(
     (workspacePath: string, workspaceIdentity?: string, options?: CreateTaskOptions) => {
+      // Fungu: 换草稿前先落盘编辑器里的正文（docs/fungu/draft-prompt.md）。
+      flushV4ComposerDrafts();
       const projectId =
         options?.projectId !== undefined
           ? options.projectId
           : (readComposerWorkspaceScope(workspacePath, workspaceIdentity, composerClientNamespace)
               ?.projectId ?? null);
       const scope = resolveComposerScope(projectId, workspaceIdentity, composerClientNamespace);
+      const location = {
+        scopeKey: composerScopeKey(scope),
+        workspacePath,
+        workspaceIdentity,
+      };
+      const handoff = options?.initialComposerDraft;
+      const promptDrafts = usePromptDraftStore.getState();
+      migrateLegacyRootDraft(workspacePath, workspaceIdentity, scope);
+      if (options?.promptDraftId) {
+        promptDrafts.openDraft(location.scopeKey, options.promptDraftId);
+      } else if (handoff?.draftId) {
+        // 换项目/交接移动同一份草稿，不复制。
+        promptDrafts.moveDraft(handoff.draftId, location);
+      } else if (handoff || options?.newPromptDraft || options?.initialPrompt?.trim()) {
+        promptDrafts.reserveDraft(location.scopeKey);
+      }
       const savedDraft = readV4ComposerDraft(
         workspacePath,
         workspaceIdentity,
@@ -203,7 +228,8 @@ export function useRootWorkspaceActions({
         V4_DRAFT_SCOPE_ROOT,
         {
           text: "",
-          ...(options?.initialComposerDraft?.draft ?? savedDraft),
+          // 已有记录是最新正文；handoff 快照是发起时刻的。
+          ...(savedDraft ?? handoff?.draft),
           projectId,
           taskGroupId,
         },
@@ -219,19 +245,19 @@ export function useRootWorkspaceActions({
           projectId,
           taskGroupId,
         });
-      // 附件交接：项目创建沿用旧草稿 handoff（空数组也要清空目标输入区的旧附件）；草稿
-      // prompt 走 initialAttachments。两者都只在 renderer 内存中暂存 File/路径。
-      const handoffAttachments = options?.initialComposerDraft?.attachments;
-      const stagedAttachments = handoffAttachments ?? options?.initialAttachments;
-      if (handoffAttachments !== undefined || stagedAttachments?.length) {
-        stageV4ComposerDraftAttachments(
-          workspacePath,
-          workspaceIdentity,
-          useZCodeSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
-            .draftFocusVersion,
-          stagedAttachments ?? [],
-        );
-      }
+      // 附件交接只在 renderer 内存中。总是交接（含空数组），否则上一份草稿的附件会留下。
+      const activeId = peekActiveDraftId(location.scopeKey);
+      stageV4ComposerDraftAttachments(
+        workspacePath,
+        workspaceIdentity,
+        useZCodeSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+          .draftFocusVersion,
+        handoff?.attachments ??
+          composerAttachmentsFromDraft(
+            usePromptDraftStore.getState().drafts.find((draft) => draft.id === activeId)
+              ?.attachments ?? [],
+          ),
+      );
       // 项目草稿只由接收目录的 Root 初始化；mention 的尾空格属于编辑内容。
       const initialPrompt = options?.initialPrompt;
       if (initialPrompt?.trim()) {
@@ -301,6 +327,8 @@ export function useRootWorkspaceActions({
               )?.groupId ?? null)
             : (draftGroupId ?? null);
         }
+        requestOptions.newPromptDraft =
+          !requestOptions.promptDraftId && !requestOptions.initialComposerDraft;
         request = requestOptions;
         let projectId =
           typeof request === "string"

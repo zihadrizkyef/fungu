@@ -635,8 +635,6 @@ const zhCN: Record<string, string> = {
   "project.canvasDeleteProjectConfirmDescription":
     "项目将从焦点列表和画布中消失。文件夹不会被删除，之后可以在 设置 › 项目 中恢复。",
   "project.canvasNotePlaceholder": "写点便签…",
-  "promptDraft.save": "保存草稿",
-  "promptDraft.saved": "草稿已保存",
   "promptDraft.run": "运行",
   "promptDraft.delete": "删除草稿",
   "promptDraft.deleted": "草稿已删除",
@@ -652,7 +650,6 @@ const zhCN: Record<string, string> = {
   "promptDraft.savedDaysAgo": "{days} 天前保存",
   "promptDraft.savedWeeksAgo": "{weeks} 周前保存",
   "promptDraft.undo": "撤销",
-  "promptDraft.attachmentsUnsupported": "该附件无法保存到草稿",
   "project.canvasResumeFocus": "重新聚焦",
   "project.canvasArchiveChat": "归档会话",
   "project.canvasMarkDoneToast": "“{title}”已完成",

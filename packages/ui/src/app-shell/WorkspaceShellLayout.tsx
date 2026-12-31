@@ -44,7 +44,11 @@ import {
   usePaneSessionPersistence,
   useRemotePaneSessionLookup,
 } from "@/v4/usePaneSessionPersistence.js";
-import { requestV4ComposerDraftWorkspaceTransfer } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
+import {
+  detachV4ComposerDraft,
+  requestV4ComposerDraftWorkspaceTransfer,
+} from "@/v4/composer/composerDraftWorkspaceTransfer.js";
+import { useComposerClientNamespace } from "@/hooks/useServices.js";
 import { ProjectComposerMenu, ProjectDirectoryProvider } from "@/project-sidebar/index.js";
 import { DesktopTopOverlay } from "@/DesktopTopOverlay.js";
 import { FunguTitleBarBreadcrumb } from "@/FunguTitleBarBreadcrumb.js";
@@ -2055,6 +2059,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
     [handleStartDraftInWorkspaceInChat],
   );
   const activeWorkspacePurpose = currentWorkspaceTab?.workspacePurpose ?? "project";
+  const composerClientNamespace = useComposerClientNamespace();
   const handleSelectConversationWorkspace = useCallback(async () => {
     if (!onResolveConversationWorkspace) {
       return;
@@ -2080,12 +2085,18 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         targetWorkspaceIdentity: target.workspaceIdentity,
       });
     }
+    detachV4ComposerDraft(
+      { workspacePath: workspaceAbsPath, workspaceIdentity },
+      target,
+      composerClientNamespace,
+    );
     handleStartDraftInWorkspaceInChat(
       target.workspacePath,
       target.workspaceIdentity,
       "conversation",
     );
   }, [
+    composerClientNamespace,
     handleStartDraftInWorkspaceInChat,
     onResolveConversationWorkspace,
     workspaceAbsPath,
