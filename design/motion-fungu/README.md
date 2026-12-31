@@ -6,6 +6,7 @@ Berdiri sendiri: bukan anggota workspace pnpm repo ini.
 ```bash
 npm install
 npm run studio           # pratinjau
+npm run readme           # video README dua bahasa → docs/fungu/media/
 npm run render           # out/fungu-demo.mp4 (1920×1080)
 npm run render:vertical  # out/fungu-demo-vertikal.mp4 (1080×1920)
 npm run render:logo      # out/fungu-logo.mp4
@@ -19,10 +20,11 @@ Struktur:
 ```text
 src/
   Root.tsx            komposisi + still
-  FunguDemo.tsx       urutan scene, transisi, durasi
+  showcase/           video README (gaya aplikasi saat ini)
+  FunguDemo.tsx       video lama: urutan scene, transisi, durasi
   theme.ts            token warna/tipe dari DESIGN.md dan docs/fungu/tema-warna.md
   layout.ts           geometri landscape vs vertikal
   components/         mark, backdrop, Stage kamera, node + pita cahaya, chat UI
   scenes/             logo, peta (fokus/bekerja/nanti/selesai/draf), claude, outro
-public/fonts/         Sora + Inter (OFL), dibundel lokal
+public/fonts/         Fredoka + Sora + Inter (OFL), dibundel lokal
 ```

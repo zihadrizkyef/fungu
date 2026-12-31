@@ -1,0 +1,237 @@
+# Panduan pengembangan Fungu
+
+Bahasa Indonesia | [English](pengembangan.en.md)
+
+Untuk yang mengerjakan kode Fungu. Penjelasan untuk pengguna ada di [README](../../README.md), aturan kerja agent di [AGENTS.md](../../AGENTS.md), daftar fitur di [fitur.md](fitur.md).
+
+## Hubungan dengan ZCode
+
+- Harness agent (tool, MCP, izin, subagent, todo, hook, skill, plugin, provider) dipakai apa adanya dari upstream. Fungu hanya menambah fitur di atasnya.
+- **Basis upstream saat ini: ZCode v4.2.0** (reset bersih 2026-11-24).
+- Pekerjaan Fungu sebelum reset (kanvas node tree, integrasi Claude, dan lainnya) disimpan di branch `arsip/fungu-2026-11-24`. Kode Fungu lama sebelum fork ada di branch `legacy-fungu`.
+- Nama di kode belum diganti: paket tetap `@zcode/*`, perintah tetap `zcode`, variabel lingkungan tetap `ZCODE_*`, dan folder data tetap `.zcode/`. Dokumen ini memakai nama-nama asli itu karena memang itulah yang berjalan.
+- Layanan resmi ZCode (akun, Coding Plan, marketplace plugin resmi, CDN, pembaruan) tetap milik upstream. Fungu tidak mengelola layanan tersebut.
+
+### Sinkronisasi dengan upstream
+
+Remote `upstream` menunjuk ke `zai-org/ZCode`. Upstream menerbitkan setiap rilis sebagai commit `chore: sync ZCode source vX.Y.Z` di `upstream/main`.
+
+```bash
+git fetch upstream
+git merge upstream/main
+```
+
+Setelah konflik selesai, perbarui baris "Basis upstream saat ini" di atas dan di [pengembangan.en.md](pengembangan.en.md).
+
+## Inisialisasi
+
+Siapkan Git, Node.js **24.14.0**, dan pnpm **10.33.2**; versi yang berlaku mengikuti [mise.toml](../../mise.toml). Semua perintah pengembangan dan packaging di bawah dijalankan dari root repo.
+
+```bash
+pnpm bootstrap
+```
+
+`pnpm bootstrap` memasang dependensi workspace, menyiapkan resource runtime desktop lokal, lalu menjalankan `build:bootstrap`.
+
+Source Agent CLI dan runtime ada di [apps/zcode-cli/](../../apps/zcode-cli/) sebagai folder biasa, ikut ter-clone bersama repo ini. Tidak perlu menarik atau menginisialisasi Git submodule.
+
+Entry lain sesuai kebutuhan:
+
+| Perintah                       | Kegunaan                                                                                                                      |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`                 | Memasang dependensi                                                                                                           |
+| `pnpm prepare:desktop-runtime` | Menyiapkan resource runtime desktop, termasuk resource remote secara default                                                  |
+| `pnpm prepare:remote-assets`   | Menyiapkan resource runtime remote saja                                                                                       |
+| `pnpm bootstrap:with-remote`   | Inisialisasi dependensi serta resource lokal dan remote, lalu build paket terkait berurutan; bundle aplikasi desktop dilewati |
+| `pnpm build`                   | Menjalankan skrip build setiap paket workspace secara rekursif, termasuk langkah persiapan resource di dalam paket            |
+
+`bootstrap` default melewati persiapan resource remote, cocok untuk pengembangan desktop lokal. Jalankan perintah persiapan yang sesuai saat memakai workspace remote atau memverifikasi resource rilis remote.
+
+## Pengembangan dan menjalankan
+
+### Desktop
+
+```bash
+pnpm dev:desktop
+
+# Memakai lingkungan test
+pnpm dev:desktop:test
+```
+
+`pnpm dev:desktop` sama dengan `pnpm dev:desktop:prod` dan memakai konfigurasi layanan produksi. Skrip ini menyiapkan resource runtime lokal, mem-build agent desktop, lalu menjalankan Electron dan watcher source.
+
+Gunakan direktori data terpisah lewat `ZCODE_DATA_BASE_DIR` agar data pengembangan tidak tercampur dengan instalasi ZCode/Fungu yang dipakai sehari-hari. Contoh di macOS / Linux:
+
+```bash
+ZCODE_DATA_BASE_DIR="$HOME/.fungu-dev-home" pnpm dev:desktop:test
+```
+
+Di PowerShell:
+
+```powershell
+$env:ZCODE_DATA_BASE_DIR = "$HOME\.fungu-dev-home"; pnpm dev:desktop:test
+```
+
+### Fitur remote (SSH/WSL)
+
+Jalankan `pnpm bootstrap:with-remote` dulu untuk menyiapkan resource remote (mock-cdn), lalu `pnpm dev:desktop`. Saat menghubungkan proyek remote, pilih resource "unduh lokal lalu unggah". Di mode pengembangan, resource diambil dari `packages/desktop/mock-cdn` dan hasil build lokal, lalu diunggah ke remote lewat SFTP tanpa mengakses CDN.
+
+### Pengembangan web
+
+Saat mengubah source Web atau backend, pakai mode pengembangan:
+
+```bash
+pnpm dev:web
+
+# Menentukan workspace backend (macOS / Linux)
+ZCODE_SERVER_WORKSPACE=/path/to/project pnpm dev:web
+```
+
+Perintah ini menjalankan dev server Web (default `http://localhost:5173`) dan backend (default `http://localhost:3030`); buka alamat yang pertama di browser. Permintaan `/ws` dan `/api` umum diteruskan ke backend lokal, sedangkan `/api/v1/oauth/token` diteruskan tersendiri ke layanan produk yang sedang dikonfigurasi.
+
+Setelah mengubah source agent, jalankan `pnpm --filter @zcode/cli... build` lalu restart layanan. Untuk memverifikasi paket rilis lengkap, ekstrak dan jalankan sesuai bagian [paket baris perintah zcode](#paket-baris-perintah-zcode).
+
+### Versi baris perintah zcode
+
+Paket rilis baris perintah berisi TUI, Web, dan agent, dan semuanya dijalankan lewat `zcode`: tanpa argumen masuk ke TUI; bila argumen pertama `--web`, yang dijalankan adalah Web; argumen lain diteruskan ke Agent CLI. Kedua mode berjalan di mesin lokal tanpa Electron.
+
+```bash
+# Masuk ke antarmuka terminal
+zcode
+
+# Menjalankan antarmuka Web
+zcode --web
+
+# Menentukan proyek dan port, tanpa membuka browser otomatis
+zcode --web --workspace /path/to/project --port 3030 --no-open
+
+# Melihat opsi CLI atau Web
+zcode --help
+zcode --web --help
+```
+
+Mode Web secara default memakai direktori saat ini sebagai workspace, mendengarkan di `127.0.0.1`, tidak memakai token akses, memilih port kosong secara otomatis, dan membuka browser. Buka alamat yang dicetak di terminal; tekan `Ctrl+C` untuk berhenti. Untuk akses dari LAN gunakan `--host 0.0.0.0`; bila mendengarkan di alamat selain lokal, token akses dibuat otomatis, jadi pakai tautan bertoken yang dicetak di terminal. Token bisa ditentukan lewat `--token` atau dimatikan dengan `--no-token`.
+
+Bila entry HTTP layanan Web generik dijalankan langsung, autentikasi API/WebSocket dikonfigurasi lewat `ZCODE_SERVER_AUTH_TOKEN`; bila layanan dibuat lewat API program, gunakan opsi `authToken`.
+
+Cara build ada di bagian packaging di bawah. `pnpm build:zcode` hanya menghasilkan paket rilis dan tidak mengganti `zcode` yang sudah ada di `PATH`. Bila perintah masih menunjuk ke instalasi lama atau folder source lain, periksa dengan `command -v zcode` (macOS / Linux) atau `where.exe zcode` (Windows).
+
+### Pengembangan source CLI
+
+Konfigurasi model, pemanggilan non-interaktif, tool dan ekstensi, evaluasi massal, serta perekaman trajektori CLI dijelaskan di [panduan CLI](../../apps/zcode-cli/docs/usage/README.md).
+
+Untuk mengembangkan TUI atau agent secara langsung, jalankan entry source:
+
+```bash
+pnpm --filter @zcode/cli dev --help
+pnpm --filter @zcode/cli dev
+
+# Build CLI beserta dependensi workspace-nya
+pnpm --filter @zcode/cli... build
+node apps/zcode-cli/packages/cli/dist/zcode.cjs --help
+```
+
+Entry ini menjalankan Agent CLI secara langsung, tanpa percabangan `--web` milik paket rilis. Untuk Web pakai `pnpm dev:web`; untuk memverifikasi perintah `zcode` terpadu, pakai `bin/zcode.mjs` hasil ekstraksi di bawah.
+
+### Pengembangan UI Plugin
+
+Lihat [UI Plugin: kemampuan, API, dan debugging](../../UI_PLUGIN.md) (bahasa Mandarin; versi Inggris di [UI_PLUGIN.en.md](../../UI_PLUGIN.en.md)). Mulailah dari contoh kolaborasi kanvas Excalidraw untuk memahami instalasi dan pembaruan plugin, API halaman, serta cara debugging bersama host.
+
+Plugin yang dikirim ke repo upstream `zcode-plugins` mengikuti aturan PR upstream; lihat [deklarasi jenis plugin saat mengirim PR](../../UI_PLUGIN.md#提交-pr-时声明插件类型).
+
+## Konfigurasi
+
+[.env.example](../../.env.example) di root berisi contoh alamat layanan dan konfigurasi build. Salin ke `.env` bila perlu, dan taruh override lokal di `.env.local`. Lingkungan pengembangan desktop dipilih lewat `dev:desktop:test` / `dev:desktop:prod`.
+
+| Konfigurasi                          | Kegunaan                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `ZCODE_DATA_BASE_DIR`                | Direktori dasar data aplikasi; data ditulis ke `.zcode/` di dalamnya          |
+| `ZCODE_SERVER_WORKSPACE`             | Path workspace untuk backend Web                                              |
+| `ZCODE_BUILTIN_PROVIDER_CONFIG_FILE` | Path file konfigurasi provider lokal; bila kosong, konfigurasi bawaan dipakai |
+| `ZCODE_DIST_BASE_URL`                | Alamat dasar unduhan untuk skrip instalasi baris perintah                     |
+
+Variabel runtime bisa diset langsung di lingkungan perintah. Konfigurasi default yang ikut dirilis bersama klien dijelaskan di [config/README.md](../../config/README.md).
+
+## Packaging
+
+Cara membuat pernyataan pihak ketiga, alur verifikasi rilis, dan letak pernyataan di dalam paket rilis ada di [third-party/README.md](../../third-party/README.md).
+
+### Desktop
+
+```bash
+pnpm bundle:desktop
+
+# Menentukan platform dan arsitektur CPU target
+pnpm bundle:desktop -- --os win --arch x64
+
+pnpm bundle:desktop -- --help
+```
+
+Target default adalah macOS arm64, dengan folder keluaran `packages/desktop/dist/`. `--os` mendukung `mac`, `win`, `linux`; `--arch` mendukung `x64`, `arm64`. Packaging dan penandatanganan sungguhan butuh tool dan konfigurasi platform target masing-masing.
+
+Hasil build lokal belum mengganti nama atau ikon aplikasi, jadi aplikasi terpasang masih bernama ZCode. Di macOS, buka DMG lalu seret ZCode ke "Applications". Build lokal tidak ditandatangani; bila macOS memblokirnya saat pertama dibuka, jalankan:
+
+```bash
+sudo xattr -rd com.apple.quarantine /Applications/ZCode.app
+```
+
+### Paket baris perintah zcode
+
+Entry build-nya `pnpm build:zcode`. Skrip ini mem-build CLI/TUI, backend, dan Web secara berurutan, mengumpulkan library native, worker, dan dependensi runtime TUI, lalu merakit paket rilis. Menjalankan paket rilis tetap butuh Node.js dengan versi sesuai `mise.toml`.
+
+Sebelum packaging, alamat dasar unduhan `ZCODE_DIST_BASE_URL` wajib diset (di `.env`, `.env.local`, atau variabel lingkungan), atau dikirim lewat `--base-url`. Alamat di bawah hanya contoh; ganti dengan alamat hosting sebenarnya saat rilis:
+
+```bash
+pnpm build:zcode --base-url https://downloads.example.com/zcode/
+
+# Bila ZCODE_DIST_BASE_URL sudah diset
+pnpm build:zcode
+
+# Hanya merakit ulang, memakai hasil build agent, backend, dan Web yang sudah ada
+pnpm build:zcode --skip-build
+
+# Melihat opsi versi, folder keluaran, dan lainnya
+pnpm build:zcode --help
+```
+
+Versi default diambil dari `package.json` root, dengan folder keluaran `dist/zcode/`:
+
+- `releases/<version>/zcode-<version>.tar.gz`: paket runtime.
+- `releases/<version>/sha256.txt`: ringkasan checksum.
+- `latest.json`, `install.sh`: indeks versi dan skrip instalasi.
+
+Seluruh folder bisa diunggah ke alamat dasar unduhan yang dikonfigurasi. Skrip instalasi mengunduh paket runtime dari alamat itu, memasangnya default ke `~/.zcode/runtime`, dan membuat perintah `zcode` di `~/.local/bin`. Folder instalasi bisa diubah lewat `ZCODE_DIST_HOME`, folder perintah lewat `ZCODE_DIST_BIN_DIR`.
+
+Untuk men-debug paket hasil build secara lokal, ekstrak dan jalankan langsung tanpa mengunggah atau memasang:
+
+```bash
+zcode_version=$(node -p "require('./dist/zcode/latest.json').version")
+mkdir -p dist/zcode/debug
+tar -xzf "dist/zcode/releases/$zcode_version/zcode-$zcode_version.tar.gz" \
+  -C dist/zcode/debug
+# Menjalankan TUI (default)
+node dist/zcode/debug/zcode/bin/zcode.mjs
+
+# Menjalankan Web
+node dist/zcode/debug/zcode/bin/zcode.mjs --web \
+  --workspace "$PWD" --port 3030 --no-open
+```
+
+Buka `http://127.0.0.1:3030` di browser untuk memverifikasi alur lengkap: satu layanan backend yang menyajikan halaman Web sekaligus agent. Port itu harus kosong; bila `pnpm dev:web` sedang berjalan, pakai `--port` lain.
+
+## Struktur repo
+
+| Folder                                               | Tanggung jawab                                                                   |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `packages/desktop`                                   | Electron Main, Host, Renderer, dan packaging desktop                             |
+| `packages/web`                                       | Klien Web                                                                        |
+| `packages/server`                                    | Layanan HTTP / WebSocket dan koneksi remote                                      |
+| `packages/zcode-server-cli`                          | Menjalankan dan mengelola proses server mandiri                                  |
+| `packages/ui`                                        | Komponen React, hooks, dan state Zustand bersama                                 |
+| `packages/services`                                  | Layanan bisnis dan persistensi                                                   |
+| `packages/shared`, `packages/rpc`, `packages/client` | Protokol dan tipe bersama, framework RPC, SDK klien agent                        |
+| `packages/provider`, `packages/provider-node`        | Kemampuan umum provider dan implementasi Node                                    |
+| `apps/zcode-cli`                                     | Agent CLI, TUI, runtime, dan tool                                                |
+| `scripts`, `config`, `third-party`                   | Skrip build dan pemeliharaan, konfigurasi bawaan, materi pernyataan pihak ketiga |
+
+Aturan untuk agent coding ada di [AGENTS.md](../../AGENTS.md); aturan desain UI di [DESIGN.md](../../DESIGN.md).
