@@ -21,5 +21,6 @@ Referensi kode (bukan fitur): salinan lokal repo opencode untuk dibaca sebagai c
 ## Aturan dokumen Fungu
 
 - Semua spec fitur Fungu ada di `docs/fungu/<nama-fitur>.md`.
-- Setiap fitur juga dicatat di tabel "Fitur tambahan Fungu" di [README.md](../../README.md) dan [README.en.md](../../README.en.md).
+- Setiap fitur juga dicatat di tabel [fitur.md](fitur.md) dan [fitur.en.md](fitur.en.md).
+- Setup, build, dan packaging ada di [pengembangan.md](pengembangan.md). README di akar repo hanya untuk pengguna.
 - Kode Fungu di file upstream diberi komentar yang menunjuk spec di folder ini (misalnya `docs/fungu/claude-subscription.md`), supaya mudah dikenali saat sinkron.

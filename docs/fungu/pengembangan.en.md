@@ -1,0 +1,237 @@
+# Fungu development guide
+
+[Bahasa Indonesia](pengembangan.md) | English
+
+For people working on the Fungu code. The user-facing introduction is in the [README](../../README.en.md), agent working rules are in [AGENTS.md](../../AGENTS.md), and the feature list is in [fitur.en.md](fitur.en.md).
+
+## Relationship to ZCode
+
+- The agent harness (tools, MCP, permissions, subagents, todos, hooks, skills, plugins, providers) is used as-is from upstream. Fungu only adds features on top of it.
+- **Current upstream base: ZCode v4.2.0** (clean reset on 2026-11-24).
+- Fungu work from before the reset (node-tree canvas, Claude integration, and more) is kept on the `arsip/fungu-2026-11-24` branch. The pre-fork Fungu code lives on the `legacy-fungu` branch.
+- Code-level names have not been renamed: packages are still `@zcode/*`, the command is still `zcode`, environment variables are still `ZCODE_*`, and the data folder is still `.zcode/`. This document uses those original names because they are what actually runs.
+- Official ZCode services (accounts, Coding Plan, the official plugin marketplace, CDN, updates) still belong to upstream. Fungu does not operate them.
+
+### Syncing with upstream
+
+The `upstream` remote points to `zai-org/ZCode`. Upstream publishes each release as a `chore: sync ZCode source vX.Y.Z` commit on `upstream/main`.
+
+```bash
+git fetch upstream
+git merge upstream/main
+```
+
+After resolving conflicts, update the "Current upstream base" line above and in [pengembangan.md](pengembangan.md).
+
+## Setup
+
+Install Git, Node.js **24.14.0**, and pnpm **10.33.2**; [mise.toml](../../mise.toml) is the source of truth for versions. Run all development and packaging commands below from the repository root.
+
+```bash
+pnpm bootstrap
+```
+
+`pnpm bootstrap` installs workspace dependencies, prepares local desktop runtime resources, and then runs `build:bootstrap`.
+
+The Agent CLI and runtime source lives in [apps/zcode-cli/](../../apps/zcode-cli/) as a regular directory cloned with this repository. No Git submodule needs to be fetched or initialized.
+
+Other setup and build entry points:
+
+| Command                        | Purpose                                                                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`                 | Install dependencies                                                                                                    |
+| `pnpm prepare:desktop-runtime` | Prepare desktop runtime resources, including remote resources by default                                                |
+| `pnpm prepare:remote-assets`   | Prepare remote runtime resources only                                                                                   |
+| `pnpm bootstrap:with-remote`   | Set up dependencies plus local and remote resources, then build related packages in order; skips the desktop app bundle |
+| `pnpm build`                   | Run every workspace package's build script recursively, including in-package resource preparation                       |
+
+The default `bootstrap` skips remote resource preparation, which suits local desktop development. Run the matching preparation command when you use remote workspaces or verify remote release resources.
+
+## Development and Usage
+
+### Desktop
+
+```bash
+pnpm dev:desktop
+
+# Use the test environment
+pnpm dev:desktop:test
+```
+
+`pnpm dev:desktop` is the same as `pnpm dev:desktop:prod` and uses the production service configuration. The script prepares local runtime resources, builds the desktop agent, then starts Electron and the source watchers.
+
+Use a separate data directory via `ZCODE_DATA_BASE_DIR` so development data does not mix with the ZCode/Fungu install you use day to day. On macOS / Linux:
+
+```bash
+ZCODE_DATA_BASE_DIR="$HOME/.fungu-dev-home" pnpm dev:desktop:test
+```
+
+In PowerShell:
+
+```powershell
+$env:ZCODE_DATA_BASE_DIR = "$HOME\.fungu-dev-home"; pnpm dev:desktop:test
+```
+
+### Remote features (SSH/WSL)
+
+Run `pnpm bootstrap:with-remote` first to prepare remote resources (mock-cdn), then `pnpm dev:desktop`. When connecting a remote project, choose "download locally, then upload" for resources. In development, resources come from `packages/desktop/mock-cdn` and local build output and are uploaded to the remote over SFTP without touching the CDN.
+
+### Web development
+
+When changing Web or backend source, use development mode:
+
+```bash
+pnpm dev:web
+
+# Set the backend workspace (macOS / Linux)
+ZCODE_SERVER_WORKSPACE=/path/to/project pnpm dev:web
+```
+
+This starts the Web dev server (default `http://localhost:5173`) and the backend (default `http://localhost:3030`); open the former in a browser. `/ws` and general `/api` requests are proxied to the local backend, while `/api/v1/oauth/token` is proxied separately to the configured product service.
+
+After changing agent source, run `pnpm --filter @zcode/cli... build` and restart the service. To verify the full release package, extract and run it as described in [zcode CLI package](#zcode-cli-package).
+
+### zcode command-line distribution
+
+The command-line release package contains the TUI, Web, and agent, all started through `zcode`: with no arguments it enters the TUI; when the first argument is `--web` it starts Web; any other arguments go to the Agent CLI. Both modes run locally without Electron.
+
+```bash
+# Start the terminal UI
+zcode
+
+# Start the Web interface
+zcode --web
+
+# Set the project and port without opening a browser automatically
+zcode --web --workspace /path/to/project --port 3030 --no-open
+
+# Show CLI or Web options
+zcode --help
+zcode --web --help
+```
+
+Web mode defaults to the current directory as the workspace, listens on `127.0.0.1`, uses no access token, picks a free port automatically, and opens the browser. Open the address printed in the terminal; press `Ctrl+C` to stop. For LAN access use `--host 0.0.0.0`; when listening on a non-local address an access token is generated by default, so use the tokenized link printed in the terminal. Set a token with `--token` or disable token auth with `--no-token`.
+
+When the generic Web service HTTP entry is started directly, configure API/WebSocket auth with `ZCODE_SERVER_AUTH_TOKEN`; when creating the service through the programmatic API, use the `authToken` option.
+
+See packaging below for how to build it. `pnpm build:zcode` only produces the release package and does not replace a `zcode` already on your `PATH`. If the command still points to an old install or another source folder, check with `command -v zcode` (macOS / Linux) or `where.exe zcode` (Windows).
+
+### CLI source development
+
+Model configuration, non-interactive calls, tools and extensions, batch evaluation, and trajectory recording for the CLI are covered in the [CLI usage guide](../../apps/zcode-cli/docs/usage/README.md).
+
+To work on the TUI or agent directly, run the source entry:
+
+```bash
+pnpm --filter @zcode/cli dev --help
+pnpm --filter @zcode/cli dev
+
+# Build the CLI and its workspace dependencies
+pnpm --filter @zcode/cli... build
+node apps/zcode-cli/packages/cli/dist/zcode.cjs --help
+```
+
+This entry runs the Agent CLI directly, without the release package's `--web` dispatch. For Web use `pnpm dev:web`; to verify the unified `zcode` command, use the extracted `bin/zcode.mjs` described below.
+
+### UI Plugin development
+
+See the [UI Plugin guide](../../UI_PLUGIN.en.md) for the Excalidraw workflow, supported APIs, plugin installation and updates, and host debugging.
+
+Plugins submitted to the upstream `zcode-plugins` repository follow upstream's PR rules; see the [required plugin-type declaration](../../UI_PLUGIN.en.md#declare-the-plugin-type-in-pull-requests).
+
+## Configuration
+
+The root [.env.example](../../.env.example) provides sample service addresses and build settings. Copy it to `.env` as needed and put local overrides in `.env.local`. The desktop development environment is selected with `dev:desktop:test` / `dev:desktop:prod`.
+
+| Setting                              | Purpose                                                                      |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| `ZCODE_DATA_BASE_DIR`                | Base directory for app data; data is written to `.zcode/` inside it          |
+| `ZCODE_SERVER_WORKSPACE`             | Workspace path for the Web backend                                           |
+| `ZCODE_BUILTIN_PROVIDER_CONFIG_FILE` | Path to a local provider config file; the built-in config is used when unset |
+| `ZCODE_DIST_BASE_URL`                | Download base URL used by the command-line install script                    |
+
+Runtime variables can be set directly in the command's environment. Default configuration shipped with the client is described in [config/README.md](../../config/README.md).
+
+## Packaging
+
+How third-party notices are generated, the release verification flow, and where notices live inside release artifacts are covered in [third-party/README.md](../../third-party/README.md).
+
+### Desktop
+
+```bash
+pnpm bundle:desktop
+
+# Set the target platform and CPU architecture
+pnpm bundle:desktop -- --os win --arch x64
+
+pnpm bundle:desktop -- --help
+```
+
+The default target is macOS arm64, with output in `packages/desktop/dist/`. `--os` supports `mac`, `win`, `linux`; `--arch` supports `x64`, `arm64`. Real packaging and signing require the target platform's tools and configuration.
+
+Local builds have not been renamed or re-iconed yet, so the installed app is still called ZCode. On macOS, open the DMG and drag ZCode into Applications. Local builds are unsigned; if macOS blocks the first launch, run:
+
+```bash
+sudo xattr -rd com.apple.quarantine /Applications/ZCode.app
+```
+
+### zcode CLI package
+
+The build entry is `pnpm build:zcode`. It builds the CLI/TUI, backend, and Web in order, collects the TUI's native libraries, workers, and runtime dependencies, then assembles the release package. Running the release package still requires Node.js at the version in `mise.toml`.
+
+Before packaging you must set the download base URL `ZCODE_DIST_BASE_URL` (in `.env`, `.env.local`, or the environment), or pass `--base-url`. The address below is a placeholder; replace it with the real hosting address when releasing:
+
+```bash
+pnpm build:zcode --base-url https://downloads.example.com/zcode/
+
+# When ZCODE_DIST_BASE_URL is already configured
+pnpm build:zcode
+
+# Repackage existing Agent, backend, and Web build outputs
+pnpm build:zcode --skip-build
+
+# Show options for the version, output directory, and more
+pnpm build:zcode --help
+```
+
+The version defaults to the root `package.json`, with output in `dist/zcode/`:
+
+- `releases/<version>/zcode-<version>.tar.gz`: runtime package.
+- `releases/<version>/sha256.txt`: checksum digest.
+- `latest.json`, `install.sh`: version index and install script.
+
+Upload the whole directory to the configured download base URL. The install script downloads the runtime package from there, installs it to `~/.zcode/runtime` by default, and creates a `zcode` command in `~/.local/bin`. Change the install directory with `ZCODE_DIST_HOME` and the command directory with `ZCODE_DIST_BIN_DIR`.
+
+To debug a built package locally, extract and run it without uploading or installing:
+
+```bash
+zcode_version=$(node -p "require('./dist/zcode/latest.json').version")
+mkdir -p dist/zcode/debug
+tar -xzf "dist/zcode/releases/$zcode_version/zcode-$zcode_version.tar.gz" \
+  -C dist/zcode/debug
+# Start the TUI by default
+node dist/zcode/debug/zcode/bin/zcode.mjs
+
+# Start Web mode
+node dist/zcode/debug/zcode/bin/zcode.mjs --web \
+  --workspace "$PWD" --port 3030 --no-open
+```
+
+Open `http://127.0.0.1:3030` to verify the full path: one backend service hosting both the Web page and the agent. The port must be free; if `pnpm dev:web` is running, pick another `--port`.
+
+## Repository Structure
+
+| Directory                                            | Responsibility                                                              |
+| ---------------------------------------------------- | --------------------------------------------------------------------------- |
+| `packages/desktop`                                   | Electron Main, Host, Renderer, and desktop packaging                        |
+| `packages/web`                                       | Web client                                                                  |
+| `packages/server`                                    | HTTP / WebSocket service and remote connections                             |
+| `packages/zcode-server-cli`                          | Standalone server startup and process management                            |
+| `packages/ui`                                        | Shared React components, hooks, and Zustand state                           |
+| `packages/services`                                  | Business services and persistence                                           |
+| `packages/shared`, `packages/rpc`, `packages/client` | Shared protocol and types, RPC framework, agent client SDK                  |
+| `packages/provider`, `packages/provider-node`        | Common provider capabilities and the Node implementation                    |
+| `apps/zcode-cli`                                     | Agent CLI, TUI, runtime, and tools                                          |
+| `scripts`, `config`, `third-party`                   | Build and maintenance scripts, built-in config, third-party notice material |
+
+Rules for coding agents are in [AGENTS.md](../../AGENTS.md); UI design rules are in [DESIGN.md](../../DESIGN.md).

@@ -1,9 +1,63 @@
 # Motion marketing Fungu (Remotion)
 
-Aset video demo untuk keperluan marketing Fungu. Bukan fitur produk: tidak ada
-perubahan perilaku aplikasi, protokol, atau skema data.
+Aset video untuk mengenalkan Fungu. Bukan fitur produk: tidak ada perubahan perilaku aplikasi,
+protokol, atau skema data.
 
-## Hasil
+## Video README (`FunguShowcase`)
+
+Status: 2026-12-31. Video utama Fungu, tampil di [README.md](../../README.md) (Indonesia) dan
+[README.en.md](../../README.en.md) (Inggris). Durasi 63 detik, 1920×1080, 30 fps, tanpa suara.
+
+| Berkas | Pakai untuk |
+| --- | --- |
+| `docs/fungu/media/fungu-id.webp`, `fungu-en.webp` | Tampil dan berputar otomatis di README (960 px, 15 fps) |
+| `docs/fungu/media/fungu-id.mp4`, `fungu-en.mp4` | Versi tajam, dibuka dengan mengklik gambar README |
+
+GitHub tidak memutar MP4 dari dalam repo di README, jadi yang ditempel adalah WebP animasi.
+
+### Aturan: satu titik perhatian
+
+Diminta user 2026-12-31: penonton tidak bisa melihat dua titik bersamaan.
+
+1. Tiap adegan dimulai dengan **teks sendirian**; aplikasi di belakangnya tertutup dan buram.
+2. Fitur baru bergerak **setelah teksnya hilang**. Tidak ada teks penjelas selama fitur berjalan.
+3. Kamera zoom in ke satu hal yang sedang terjadi, lalu zoom out untuk menunjukkan akibatnya di peta.
+4. Saat kamera di panel chat, kanvas meredup. Catatan tempel hanya tampil di adegan peta dan penutup.
+
+### Adegan
+
+| Teks | Yang terjadi |
+| --- | --- |
+| (jamur mendarat, "Fungu") Ruang kerja AI yang rasanya seperti main. | - |
+| Semua proyekmu, satu peta. | Node tumbuh satu per satu sambil kamera mundur |
+| Klik, tulis, langsung jalan. | Klik `+`, tulis, kirim, jamur bekerja, node baru lahir di peta |
+| Banyak kerjaan, jalan bersamaan. | Empat chat mulai berjalan bergiliran |
+| Yang butuh kamu, menyala. | Node berpendar, diklik, pertanyaan dijawab, AI lanjut |
+| Dapat ide? Simpan dulu. | Prompt disimpan, node draf putus-putus muncul |
+| Mau fokus? Masuk satu cabang. | Panah di kelompok diklik, cabang lain hilang |
+| Pakai langganan AI yang kamu punya. | Menu model: opencode, Qwen, GLM, Claude |
+| Kuota habis? Nanti lanjut sendiri. | Kotak dicentang, jam berjalan, chat bekerja lagi |
+| Fungu. Gratis untuk Windows. | Peta mengecil, jamur salto |
+
+Tampilan meniru aplikasi ([gaya-racikan.md](gaya-racikan.md), [composer-jamur.md](composer-jamur.md)).
+Label tombol tetap Inggris seperti di aplikasi. Menu model disederhanakan menjadi satu baris per
+penyedia. Huruf antarmuka Candara berasal dari Windows, jadi render di Windows.
+
+### Render ulang
+
+```bash
+cd design/motion-fungu
+npm ci
+npm run readme     # MP4 + WebP dua bahasa, langsung ke docs/fungu/media/ (butuh ffmpeg)
+```
+
+Teks ada di `src/showcase/copy.ts`, adegan dan durasinya di `src/showcase/Showcase.tsx`.
+
+## Video lama (sebelum gaya Racikan)
+
+Masih bisa dirender, tetapi warna dan bentuknya sudah tidak sama dengan aplikasi.
+
+### Hasil
 
 | Berkas | Ukuran | Durasi | Pakai untuk |
 | --- | --- | --- | --- |
@@ -14,7 +68,7 @@ perubahan perilaku aplikasi, protokol, atau skema data.
 Still per scene untuk thumbnail atau review ada di
 `design/motion-fungu/out/stills/`.
 
-## Alur
+### Alur
 
 Inti film adalah **satu shot peta yang berubah keadaan**, bukan kumpulan scene
 fitur terpisah. Peta yang sama dipakai dari awal sampai akhir, jadi penonton
@@ -32,7 +86,7 @@ melihat kanvas sebagai sistem kerja.
 | 0:30,0 | Langganan Claude | Pemilih model dari akun, prompt dikirim, test berjalan | "Mesinnya? Langgananmu." |
 | 0:34,5 | Penutup | Wordmark, tiga pilar, rel status | "Semua proyek, semua keadaan, satu peta." |
 
-## Keadaan node (harus sama dengan aplikasi)
+### Keadaan node (harus sama dengan aplikasi)
 
 Sumber perilaku: [chat-nanti.md](chat-nanti.md) dan [draft-prompt.md](draft-prompt.md);
 sumber visual: `packages/ui/src/project-sidebar/canvas/canvas.css`.
@@ -48,7 +102,7 @@ sumber visual: `packages/ui/src/project-sidebar/canvas/canvas.css`.
 Yang **tidak** boleh terjadi di demo: node selesai tetap tampil redup, node nanti
 hilang, atau draf langsung menjadi chat tanpa lewat composer.
 
-## Bahasa visual
+### Bahasa visual
 
 - Palet dan token dari [tema-warna.md](tema-warna.md): gelap hangat `#100d0a`/`#191510`,
   amber `#e59a2e`, krem `#faf7f2`.
@@ -63,7 +117,7 @@ hilang, atau draf langsung menjadi chat tanpa lewat composer.
 - Tidak memakai gradien biru/ungu, glassmorphism, kartu fitur berikon, atau angka
   statistik karangan.
 
-## Menjalankan
+### Menjalankan
 
 Proyek Remotion ini berdiri sendiri di `design/motion-fungu/` (bukan anggota
 workspace pnpm, supaya `pnpm typecheck`/`pnpm lint` repo tidak terpengaruh).
@@ -81,7 +135,7 @@ npm run typecheck              # tsc --noEmit
 Komposisi dan still terdaftar di `src/Root.tsx`; urutan scene dan durasinya di
 `src/FunguDemo.tsx`; timeline aksi dan kamera di `src/scenes/ScenePeta.tsx`.
 
-## Batasan
+### Batasan
 
 - Video vertikal memakai kamera diskalakan 0,8 dan kartu chat 356 px supaya kanvas
   tidak tertutup panel. Teks di kanvas jadi kecil bila diputar di layar ponsel.

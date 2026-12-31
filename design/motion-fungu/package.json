@@ -5,6 +5,7 @@
   "description": "Motion design Fungu untuk demo marketing (Remotion)",
   "scripts": {
     "studio": "remotion studio",
+    "readme": "node render-readme.mjs",
     "render": "remotion render FunguDemo out/fungu-demo.mp4",
     "render:vertical": "remotion render FunguDemoVertical out/fungu-demo-vertikal.mp4",
     "render:logo": "remotion render FunguLogo out/fungu-logo.mp4",
