@@ -262,6 +262,7 @@ import {
   trackUnsettledComposerSubmission,
 } from "@/v4/composer/composerSubmissionSettlement.js";
 import { resolveAttachableShareContext } from "@/lib/conversationShareContext.js";
+import { ChatGptErrorAction, ChatGptPlanNotice, getChatGptErrorCode } from "@/chatgpt/index.js";
 import {
   ClaudeLoginErrorAction,
   CLAUDE_LOGIN_REQUIRED_ERROR_CODE,
@@ -2387,6 +2388,8 @@ function ConversationComposerImpl({
     : (modifierTooltip?.shortcut ?? sendShortcut);
   const stopTooltipTitle = intl.formatMessage({ id: "chat.stop" });
   const visibleError = error && !shouldSuppressChatErrorBanner(error) ? error : null;
+  // Fungu: aksi khusus galat ChatGPT (docs/fungu/chatgpt-sebagai-model.md §5).
+  const chatGptErrorCode = getChatGptErrorCode(visibleError);
 
   useEffect(() => {
     if (!visibleError || !conversationTelemetry || !telemetryVisible) return;
@@ -3334,6 +3337,12 @@ function ConversationComposerImpl({
                 // Setelah login host bisa langsung melanjutkan giliran yang gagal.
                 visibleError.code === CLAUDE_LOGIN_REQUIRED_ERROR_CODE ? (
                   <ClaudeLoginErrorAction onLoggedIn={onClaudeLoggedIn ?? onDismissError} />
+                ) : chatGptErrorCode ? (
+                  <ChatGptErrorAction
+                    code={chatGptErrorCode}
+                    onLoggedIn={onDismissError}
+                    onOpenModelSettings={onOpenModelSettings}
+                  />
                 ) : undefined
               }
             />
@@ -3521,6 +3530,7 @@ function ConversationComposerImpl({
           </div>
         </Presence>
       </div>
+      <ChatGptPlanNotice providerId={draftConfig?.modelSelection?.providerId} />
       <ImagePreviewDialog
         initialIndex={attachmentPreviewIndex}
         items={composerMediaPreviewItems}

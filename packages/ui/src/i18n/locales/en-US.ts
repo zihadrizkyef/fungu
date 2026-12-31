@@ -4603,6 +4603,44 @@ const enUS: Record<string, string> = {
     "Models reported by your Claude CLI. Checked models appear in the chat model picker.",
   "settings.claudeSubscription.modelsFallback":
     "The Claude CLI did not list its models; showing default aliases.",
+  "settings.chatgpt.signedOut.title": "Use your ChatGPT plan",
+  "settings.chatgpt.signedOut.description":
+    "Complete eligible AI requests in this app with usage included in your ChatGPT plan or credits balance",
+  "settings.chatgpt.status.checking": "Checking your ChatGPT account…",
+  "settings.chatgpt.status.ready":
+    "Signed in. Eligible requests use your ChatGPT plan; Fungu does not charge you.",
+  "settings.chatgpt.accountUnknown": "ChatGPT account",
+  "settings.chatgpt.manageUsage": "Manage usage",
+  "settings.chatgpt.otherAccount": "Use another account",
+  "settings.chatgpt.logout": "Log out",
+  "settings.chatgpt.enablePlan": "Enable plan usage",
+  "settings.chatgpt.recheck": "Recheck",
+  "settings.chatgpt.loginWaiting": "Waiting for the browser… Cancel",
+  "settings.chatgpt.revocationUnconfirmed":
+    "Signed out on this device, but revoking access could not be confirmed. You can remove Fungu in ChatGPT settings.",
+  "settings.chatgpt.modelsLabel": "Models",
+  "settings.chatgpt.modelsDescription":
+    "Models available to your account. Checked models appear in the chat model picker under ChatGPT.",
+  "settings.chatgpt.reloadModels": "Reload models",
+  "chatgpt.welcome.title": "You're using your ChatGPT plan",
+  "chatgpt.welcome.description":
+    "Eligible AI requests in this app use the usage included in your ChatGPT plan or credits balance. You can manage usage in ChatGPT settings.",
+  "chatgpt.welcome.confirm": "Got it",
+  "chatgpt.composer.usingPlan": "Using ChatGPT plan",
+  "chat.error.chatgpt.loginRequired": "Sign in with ChatGPT to use this model.",
+  "chat.error.chatgpt.sessionRevoked": "Your ChatGPT session ended. Sign in again.",
+  "chat.error.chatgpt.planNotGranted":
+    "Plan usage is not enabled for ChatGPT. Enable it in Settings → Model → ChatGPT.",
+  "chat.error.chatgpt.notEligible":
+    "This ChatGPT account is not eligible to use its plan in this app.",
+  "chat.error.chatgpt.quotaExhausted":
+    "ChatGPT: Usage limit reached. The limit may come from your plan or be specific to this app.",
+  "chat.error.chatgpt.unavailable": "ChatGPT is temporarily unavailable. Try again shortly.",
+  "chat.error.chatgpt.modelUnavailable":
+    "This ChatGPT model is not available. Reload the model list.",
+  "chat.error.chatgpt.unsupported": "ChatGPT does not support this request.",
+  "chat.error.chatgpt.streamInterrupted": "The ChatGPT response was interrupted.",
+  "chat.error.chatgpt.desktopOnly": "ChatGPT models are only available in the Fungu desktop app.",
   "settings.claudeAgent.title": "Claude Agent",
   "settings.claudeAgent.description":
     "Use Claude as a model in Fungu's own agent, with Fungu's tools, permissions and subagents. Runs your own logged-in claude command; Fungu never reads your login.",

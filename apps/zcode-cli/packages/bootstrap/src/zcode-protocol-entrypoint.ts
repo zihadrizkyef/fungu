@@ -9,6 +9,7 @@ import { createConfig, resolvePath } from "@zcode/adapters/config";
 import type { McpElicitationPort, McpNotificationPort } from "@zcode/contracts";
 import { createNodeModelSelectionFacade } from "@zcode/provider-node";
 import { completeNewModelSelection } from "@zcode/provider";
+import { CHATGPT_PROVIDER_ID } from "@zcode/shared/chatgpt";
 import type { EffectiveModelSelectionResolver } from "@zcode/shared/model-selection";
 import { createNodeLoggerFactory } from "@zcode/adapters/logging";
 import {
@@ -457,7 +458,9 @@ export async function runZCodeProtocolAgent(
       // 与 adapter 的 requestAuthRequired 同一判据：只有 zhipu-account 形态的 Model 会在
       // 请求前消费 provider runtime headers。标题生成据此决定是否需要等主 turn 结束
       // （docs/fungu/session-title-instant.md）。
+      // Fungu: ChatGPT 的访问令牌同样按每次请求向 Host 领取（docs/fungu/chatgpt-sebagai-model.md）。
       isAccountAccessModel: (providerId) =>
+        providerId === CHATGPT_PROVIDER_ID ||
         activeProviderRegistryRuntime.runtime.registryService.getProvider(providerId)?.config
           .access.type === "zhipu-account",
       version: options.version,

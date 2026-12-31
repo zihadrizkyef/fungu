@@ -51,6 +51,8 @@ import {
 } from "./runner-runtime.js";
 import { resolveModelRequestCapabilities } from "./tool-search.js";
 import { createModel, type ModelExecutionRequest } from "./model.js";
+import { CHATGPT_PROVIDER_ID } from "@zcode/shared/chatgpt";
+import { createChatGptRequestAuthRefresh } from "./chatgpt/chatgpt-error.js";
 import { refreshOffPeakRequestAuth } from "./off-peak-request-auth.js";
 
 export type { AiSdkModelRetryOptions } from "./retry-policy.js";
@@ -225,7 +227,10 @@ export class AiSdkModelAdapter {
                 `Account model request auth is unavailable: ${resolved.providerId}/${resolved.modelId}`,
               );
             }))
-          : undefined;
+          : // Fungu: token ChatGPT diambil dari Host per permintaan.
+            options.providerId === CHATGPT_PROVIDER_ID
+            ? createChatGptRequestAuthRefresh(contextRefreshRuntimeHeadersBeforeAttempt)
+            : undefined;
       return {
         toolSearchEnabled: request.toolSearchEnabled,
         messages: request.messages,

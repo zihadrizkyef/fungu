@@ -2161,6 +2161,70 @@ modules:
     layers:
       adapters: .
     owner: conversation
+  # chatgpt: Fungu ChatGPT sebagai model, kontrak bersama (docs/fungu/chatgpt-sebagai-model.md)
+  - id: chatgpt
+    roots:
+      - packages/shared/src/chatgpt
+    managed: true
+    requires: []
+    publicEntrypoints:
+      - packages/shared/src/chatgpt/index.ts
+      - packages/shared/src/chatgpt/contract.ts
+    layers:
+      adapters: .
+    owner: conversation
+  # chatgpt-adapter: Fungu fetch, galat, dan retry 401 ChatGPT di runtime (docs/fungu/chatgpt-sebagai-model.md)
+  - id: chatgpt-adapter
+    roots:
+      - apps/zcode-cli/packages/adapters/src/model/chatgpt
+      - apps/zcode-cli/packages/adapters/src/model/account-request-retry.ts
+      - apps/zcode-cli/packages/adapters/tests/chatgpt-fetch.test.ts
+    managed: true
+    requires:
+      - chatgpt
+      - provider
+      - shared
+      - zcode-cli
+    publicEntrypoints:
+      - apps/zcode-cli/packages/adapters/src/model/chatgpt/contract.ts
+      - apps/zcode-cli/packages/adapters/src/model/chatgpt/chatgpt-error.ts
+      - apps/zcode-cli/packages/adapters/src/model/chatgpt/chatgpt-fetch.ts
+      - apps/zcode-cli/packages/adapters/src/model/account-request-retry.ts
+    layers:
+      adapters: .
+    owner: conversation
+  # chatgpt-service: Fungu pemilik token Sign in with ChatGPT di Host (docs/fungu/chatgpt-sebagai-model.md)
+  - id: chatgpt-service
+    roots:
+      - packages/services/src/chatgpt
+    managed: true
+    requires:
+      - chatgpt
+      - credential-security
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/chatgpt/index.ts
+      - packages/services/src/chatgpt/contract.ts
+      - packages/services/src/chatgpt/node.ts
+    layers:
+      adapters: .
+    owner: conversation
+  # chatgpt-ui: Fungu UI Sign in with ChatGPT (docs/fungu/chatgpt-sebagai-model.md)
+  - id: chatgpt-ui
+    roots:
+      - packages/ui/src/chatgpt
+    managed: true
+    requires:
+      - chatgpt
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/chatgpt/index.ts
+      - packages/ui/src/chatgpt/contract.ts
+    layers:
+      ui: .
+    owner: conversation
   # claude-subscription: Fungu Claude subscription (docs/fungu/claude-subscription.md)
   - id: claude-subscription
     roots:

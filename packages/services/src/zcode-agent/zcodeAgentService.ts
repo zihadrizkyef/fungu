@@ -231,6 +231,7 @@ import {
   mergeOffPeakMutationToolDenylist,
 } from "#src/zcode-agent/automationToolPolicy.js";
 import { ZCODE_AGENT_RUNTIME_UNAVAILABLE_CODE } from "./zcodeAgent.js";
+import type { HostRequestAuthResolver } from "./zcodeAgent.js";
 import { createContextCompositionClient } from "#src/zcode-agent/contextCompositionClient.js";
 import {
   createPluginHostQueriesClient,
@@ -1188,6 +1189,8 @@ interface CreateZCodeAgentServiceBaseOptions extends Omit<
   modelSelectionReadinessSource?: ModelSelectionReadinessSource;
   /** Fungu: external engines that count as usable model sources (Claude subscription, opencode). */
   externalEngineReadinessSources?: ExternalEngineReadinessSource[];
+  /** Fungu: request auth held by this Host; answered before the account and UI paths. */
+  hostRequestAuthResolvers?: HostRequestAuthResolver[];
   prepareRuntimeWorkspace?: (workspace: ZCodeAgentWorkspaceTarget) => Promise<void>;
   readSubagentRuntimeConfig?: (workspace: {
     workspacePath: string;
@@ -1897,11 +1900,62 @@ export function createZCodeAgentService(
     }
   }
 
+  // Fungu (docs/fungu/chatgpt-sebagai-model.md): token dipegang Host, tanpa UI.
+  async function respondHostRequestAuth(
+    resolver: HostRequestAuthResolver,
+    key: string,
+    pending: PendingProviderRuntimeHeadersRequest,
+  ): Promise<void> {
+    pending.responding = true;
+    const { providerId, rejectedProjectTokenFingerprint } = pending.request;
+    try {
+      const response = await resolver.resolve({
+        providerId,
+        ...(rejectedProjectTokenFingerprint
+          ? { rejectedTokenFingerprint: rejectedProjectTokenFingerprint }
+          : {}),
+      });
+      if (pendingProviderRuntimeHeaders.get(key) !== pending) return;
+      await pending.client.respond(pending.protocolRequestId, response);
+    } catch (error) {
+      if (pendingProviderRuntimeHeaders.get(key) !== pending) return;
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.warn(undefined, "Host request auth failed", {
+        providerId,
+        requestId: pending.request.requestId,
+        sessionId: pending.request.sessionId,
+        error: errorMessage,
+      });
+      if ((error as { transient?: unknown } | null)?.transient === true) {
+        await pending.client.respondError(pending.protocolRequestId, {
+          code: ZCODE_PROVIDER_PROJECT_TOKEN_NETWORK_ERROR,
+          message: errorMessage,
+        });
+        return;
+      }
+      await pending.client.respond(pending.protocolRequestId, {
+        headersApplied: false,
+        errorMessage,
+      });
+    } finally {
+      if (pendingProviderRuntimeHeaders.get(key) === pending) {
+        pendingProviderRuntimeHeaders.delete(key);
+      }
+    }
+  }
+
   async function routeProviderRuntimeHeadersRequest(
     key: string,
     pending: PendingProviderRuntimeHeadersRequest,
     workspace: ZCodeAgentWorkspaceTarget,
   ): Promise<void> {
+    const hostResolver = options?.hostRequestAuthResolvers?.find((resolver) =>
+      resolver.handles(pending.request.providerId),
+    );
+    if (hostResolver) {
+      await respondHostRequestAuth(hostResolver, key, pending);
+      return;
+    }
     let configFailureCode:
       | (typeof zcodeProviderRuntimeHeadersErrorCode)[keyof typeof zcodeProviderRuntimeHeadersErrorCode]
       | undefined;

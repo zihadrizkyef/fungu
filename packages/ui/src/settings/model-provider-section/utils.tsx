@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 import { type BuiltinModelProviderId, type OAuthProviderId } from "@zcode/shared";
-import { BotIcon, CpuIcon, PackageIcon, SparklesIcon, TerminalIcon } from "lucide-react";
+import {
+  BotIcon,
+  CpuIcon,
+  MessageCircleIcon,
+  PackageIcon,
+  SparklesIcon,
+  TerminalIcon,
+} from "lucide-react";
 import { ProviderLogo } from "./ProviderLogo.js";
 import {
   CODING_PLAN_PROVIDER_SPECS,
@@ -13,6 +20,9 @@ export const CLAUDE_SUBSCRIPTION_NODE_KEY = "claude-subscription";
 
 /** Kunci tetap entri "Claude Agent" di navigasi kiri (bukan provider). */
 export const CLAUDE_AGENT_NODE_KEY = "claude-agent";
+
+/** Kunci tetap entri "ChatGPT" di navigasi kiri. */
+export const CHATGPT_NODE_KEY = "chatgpt";
 
 /** 左侧导航中「Opencode (Free)」入口的固定 key；定义在 opencode-engine 合同里避免重复。 */
 export { OPENCODE_FREE_NODE_KEY } from "@/opencode-engine/contract.js";
@@ -54,6 +64,9 @@ export function renderModelProviderNavIcon(item: ModelProviderNavItem): ReactNod
   }
   if (item.type === "claudeAgent") {
     return <CpuIcon className="size-4 shrink-0" />;
+  }
+  if (item.type === "chatgpt") {
+    return <MessageCircleIcon className="size-4 shrink-0" />;
   }
   if (item.type === "opencodeFree") {
     return <TerminalIcon className="size-4 shrink-0" />;

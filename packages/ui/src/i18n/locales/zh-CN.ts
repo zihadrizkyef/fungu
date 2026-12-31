@@ -4296,6 +4296,41 @@ const zhCN: Record<string, string> = {
   "settings.claudeSubscription.modelsDescription":
     "来自 Claude CLI 的模型列表。勾选的模型会出现在聊天模型选择器中。",
   "settings.claudeSubscription.modelsFallback": "Claude CLI 未返回模型列表，暂显示默认别名。",
+  "settings.chatgpt.signedOut.title": "使用你的 ChatGPT 套餐",
+  "settings.chatgpt.signedOut.description":
+    "用 ChatGPT 套餐或额度余额中包含的用量，完成本应用内符合条件的 AI 请求",
+  "settings.chatgpt.status.checking": "正在检查 ChatGPT 账号…",
+  "settings.chatgpt.status.ready": "已登录。符合条件的请求使用你的 ChatGPT 套餐；Fungu 不收费。",
+  "settings.chatgpt.accountUnknown": "ChatGPT 账号",
+  "settings.chatgpt.manageUsage": "管理用量",
+  "settings.chatgpt.otherAccount": "使用其他账号",
+  "settings.chatgpt.logout": "退出登录",
+  "settings.chatgpt.enablePlan": "启用套餐用量",
+  "settings.chatgpt.recheck": "重新检查",
+  "settings.chatgpt.loginWaiting": "等待浏览器中完成登录… 取消",
+  "settings.chatgpt.revocationUnconfirmed":
+    "已在本机退出，但无法确认授权已撤销。可以在 ChatGPT 设置中移除 Fungu。",
+  "settings.chatgpt.modelsLabel": "模型",
+  "settings.chatgpt.modelsDescription":
+    "当前账号可用的模型。勾选的模型会显示在对话模型菜单的 ChatGPT 分组中。",
+  "settings.chatgpt.reloadModels": "重新加载模型",
+  "chatgpt.welcome.title": "你正在使用 ChatGPT 套餐",
+  "chatgpt.welcome.description":
+    "本应用内符合条件的 AI 请求会使用你的 ChatGPT 套餐或额度余额。可以在 ChatGPT 设置中管理用量。",
+  "chatgpt.welcome.confirm": "知道了",
+  "chatgpt.composer.usingPlan": "正在使用 ChatGPT 套餐",
+  "chat.error.chatgpt.loginRequired": "请登录 ChatGPT 后使用该模型。",
+  "chat.error.chatgpt.sessionRevoked": "ChatGPT 会话已结束，请重新登录。",
+  "chat.error.chatgpt.planNotGranted":
+    "尚未启用 ChatGPT 套餐用量。请在 设置 → 模型 → ChatGPT 中启用。",
+  "chat.error.chatgpt.notEligible": "该 ChatGPT 账号不符合在本应用使用套餐的条件。",
+  "chat.error.chatgpt.quotaExhausted":
+    "ChatGPT：已达到用量上限。限制可能来自你的套餐，也可能仅针对本应用。",
+  "chat.error.chatgpt.unavailable": "ChatGPT 暂时不可用，请稍后重试。",
+  "chat.error.chatgpt.modelUnavailable": "该 ChatGPT 模型不可用，请重新加载模型列表。",
+  "chat.error.chatgpt.unsupported": "ChatGPT 不支持该请求。",
+  "chat.error.chatgpt.streamInterrupted": "ChatGPT 回复被中断。",
+  "chat.error.chatgpt.desktopOnly": "ChatGPT 模型仅在 Fungu 桌面应用中可用。",
   "settings.claudeAgent.title": "Claude Agent",
   "settings.claudeAgent.description":
     "把 Claude 当作 Fungu 自带智能体的模型，使用 Fungu 的工具、权限和子智能体。运行你本机已登录的 claude 命令，Fungu 不读取登录信息。",

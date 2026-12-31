@@ -391,6 +391,10 @@ export interface AppSettings {
   claudeAgentEnabled?: boolean;
   /** Fungu: Claude Agent model values shown in the composer. Missing = all models from the CLI. */
   claudeAgentVisibleModels?: string[];
+  /** Fungu: ChatGPT model ids shown in the composer (docs/fungu/chatgpt-sebagai-model.md). Missing = all models. */
+  chatgptVisibleModels?: string[];
+  /** Fungu: the one-time "You're using your ChatGPT plan" dialog was dismissed. */
+  chatgptWelcomeSeen?: boolean;
   /** Fungu: free opencode models through the user's own `opencode` binary (docs/fungu/opencode-subscription.md). */
   opencodeFreeEnabled?: boolean;
   /** Fungu: opencode model values shown in the composer. Missing = all free models. */

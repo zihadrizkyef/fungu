@@ -12,6 +12,7 @@ import {
   type UsageEntitlementSubscriptionDetail,
   type UsageEntitlementSnapshot,
 } from "@zcode/shared";
+import type { ChatGptTone } from "@/chatgpt/contract.js";
 import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
 import type { OpencodeFreeTone } from "@/opencode-engine/contract.js";
 import type { QwenCliTone } from "@/qwen-cli-engine/contract.js";
@@ -136,6 +137,13 @@ export function resolveModelProviderDisplayName(
 }
 
 export type ModelProviderNavItem =
+  | {
+      /** ChatGPT (docs/fungu/chatgpt-sebagai-model.md): titik status akun, bukan provider form. */
+      key: string;
+      type: "chatgpt";
+      label: string;
+      tone: ChatGptTone;
+    }
   | {
       /** Claude Agent (docs/fungu/claude-sebagai-model.md): titik status dari binary claude, bukan provider. */
       key: string;

@@ -333,6 +333,8 @@ export { createSkillsService } from "./skills/skillsService.js";
 export { createSkillSyncService } from "./skill-sync/skillSyncService.js";
 export { createDeviceSyncStateService, createUserConfigSyncService } from "./data-sync/node.js";
 export { createClaudeAgentService } from "./claude-agent/node.js";
+export { createChatGptService, type ChatGptHost } from "./chatgpt/node.js";
+export type { HostRequestAuthResolver } from "./zcode-agent/zcodeAgent.js";
 export { createClaudeCliService } from "./claude-cli/node.js";
 export { createOpencodeService } from "./opencode/node.js";
 export { createQwenCliService } from "./qwen-cli/node.js";
@@ -432,6 +434,7 @@ import { ICredentialService } from "./credential/credential.js";
 import { IBroadcastService } from "./broadcast/broadcast.js";
 import { IZCodeTaskService } from "./session/zcodeTaskService.js";
 import { IZCodeAgentService } from "./zcode-agent/zcodeAgent.js";
+import type { HostRequestAuthResolver } from "./zcode-agent/zcodeAgent.js";
 import type { CuaOperationStateReporter } from "./zcode-agent/cuaOperationTurnTracker.js";
 import { IZCodeSessionService } from "./zcode-session/zcodeSession.js";
 import {
@@ -1284,6 +1287,8 @@ export function createLocalServices(options: {
    * Desktop Host lokal mengisinya; Web/remote tidak, sehingga perilaku lama tetap.
    */
   externalEngineReadinessSources?: ExternalEngineReadinessSource[];
+  /** Fungu: Host-held request auth (ChatGPT). Only the desktop local Host passes it. */
+  hostRequestAuthResolvers?: HostRequestAuthResolver[];
   /** 与注入的本地 Setting 共用写队列；外部远端 Setting 不传，由其权威 Host 完成迁移。 */
   prepareLegacyAccountConnections?: ReturnType<
     typeof createSettingServiceWithMigrations
@@ -2493,6 +2498,7 @@ export function createLocalServices(options: {
     ...(modelSelectionReadinessSource ? { modelSelectionReadinessSource } : {}),
     // Fungu: any ready external engine (Claude subscription, opencode) starts the agent.
     externalEngineReadinessSources,
+    hostRequestAuthResolvers: options?.hostRequestAuthResolvers,
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
     ...offPeakToolWiring,
     // 动态工作流灰度：与 Off-Peak 不同，

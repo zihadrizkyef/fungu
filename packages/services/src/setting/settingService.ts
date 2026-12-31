@@ -116,6 +116,8 @@ const FUNGU_OWNED_SETTING_KEYS = [
   "claudeVisibleModels",
   "claudeAgentEnabled",
   "claudeAgentVisibleModels",
+  "chatgptVisibleModels",
+  "chatgptWelcomeSeen",
   "opencodeFreeEnabled",
   "opencodeVisibleModels",
   "qwenCliEnabled",
@@ -138,6 +140,12 @@ function pickFunguOwnedSettings(settings: Partial<AppSettings>): FunguOwnedSetti
   if (settings.claudeAgentVisibleModels !== undefined) {
     picked.claudeAgentVisibleModels = settings.claudeAgentVisibleModels;
   }
+  if (settings.chatgptVisibleModels !== undefined) {
+    picked.chatgptVisibleModels = settings.chatgptVisibleModels;
+  }
+  if (settings.chatgptWelcomeSeen !== undefined) {
+    picked.chatgptWelcomeSeen = settings.chatgptWelcomeSeen;
+  }
   if (settings.opencodeFreeEnabled !== undefined) {
     picked.opencodeFreeEnabled = settings.opencodeFreeEnabled;
   }
@@ -159,6 +167,8 @@ function withoutFunguOwnedSettings(settings: AppSettings): AppSettings {
     claudeVisibleModels: _visibleModels,
     claudeAgentEnabled: _claudeAgentEnabled,
     claudeAgentVisibleModels: _claudeAgentVisibleModels,
+    chatgptVisibleModels: _chatgptVisibleModels,
+    chatgptWelcomeSeen: _chatgptWelcomeSeen,
     opencodeFreeEnabled: _opencodeEnabled,
     opencodeVisibleModels: _opencodeVisibleModels,
     qwenCliEnabled: _qwenEnabled,
@@ -199,6 +209,15 @@ function parseFunguOwnedSettings(raw: unknown): FunguOwnedSettings {
   }
   if (Array.isArray(record.claudeAgentVisibleModels)) {
     parsed.claudeAgentVisibleModels = record.claudeAgentVisibleModels
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+  }
+  if (typeof record.chatgptWelcomeSeen === "boolean") {
+    parsed.chatgptWelcomeSeen = record.chatgptWelcomeSeen;
+  }
+  if (Array.isArray(record.chatgptVisibleModels)) {
+    parsed.chatgptVisibleModels = record.chatgptVisibleModels
       .filter((value): value is string => typeof value === "string")
       .map((value) => value.trim())
       .filter((value) => value.length > 0);

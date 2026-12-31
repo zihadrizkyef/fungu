@@ -24,6 +24,7 @@ import type {
 } from "@zcode/shared";
 /* eslint-disable max-lines -- ZCode agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
 import type { RemoteConversationTelemetryEvent } from "@zcode/shared/conversation-telemetry";
+import type { ZCodeProviderRuntimeHeadersResponse } from "@zcode/shared";
 import type { Event, IDisposable } from "@zcode/rpc";
 import { ServiceChannels } from "@zcode/shared";
 import type { AppUsageRange, AppUsageSnapshot, ZCodeTaskTokenUsageResult } from "@zcode/shared";
@@ -1211,3 +1212,17 @@ export interface IZCodeAgentService {
 export const IZCodeAgentService = createServiceDescriptor<IZCodeAgentService>(
   ServiceChannels.ZCodeAgent,
 );
+
+/**
+ * Fungu: Host-only request auth source (docs/fungu/chatgpt-sebagai-model.md). The agent service
+ * answers `interaction/requestProviderRuntimeHeaders` from an injected resolver, without UI and
+ * without knowing which provider it is. Not an RPC service; never register it as a channel.
+ */
+export interface HostRequestAuthResolver {
+  handles(providerId: string): boolean;
+  /** Melempar { transient: true } → Host menjawab -32033. */
+  resolve(input: {
+    providerId: string;
+    rejectedTokenFingerprint?: string;
+  }): Promise<ZCodeProviderRuntimeHeadersResponse>;
+}

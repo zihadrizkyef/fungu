@@ -837,6 +837,10 @@ export function ModelProviderSectionDetail({
     // Claude Agent 由 ModelProviderSection 渲染 ClaudeAgentCard，这里不是 provider 表单。
     return null;
   }
+  if (selectedNavItem.type === "chatgpt") {
+    // ChatGPT 由 ModelProviderSection 渲染 ChatGptCard，这里不是 provider 表单。
+    return null;
+  }
   if (selectedNavItem.type === "opencodeFree") {
     // Opencode (Free) 由 ModelProviderSection 渲染 OpencodeFreeCard，这里不是 provider 表单。
     return null;

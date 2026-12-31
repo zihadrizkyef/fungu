@@ -8,6 +8,7 @@ import {
   type ProviderProvisioningCredentialEntry,
   type ProviderProvisioningEnvelope,
 } from "@zcode/shared";
+import { CHATGPT_PROVIDER_ID } from "@zcode/shared/chatgpt";
 import type {
   PersonalProviderConfigRepository,
   ProviderConfigLayerSnapshot,
@@ -65,7 +66,7 @@ export function createProviderProvisioningSource(
         readProvisioningCredentials(options.credentialFilePath, cipher),
       ]);
       // 默认与规则来自同一份持锁读取，不能把两次读取的值拼成不存在的配置版本。
-      const personalConfig = encodeProviderConfigFile(personal).config;
+      const personalConfig = withoutDesktopOnlyProviders(encodeProviderConfigFile(personal).config);
       const accountSettings = {
         providerFamilyDomain: settings.providerFamilyDomain ?? null,
         providerFamilyConnectionSelections: settings.providerFamilyConnectionSelections ?? {},
@@ -78,6 +79,31 @@ export function createProviderProvisioningSource(
         credentials,
       });
     },
+  };
+}
+
+/**
+ * Fungu: provider `chatgpt` hanya bisa dipakai di Desktop lokal (token tinggal di Host itu), jadi
+ * provider beserta rujukannya tidak ikut dikirim ke remote (docs/fungu/chatgpt-sebagai-model.md).
+ */
+function withoutDesktopOnlyProviders(
+  config: ReturnType<typeof encodeProviderConfigFile>["config"],
+): ReturnType<typeof encodeProviderConfigFile>["config"] {
+  const keep = (providerId: string): boolean => providerId !== CHATGPT_PROVIDER_ID;
+  const byProvider = <T extends { providerId: string }>(rules: readonly T[]): T[] =>
+    rules.filter((rule) => keep(rule.providerId));
+  const { providerOrder, defaultModelSelection, ...rest } = config;
+  return {
+    ...rest,
+    ...(providerOrder ? { providerOrder: providerOrder.filter(keep) } : {}),
+    providerConfigRules: { providerRules: byProvider(config.providerConfigRules.providerRules) },
+    modelConfigRules: {
+      providerModelRules: byProvider(config.modelConfigRules.providerModelRules),
+      manualProviderModelRules: byProvider(config.modelConfigRules.manualProviderModelRules),
+    },
+    ...(defaultModelSelection && keep(defaultModelSelection.providerId)
+      ? { defaultModelSelection }
+      : {}),
   };
 }
 

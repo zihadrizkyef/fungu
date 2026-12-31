@@ -89,11 +89,12 @@ function ModelProviderNavStatus({ item }: { item: ModelProviderNavItem }) {
   if (
     item.type === "claudeSubscription" ||
     item.type === "claudeAgent" ||
+    item.type === "chatgpt" ||
     item.type === "opencodeFree" ||
     item.type === "qwenCli"
   ) {
     const toneClass =
-      item.type === "claudeSubscription" || item.type === "claudeAgent"
+      item.type === "claudeSubscription" || item.type === "claudeAgent" || item.type === "chatgpt"
         ? CLAUDE_SUBSCRIPTION_TONE_CLASS[item.tone]
         : item.type === "opencodeFree"
           ? OPENCODE_FREE_TONE_CLASS[item.tone]

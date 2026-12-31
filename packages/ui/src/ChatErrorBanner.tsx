@@ -1,3 +1,4 @@
+import { formatChatGptErrorMessage, getChatGptErrorCode } from "@/chatgpt/chatgptErrors.js";
 import { resolveRequestSecurityErrorMessageId } from "@/request-security-edition/errors.js";
 import { getRemoteConnectionFailureCode } from "@/lib/remoteWorkspaceServiceError.js";
 import { formatRemoteConnectionError } from "@/lib/remoteConnectionPresentation.js";
@@ -118,6 +119,11 @@ export function resolveChatErrorBannerDisplayMessage(
       reasonCode: remoteCode,
       formatMessage: intl.formatMessage,
     });
+  // Fungu: galat ChatGPT dipetakan dari kode (docs/fungu/chatgpt-sebagai-model.md §5).
+  const chatGptCode = getChatGptErrorCode(error);
+  if (chatGptCode) {
+    return formatChatGptErrorMessage(chatGptCode, error.message, intl.formatMessage);
+  }
   if (isModelConfigMissingError(error)) {
     return intl.formatMessage({
       id:

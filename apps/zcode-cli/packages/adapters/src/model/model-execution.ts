@@ -23,7 +23,9 @@ import {
 } from "@zcode/contracts";
 import type { RegistryProviderConfig } from "@zcode/provider";
 import { withOpenRouterAttributionHeaders } from "@zcode/shared";
+import { CHATGPT_API_BASE_URL, CHATGPT_PROVIDER_ID } from "@zcode/shared/chatgpt";
 import { CLAUDE_AGENT_PROVIDER_ID } from "@zcode/shared/claude-cli";
+import { createChatGptFetch } from "./chatgpt/chatgpt-fetch.js";
 import { createClaudeAgentLanguageModel } from "./claude-agent/index.js";
 import { createAnthropicCompatFetch } from "./anthropic-stream-compat.js";
 import { createModelRequestSecurityState } from "./request-security-edition/index.js";
@@ -319,24 +321,30 @@ export class AiSdkModelExecution {
       providerId,
     );
     // ID 属于当前 attempt，不能放入按 Provider 缓存的 transport，避免切换账号后串用。
-    const providerTransport = this.endpointRoutingPort
-      ? createProviderEndpointRoutingFetch({
-          fetch: networkTransport,
-          routingPort: this.endpointRoutingPort,
-          apiKeyId,
-        })
-      : networkTransport;
-    const requestTransport = this.requestSecurity.protectTransport({
-      providerId,
-      providerConfig,
-      transport: providerTransport,
-    });
-    const fetch = createProviderBusinessErrorFetch({
+    // Fungu: token ChatGPT hanya boleh ke api.openai.com, tanpa perutean atau lapisan tambahan.
+    const isChatGpt = providerId === CHATGPT_PROVIDER_ID;
+    const providerTransport =
+      this.endpointRoutingPort && !isChatGpt
+        ? createProviderEndpointRoutingFetch({
+            fetch: networkTransport,
+            routingPort: this.endpointRoutingPort,
+            apiKeyId,
+          })
+        : networkTransport;
+    const requestTransport = isChatGpt
+      ? providerTransport
+      : this.requestSecurity.protectTransport({
+          providerId,
+          providerConfig,
+          transport: providerTransport,
+        });
+    const businessFetch = createProviderBusinessErrorFetch({
       fetch: requestTransport,
       providerId,
       providerKind: providerConfig.kind,
       streamTiming,
     });
+    const fetch = isChatGpt ? createChatGptFetch(businessFetch) : businessFetch;
     const optionFetch =
       optionMaps && optionValues
         ? createModelOptionMapFetch({
@@ -453,6 +461,17 @@ function toAiSdkProviderConfig(
   };
   // Fungu: provider Claude Agent dikenali dari id-nya, api.type hanya pengisi skema registri.
   if (providerId === CLAUDE_AGENT_PROVIDER_ID) return { kind: "claude-agent", ...common };
+  // Fungu: base URL dan header Registry diabaikan untuk ChatGPT. forceReasoning karena SDK hanya
+  // mengenali nama gpt-5*/o* sebagai model reasoning.
+  if (providerId === CHATGPT_PROVIDER_ID) {
+    return {
+      kind: "openai",
+      ...common,
+      baseURL: CHATGPT_API_BASE_URL,
+      headers: undefined,
+      providerOptions: { apiFormat: "openai-responses", openai: { forceReasoning: true } },
+    };
+  }
   switch (config.api.type) {
     case "anthropic-messages":
       return { kind: "anthropic", ...common };

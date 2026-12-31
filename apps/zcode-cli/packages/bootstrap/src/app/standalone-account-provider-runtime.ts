@@ -20,6 +20,7 @@ import {
   ZCODE_BUILTIN_PROVIDER_CONFIG_FILE_ENV,
 } from "@zcode/provider-node";
 import type { ProviderFamilyDomain } from "@zcode/shared";
+import { CHATGPT_PROVIDER_ID } from "@zcode/shared/chatgpt";
 
 export interface StandaloneCodingPlanProvider {
   readonly family: ProviderFamilyDomain;
@@ -233,6 +234,8 @@ export function createStandaloneProviderRuntimeHeadersPort(
     async refreshBeforeModelRequest(input) {
       input.abortSignal?.throwIfAborted();
       const providerId = input.providerId.trim();
+      // Fungu: token ChatGPT hanya dipegang Host desktop.
+      if (providerId === CHATGPT_PROVIDER_ID) throw new Error("fungu.chatgpt.desktopOnly");
       const access = input.accountAccess;
       if (!access || access.mode !== "individual-coding-plan") {
         throw new Error(`Standalone Account Provider 请求身份无效: ${providerId}`);

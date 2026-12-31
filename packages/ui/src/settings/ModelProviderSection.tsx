@@ -44,6 +44,7 @@ import {
 } from "./model-provider-section/constants.js";
 import { ModelProviderSectionDetail } from "./model-provider-section/Detail.js";
 import { ModelProviderSectionLayout } from "./model-provider-section/SectionLayout.js";
+import { ChatGptCard, useChatGpt } from "@/chatgpt/index.js";
 import { ClaudeAgentCard, ClaudeSubscriptionCard } from "@/claude-subscription/index.js";
 import { useClaudeAgent } from "@/claude-subscription/useClaudeAgent.js";
 import { useClaudeSubscription } from "@/claude-subscription/useClaudeSubscription.js";
@@ -686,6 +687,8 @@ export function ModelProviderSection({
   const claudeSubscription = useClaudeSubscription();
   // Claude Agent (Claude sebagai model): pola yang sama (docs/fungu/claude-sebagai-model.md).
   const claudeAgent = useClaudeAgent();
+  // ChatGPT: store bersama (docs/fungu/chatgpt-sebagai-model.md).
+  const chatGpt = useChatGpt();
   // Opencode (Free): pola yang sama, tetap satu pemilik state (docs/fungu/opencode-subscription.md).
   const opencodeFree = useOpencodeFreeSettings();
   // Qwen CLI: pola yang sama, satu pemilik state (docs/fungu/qwen-cli.md).
@@ -698,6 +701,8 @@ export function ModelProviderSection({
       claudeSubscriptionTone: claudeSubscription.tone,
       claudeAgentAvailable: claudeAgent.available,
       claudeAgentTone: claudeAgent.tone,
+      chatGptAvailable: chatGpt.available,
+      chatGptTone: chatGpt.tone,
       opencodeFreeAvailable: opencodeFree.available,
       opencodeFreeTone: opencodeFree.tone,
       qwenCliAvailable: qwenCli.available,
@@ -1211,6 +1216,8 @@ export function ModelProviderSection({
         <ClaudeSubscriptionCard claude={claudeSubscription} />
       ) : selectedNavItem?.type === "claudeAgent" ? (
         <ClaudeAgentCard claude={claudeAgent} />
+      ) : selectedNavItem?.type === "chatgpt" ? (
+        <ChatGptCard chatGpt={chatGpt} />
       ) : selectedNavItem?.type === "opencodeFree" ? (
         <OpencodeFreeCard opencode={opencodeFree} />
       ) : selectedNavItem?.type === "qwenCli" ? (

@@ -35,6 +35,7 @@ import {
   IExtensionViewsService,
   IExtensionGrantsService,
   IVoiceInputService,
+  IChatGptService,
   IClaudeAgentService,
   IClaudeCliService,
   IOpencodeService,
@@ -124,6 +125,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
   /** Fungu: desktop base attachment only, same switch as device sync state. */
   readonly claudeCliService?: IClaudeCliService;
   readonly claudeAgentService?: IClaudeAgentService;
+  readonly chatGptService?: IChatGptService;
   readonly opencodeService?: IOpencodeService;
   readonly qwenCliService?: IQwenCliService;
   readonly usageStatsService: IUsageStatsService;
@@ -326,6 +328,12 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.claudeAgentService = options.deviceSyncStateService
       ? ProxyChannel.toService<IClaudeAgentService>(
           channelClient.getChannel(IClaudeAgentService.channelName),
+        )
+      : undefined;
+    // Fungu: ChatGPT sign-in lives in the desktop local Host; same switch.
+    this.chatGptService = options.deviceSyncStateService
+      ? ProxyChannel.toService<IChatGptService>(
+          channelClient.getChannel(IChatGptService.channelName),
         )
       : undefined;
     // Fungu: opencode (free models) runs the local `opencode` binary; same switch as claudeCliService.

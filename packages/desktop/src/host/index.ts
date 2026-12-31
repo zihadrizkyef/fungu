@@ -63,6 +63,7 @@ import {
   ISourceServerManagementService,
   ITerminalService,
   IDeviceSyncStateService,
+  IChatGptService,
   IClaudeAgentService,
   IClaudeCliService,
   IOpencodeService,
@@ -109,6 +110,7 @@ import {
   createHostApiNetworkTransport,
   createSettingServiceWithMigrations,
   createDeviceSyncStateService,
+  createChatGptService,
   createClaudeAgentService,
   createClaudeCliService,
   createOpencodeService,
@@ -4234,6 +4236,12 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             caCertPath: settings.httpProxyCaCertPath,
           };
         });
+        // Fungu: satu pemilik token ChatGPT per Host (docs/fungu/chatgpt-sebagai-model.md).
+        const chatGpt = createChatGptService({
+          resolveFilePath: () => join(getAppConfigDir(), "chatgpt-auth.json"),
+          cipher: credentialCipherBridge.cipher,
+          fetch: hostApiNetworkTransport.fetch,
+        });
         // Fungu: satu instance opencode-service dipakai UI dan gerbang kesiapan Host (T12).
         const opencodeService = createOpencodeService();
         // Fungu: satu instance qwen-cli-service dipakai UI (Q12) dan gerbang kesiapan Host (Q6).
@@ -4257,6 +4265,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               onAppControlServiceCreated: (handle) => {
                 appControlForExtensions = handle;
               },
+              hostRequestAuthResolvers: [chatGpt.requestAuthResolver],
               // Fungu: opencode dengan model gratis adalah sumber model yang sah walau registry kosong,
               // tetapi hanya setelah user menyalakan sakelar Opencode (Free) di Settings → Model.
               externalEngineReadinessSources: [
@@ -4682,6 +4691,9 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         services.register(IClaudeCliService, createClaudeCliService());
         // Fungu: Claude Agent (docs/fungu/claude-sebagai-model.md) is local-only like the Claude service.
         services.register(IClaudeAgentService, createClaudeAgentService());
+        // Fungu: ChatGPT (docs/fungu/chatgpt-sebagai-model.md) is local-only; only the token-free
+        // service is exposed, the request auth resolver is never a channel.
+        services.register(IChatGptService, chatGpt.service);
         // Fungu: opencode (docs/fungu/opencode-subscription.md) is local-only like the Claude service.
         // Instance yang sama sudah dipakai gerbang kesiapan Host sejak createLocalServices.
         services.register(IOpencodeService, opencodeService);

@@ -1,5 +1,6 @@
 import type { RequestVerificationReason } from "@zcode/shared";
 import { projectAccessTokenFingerprint, isRequestSecurityFailure } from "@zcode/shared";
+import { CHATGPT_PROVIDER_ID } from "@zcode/shared/chatgpt";
 import type { Logger, ModelRequestAuth } from "@zcode/contracts";
 import { RequestVerificationRetry } from "./request-security-edition/recovery.js";
 import { inspectProviderFailure } from "./failure-classifier.js";
@@ -45,9 +46,10 @@ export class AccountRequestRetry {
         const token = previous && this.#token(previous);
         const result = await refresh({
           ...input,
-          ...(recover && token && previous?.accountScope
+          // Fungu: ChatGPT tidak punya accountScope; cukup sidik jari token yang ditolak.
+          ...(recover && token && (previous?.accountScope || this.#isChatGpt)
             ? {
-                expectedAccountScope: previous.accountScope,
+                expectedAccountScope: previous?.accountScope,
                 rejectedProjectTokenFingerprint: await projectAccessTokenFingerprint(token),
               }
             : {}),
@@ -82,13 +84,19 @@ export class AccountRequestRetry {
       this.#used ||
       this.request.abortSignal?.aborted ||
       !this.request.refreshRuntimeHeadersBeforeAttempt ||
-      !["individual-coding-plan", "team-coding-plan", "off-peak"].includes(mode ?? "") ||
-      !this.#auth?.accountScope ||
+      (!this.#isChatGpt &&
+        (!["individual-coding-plan", "team-coding-plan", "off-peak"].includes(mode ?? "") ||
+          !this.#auth?.accountScope)) ||
+      !this.#auth ||
       !this.#token(this.#auth) ||
       !isProjectTokenRejection(error)
     )
       return false;
     return true;
+  }
+
+  get #isChatGpt(): boolean {
+    return String(this.model.providerId) === CHATGPT_PROVIDER_ID;
   }
 
   #token(auth: ModelRequestAuth): string | undefined {

@@ -23,6 +23,7 @@ import {
 } from "@/settings/model-provider-section/constants.js";
 import { pickCodingPlanEntitlementProvider } from "@/lib/codingPlanProvider.js";
 import {
+  CHATGPT_NODE_KEY,
   CLAUDE_AGENT_NODE_KEY,
   CLAUDE_SUBSCRIPTION_NODE_KEY,
   createCodingPlanProviderNodeKey,
@@ -32,6 +33,7 @@ import {
   QWEN_CLI_NODE_KEY,
 } from "@/settings/model-provider-section/utils.js";
 import type { ClaudeSubscriptionTone } from "@/claude-subscription/contract.js";
+import { isChatGptProvider, type ChatGptTone } from "@/chatgpt/index.js";
 import { isClaudeAgentProvider } from "@/claude-subscription/index.js";
 import type { OpencodeFreeTone } from "@/opencode-engine/contract.js";
 import type { QwenCliTone } from "@/qwen-cli-engine/contract.js";
@@ -77,6 +79,9 @@ interface UseModelProviderNavigationOptions {
   /** 「Claude Agent」入口是否显示（仅桌面本地 Host 有 claude-agent-service）。 */
   claudeAgentAvailable?: boolean;
   claudeAgentTone?: ClaudeSubscriptionTone;
+  /** 「ChatGPT」入口是否显示（仅桌面本地 Host 有 chatgpt-service）。 */
+  chatGptAvailable?: boolean;
+  chatGptTone?: ChatGptTone;
   /** 「Opencode (Free)」入口是否显示（仅桌面本地 Host 有 opencode-service）。 */
   opencodeFreeAvailable?: boolean;
   opencodeFreeTone?: OpencodeFreeTone;
@@ -108,6 +113,8 @@ export function useModelProviderNavigation({
   claudeSubscriptionTone = "neutral",
   claudeAgentAvailable = false,
   claudeAgentTone = "neutral",
+  chatGptAvailable = false,
+  chatGptTone = "neutral",
   opencodeFreeAvailable = false,
   opencodeFreeTone = "neutral",
   qwenCliAvailable = false,
@@ -120,7 +127,9 @@ export function useModelProviderNavigation({
     const allCustomProviders = modelProviders.filter(
       // Provider Registry milik Claude Agent dikelola dari panelnya sendiri, bukan daftar custom.
       (provider) =>
-        provider.config.group === "standard-personal" && !isClaudeAgentProvider(provider.providerId),
+        provider.config.group === "standard-personal" &&
+        !isClaudeAgentProvider(provider.providerId) &&
+        !isChatGptProvider(provider.providerId),
     );
     // 这里复用模型菜单的展示排序，确保设置页和聊天框供应商顺序一致。
     return sortModelProvidersForDisplay(allCustomProviders, displayOrder);
@@ -249,6 +258,17 @@ export function useModelProviderNavigation({
                 },
               ]
             : []),
+          // ChatGPT (Sign in with ChatGPT, docs/fungu/chatgpt-sebagai-model.md).
+          ...(chatGptAvailable
+            ? [
+                {
+                  key: CHATGPT_NODE_KEY,
+                  type: "chatgpt" as const,
+                  label: "ChatGPT",
+                  tone: chatGptTone,
+                },
+              ]
+            : []),
           // Opencode (Free) menyusul setelah Langganan Claude (docs/fungu/opencode-subscription.md).
           ...(opencodeFreeAvailable
             ? [
@@ -319,6 +339,8 @@ export function useModelProviderNavigation({
     claudeSubscriptionTone,
     claudeAgentAvailable,
     claudeAgentTone,
+    chatGptAvailable,
+    chatGptTone,
     opencodeFreeAvailable,
     opencodeFreeTone,
     qwenCliAvailable,
@@ -661,6 +683,7 @@ export function connectionSelectionMatchesNavigationItem(
     item.type === "custom" ||
     item.type === "claudeSubscription" ||
     item.type === "claudeAgent" ||
+    item.type === "chatgpt" ||
     item.type === "opencodeFree" ||
     item.type === "qwenCli"
   ) {

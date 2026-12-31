@@ -32,6 +32,7 @@
     "./workspace-hook-trust-store-file": "./src/workspace-hook-trust-store-file.ts",
     "./managed-worktree": "./src/managed-worktree/index.ts",
     "./chat-image-hint": "./src/chat-image-hint/index.ts",
+    "./chatgpt": "./src/chatgpt/index.ts",
     "./claude-cli": "./src/claude-cli/index.ts",
     "./claude-agent": "./src/claude-agent/index.ts",
     "./claude-agent/node": "./src/claude-agent/node.ts",

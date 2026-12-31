@@ -44,6 +44,16 @@ const NON_RETRYABLE_CODES = new Set([
   // Kuota langganan Claude pulih dalam hitungan jam, bukan detik; ditangani banner lanjut
   // otomatis (docs/fungu/claude-quota-continue.md), bukan retry 5s/10s/20s.
   "fungu.claude.quotaexhausted",
+  // ChatGPT: login, izin, kelayakan, kuota, dan model tidak berubah bila diulang
+  // (docs/fungu/chatgpt-sebagai-model.md §5).
+  "fungu.chatgpt.quotaexhausted",
+  "fungu.chatgpt.noteligible",
+  "fungu.chatgpt.plannotgranted",
+  "fungu.chatgpt.loginrequired",
+  "fungu.chatgpt.sessionrevoked",
+  "fungu.chatgpt.modelunavailable",
+  "fungu.chatgpt.unsupported",
+  "fungu.chatgpt.desktoponly",
   "fault.runtime.hookblocked",
   "zcode_bigmodel_team_plan_member_required",
 ]);
@@ -105,6 +115,8 @@ export function isAutoRetryableError(error: ZCodeUiError | null | undefined): bo
   const statusCode = error.attribution?.statusCode;
 
   if (code && NON_RETRYABLE_CODES.has(code)) return false;
+  // Kode ChatGPT bisa hanya ada di atribusi (code tetap `model_request_failed`).
+  if (attributionCode && NON_RETRYABLE_CODES.has(attributionCode)) return false;
   if (attributionCode && NON_RETRYABLE_PROVIDER_CODES.has(attributionCode)) return false;
   if (code && NON_RETRYABLE_PROVIDER_CODES.has(code)) return false;
 

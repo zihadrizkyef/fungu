@@ -106,6 +106,7 @@ import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogPr
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
+import { applyChatGptModelCatalog, useChatGptStore } from "@/chatgpt/index.js";
 import {
   applyClaudeAgentModelLabels,
   selectClaudeQuotaForDisplay,
@@ -964,6 +965,8 @@ function V4ComposerModelControlsImpl({
   // Fungu: nama model Claude Agent di composer mengikuti `displayName` CLI ("Opus 5.5"), sama
   // seperti panel Pengaturan → Model; Registry hanya tahu id alias (`opus`). (claudeAgentLabels.ts)
   const claudeAgentLabels = useClaudeAgentLabels();
+  // Fungu: nama dan urutan model ChatGPT dari katalog akun (docs/fungu/chatgpt-sebagai-model.md).
+  const chatGptModels = useChatGptStore((state) => state.models);
   // Fungu: kuota akun Claude hanya bila provider aktif punya capability `quota`
   // (docs/fungu/kuota-claude-akun.md). Gerbang lewat registry, tanpa literal id provider.
   // `phase` + `updatedAt` snapshot menjadi pemicu invalidasi saat giliran Claude selesai (aturan 8).
@@ -982,9 +985,12 @@ function V4ComposerModelControlsImpl({
       : null;
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     const registryGroups = modelSelectionView
-      ? applyClaudeAgentModelLabels(
-          buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels),
-          claudeAgentLabels,
+      ? applyChatGptModelCatalog(
+          applyClaudeAgentModelLabels(
+            buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels),
+            claudeAgentLabels,
+          ),
+          chatGptModels,
         )
       : [];
     return [
@@ -994,6 +1000,7 @@ function V4ComposerModelControlsImpl({
       ...qwenModelGroups,
     ];
   }, [
+    chatGptModels,
     claudeAgentLabels,
     claudeModelGroup,
     displayProvider,
