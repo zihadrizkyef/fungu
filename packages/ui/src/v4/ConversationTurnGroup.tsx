@@ -208,17 +208,20 @@ function toRetryStatus(apiRetry: ApiRetryState): ZCodeApiRetryStatus {
 }
 
 function TurnChatLoadingSlot({
+  turn,
   apiRetry,
   eligible,
   completed,
   initialElapsedMs,
 }: {
+  /** Sesi + turn; turnId riwayat (hydrate-turn-N) berulang antar sesi. */
+  turn: string;
   apiRetry: ApiRetryState | null;
   eligible: boolean;
   completed: boolean;
   initialElapsedMs: number;
 }) {
-  useFinishSomersault(completed && !eligible);
+  useFinishSomersault(turn, completed && !eligible);
   const { intl, locale } = useZCodeIntl();
   const retryStatus = useMemo(() => (apiRetry ? toRetryStatus(apiRetry) : null), [apiRetry]);
   // 配置读取尚未发出模型请求，首次恢复就显示进度，避免用户误以为消息已发送。
@@ -233,7 +236,7 @@ function TurnChatLoadingSlot({
       : null;
   if (!visibleRetryStatus && !eligible) return null;
   return (
-    <div data-zcode-chat-loading-slot="true" className="min-h-5">
+    <div data-zcode-chat-loading-slot="true" data-fungu-turn={turn} className="min-h-5">
       {visibleRetryStatus ? (
         <ChatApiRetryStatus apiRetry={visibleRetryStatus} intl={intl} locale={locale} />
       ) : (
@@ -892,6 +895,7 @@ function ConversationTurnFlow({
           assistantCodeCommentProjectionEnabled={assistantCodeCommentProjectionEnabled}
         />
         <TurnChatLoadingSlot
+          turn={`${context.sessionId}:${unit.turnId}`}
           apiRetry={apiRetry}
           eligible={showLoading}
           completed={unit.workStatus?.state === "completed"}
@@ -973,6 +977,7 @@ function ConversationTurnFlow({
         />
       ))}
       <TurnChatLoadingSlot
+        turn={`${context.sessionId}:${unit.turnId}`}
         apiRetry={apiRetry}
         eligible={showLoading}
         completed={unit.workStatus?.state === "completed"}
@@ -1213,6 +1218,7 @@ function ConversationBackgroundResultWork({
         />
       ) : null}
       <TurnChatLoadingSlot
+        turn={`${context.sessionId}:${unit.turnId}`}
         apiRetry={apiRetry}
         eligible={showLoading}
         completed={unit.workStatus?.state === "completed"}
