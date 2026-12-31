@@ -1,232 +1,124 @@
 # Draf prompt
 
-Status: 2026-12-04 versi pertama; **2026-12-09 flow A (intip node) dipilih dan diimplementasikan**
-(commit `a658995f`; **2026-12-11: draf bisa diedit di kartu, dan Jalankan langsung menghapus draf`;
-**2026-12-13: lampiran gambar draf tampil sebagai thumbnail dan bisa dibuka preview**;
-**2026-12-18: kartu baca tanpa judul terpisah dan klik draf lain langsung memindahkan kartu —
-Keputusan 10**; [papan task](draft-prompt-tasks.md), [mockup kanvas](../../design/draf-flow-opsi.html) tab A).
-
-## Masalah
-
-User sering dapat ide pekerjaan saat sedang mengerjakan hal lain. Ide itu ingin langsung ditulis
-sebagai prompt lengkap, tetapi **belum mau dijalankan**: agen belum boleh mulai, kuota belum boleh
-terpakai, chat belum boleh muncul sebagai pekerjaan berjalan.
-
-Yang ada sekarang tidak cocok:
-
-| Yang ada | Kenapa tidak cukup |
-| --- | --- |
-| Draf composer (`composerDraftStore`) | Hanya satu teks per scope; menulis ide kedua menimpa ide pertama, dan hilang dari pandangan begitu pindah chat. |
-| Chat Nanti ([chat-nanti.md](chat-nanti.md)) | Untuk chat yang **sudah** jalan. Draf belum pernah dikirim. |
-| Tugas jam sepi (off-peak, upstream) | Menjadwalkan eksekusi otomatis, terikat paket Z.ai. Draf justru tidak boleh jalan sendiri. |
+Status: **2026-12-31: draf hidup langsung di composer** (Keputusan 11–15). Menggantikan flow kartu
+baca + Simpan draf + Jalankan (2026-12-09 s.d. 2026-12-18, lihat riwayat git berkas ini).
 
 ## Definisi
 
-**Draf** = prompt yang disimpan bersama project tujuannya, belum menjadi chat. Draf baru menjadi
-chat ketika user menekan **Jalankan**.
-
-Satu project bisa punya banyak draf. Draf tidak menyentuh Host, CLI, atau mesin luar sebelum
-dijalankan.
+**Draf** = prompt untuk chat baru yang belum dikirim. Isi composer chat baru **adalah** draf itu;
+tidak ada salinan kedua. Draf menjadi chat hanya ketika user mengirimnya. Sebelum itu Host, CLI,
+mesin luar, dan kuota tidak tersentuh. Satu project bisa punya banyak draf.
 
 ## Alur
 
+| Aksi | Hasil |
+| --- | --- |
+| `+` di project, **Chat baru** (HUD, menu, pintasan, palet) | Composer kosong untuk project itu. **Belum ada node.** |
+| Mulai mengetik atau menambah lampiran | Node draf putus-putus muncul di project itu; semua perubahan tersimpan otomatis |
+| Klik node draf (atau Enter/Space, atau baris draf di sidebar) | Panel chat terbuka, composer berisi teks, mention, dan lampiran draf itu. Node tetap draf dan ditandai aktif |
+| Pindah ke chat/draf lain, `+` lagi, reload, tutup app | Draf lama tetap ada dengan isi terakhir |
+| Teks **dan** lampiran dikosongkan | Node hilang. Mengetik lagi di composer yang sama memunculkan draf yang sama (id sama) |
+| Kirim | Node draf **berubah menjadi** node chat di tempat yang sama, dengan animasi |
+| Kirim gagal/ditolak | Node tetap draf dan isinya utuh |
+| Klik kanan node → **Hapus** | Draf hilang, toast **Urungkan**. Bila sedang terbuka, composer ikut kosong; Urungkan mengembalikan node |
+
+Tidak ada lagi: tombol **Simpan draf**, pintasan `Ctrl/Cmd+Shift+Enter`, kartu baca, menu **Baca**
+dan **Jalankan**.
+
+## Kepemilikan data
+
 ```text
- Tulis prompt ──► [Simpan draf] ──► Node draf putus-putus di kanvas
-                                         │
-                              klik node  │  (atau klik kanan → Baca)
-                                         ▼
-                                  Kartu baca di samping node
-                                         │
-                     ┌───────────────────┼───────────────────┐
-                     ▼                   ▼                   ▼
-                 Jalankan             Hapus               Tutup
-                     │                   │                   │
-   composer chat baru terisi       toast Urungkan      draf tetap, node utuh
-   (project, teks, lampiran)             │             (teks hasil edit tersimpan)
-                     │                   │
-   draf LANGSUNG hilang dari kanvas; user tekan Enter ──► chat biasa
+ editor (Lexical) ──350 ms / flush──► persistV4ComposerDraft(root, draftId)
+                                             │
+ lampiran composer ──path──────────►  promptDraftStore  ◄── kanvas (baca, hapus, urungkan)
+                                             │
+                              kirim: sending(draftId) ─► linkSession(draftId, sessionId)
+                                             │
+                    task sessionId muncul di tree ─► settle: draf dihapus, tempatnya diwarisi chat
 ```
 
-### 1. Membuat draf
-
-- Di composer **chat baru**, tombol kecil **Simpan draf** di samping tombol kirim.
-  Pintasan: `Ctrl/Cmd+Shift+Enter`.
-- Yang disimpan: host, project, workspace tujuan, teks prompt, dan **lampiran**. Model dan mode
-  tidak disimpan; saat dijalankan composer memakai pilihan terakhir seperti chat baru biasa.
-- Lampiran disimpan sebagai **rujukan path**, bukan salinan byte: `localPath`, nama, MIME, ukuran,
-  dan metadata chips (clipboard-text: jumlah baris/karakter). File yang belum punya path (paste
-  gambar, export whiteboard, picker Web) didiamkan ke file sementara host lewat
-  `platform.createTempPasteAttachment` sebelum disimpan; hanya Desktop yang bisa.
-- Bila ada lampiran yang tetap tidak punya path (platform tanpa dukungan, atau `File` gagal
-  dibaca), Simpan draf menolak dengan pesan singkat dan composer tidak dikosongkan supaya isi
-  tidak hilang. Batas jumlah lampiran mengikuti composer (maks. 8).
-- Setelah disimpan: composer dikosongkan (teks dan lampiran), muncul toast singkat **Draf disimpan**.
-- Di composer chat yang sudah berjalan, tombol ini **tidak** tampil. Draf selalu calon chat baru.
-
-### 2. Melihat draf
-
-- **Kanvas**: node draf menempel ke node project-nya, border putus-putus, judul = baris pertama
-  prompt (dipotong). Mengikuti gaya [Chat Nanti](chat-nanti.md): putus-putus = belum aktif.
-- **Klik node draf = membaca, bukan menjalankan.** Kartu baca muncul di samping kanan node
-  (lebar ±400 px): teks prompt **yang bisa diedit di tempat** (textarea, bisa digulir),
-  umur draf, jumlah lampiran, nama
-  project, chip lampiran, dan tombol **Jalankan** + **Hapus** + **X**. **Tanpa judul terpisah**
-  (Keputusan 10): judul = baris pertama prompt yang sudah tampil di textarea, jadi judul hanya
-  menduplikasi isi.
-- Node yang dibaca menjadi solid; node dan garis lain diredupkan (pola yang sama dengan
-  memilih node project). Node draf **tetap** di tempatnya; tidak ada chat, Host, atau kuota
-  yang tersentuh.
-- Panel chat **tetap terbuka**. Kartu baca diletakkan di area kanvas yang kosong; kamera
-  melakukan fit ke node + kartu dengan lebar panel chat disisihkan, jadi kartu tidak tertutup
-  panel. (Mockup menyembunyikan panel agar kartu lega; implementasi memilih tidak menyembunyikan
-  panel supaya composer dan konteks chat tidak hilang — lihat Keputusan 6.)
-- **Edit**: teks di kartu langsung bisa diubah dan tersimpan otomatis ke store setiap berubah
-  (judul node ikut berubah). Teks tidak boleh kosong: bila dikosongkan, draf tetap menyimpan teks
-  terakhir yang valid dan **Jalankan** nonaktif sampai teks terisi lagi. Lampiran belum bisa
-  diubah di kartu.
-- Menutup kartu: **X**, tombol **Esc**, klik latar kanvas, atau klik node itu lagi. Setelah
-  ditutup, kamera kembali ke fit node saja.
-- **Klik node draf lain saat kartu terbuka: kartu langsung pindah ke draf itu** (Keputusan 10) —
-  tidak perlu menutup kartu lama dulu; isi, meta, dan textarea mengikuti draf yang diklik.
-- Keyboard: node draf bisa difokus dengan Tab; **Enter/Space** membuka kartu; difokus kembali
-  ke node setelah kartu ditutup.
-- **Sidebar Fokus** (baris draf, `GroupedDraftTaskRow`) tetap ada untuk paritas upstream; di
-  Fungu panel kiri tidak dirender, jadi flow baca ini hidup di kanvas. Klik baris sidebar tetap
-  menjalankan draf seperti sebelumnya.
-- Klik kanan node draf membuka menu: **Baca** (baru, paling atas), **Jalankan**, **Hapus**.
-
-### 3. Menjalankan draf
-
-- Dari kartu baca → **Jalankan**, dari menu klik kanan → **Jalankan**, atau dari baris sidebar.
-- Jalankan memakai teks hasil edit terakhir.
-- Hasilnya: composer chat baru untuk project itu terbuka dan **terisi** teks serta lampiran draf
-  (jalur `onCreateTask({ projectId, hostId, initialPrompt, initialAttachments })`). Lampiran
-  dipulihkan sebagai lampiran path; chip tampil dan siap dikirim seperti lampiran biasa. User
-  masih bisa mengedit, lalu tekan Enter seperti biasa. **Gambar** dari draf dibaca ulang lewat
-  `fileService.readMediaPreview` milik Host lalu tampil sebagai thumbnail; klik kartu membuka
-  galeri preview gambar yang sama seperti lampiran gambar biasa. Pembacaan ini hanya untuk
-  tampilan: bytes tetap tidak disalin ke localStorage dan pengiriman tetap memakai referensi
-  path. Video tetap menampilkan ikon jenis berkas (butuh URL streaming Host, belum dikerjakan).
-- **Draf langsung dihapus dari kanvas** begitu Jalankan ditekan: kartu baca menutup dan node
-  hilang. Tidak ada penanda "dipakai" dan tidak ada toast Urungkan, karena teks dan lampiran sudah
-  pindah ke composer.
-- Pengecekan kuota/login berjalan seperti chat biasa (gerbang yang sudah ada), karena pengiriman
-  lewat jalur yang sama. Setelah user menekan Enter, chat berjalan normal.
-
-### 4. Mengelola draf
-
-Klik kanan node/baris draf:
-
-- **Baca** (khusus node kanvas)
-- **Jalankan**
-- **Hapus** (dengan **Urungkan** di toast, seperti Selesai chat).
-
-Mengubah teks draf = edit langsung di kartu baca (tersimpan otomatis).
-
-## Penyimpanan
-
-- Store Zustand `packages/ui/src/store/promptDraftStore.ts`, satu-satunya penulis draf. Composer
-  (membuat) dan sidebar/kanvas (menjalankan, menghapus) sama-sama memanggil store ini, jadi tidak
-  memakai `useProjectSidebarPreferences` (hook itu hanya hidup di dalam sidebar).
-- Persisten di localStorage per perangkat, kunci `fungu-prompt-drafts`; jendela lain ikut lewat
-  event `storage` tanpa menulis balik.
-
-  ```ts
-  interface PromptDraft {
-    id: string;
-    hostId: string;
-    projectId: string | null;   // null = tanpa proyek
-    workspacePath: string;
-    workspaceIdentity?: string;
-    text: string;
-    /** Lampiran sebagai rujukan path; tidak ada byte/base64 yang disimpan. */
-    attachments?: PromptDraftAttachment[];
-    createdAt: number;
-  }
-
-  interface PromptDraftAttachment {
-    filename: string;
-    mimeType: string;
-    sizeBytes: number;
-    localPath: string;
-    sourceKind?: "clipboard-text" | "topic-history";
-    messageCount?: number;
-    lineCount?: number;
-    charCount?: number;
-  }
-  ```
-
-- Kecocokan draf dengan node project: `projectKey({ hostId, id: projectId })`.
+- `promptDraftStore` satu-satunya pemilik isi draf chat baru. `composerDraftStore` untuk scope root
+  (`V4_DRAFT_SCOPE_ROOT` dengan `ComposerScope`) hanya **adaptor** yang membaca/menulis store itu.
+  Scope sesi dan scope edit tidak berubah.
+- **Draf aktif per scope**: peta `composerScopeKey → draftId`, persisten. `draftId` dipesan saat
+  composer kosong dibuka dan baru menjadi record ketika ada isi. "Chat baru" memesan id baru; klik
+  node menunjuk id yang ada.
+- **Setiap penulis membawa `draftId` yang ditangkap saat composer dibuka**, tidak pernah membaca
+  "yang aktif sekarang". Tanpa ini, simpan tertunda atau pembacaan lampiran yang selesai terlambat
+  menimpa draf yang baru dibuka dengan isi draf sebelumnya.
+- **Pindah draf/chat baru melakukan flush editor secara sinkron lebih dulu**, lalu mengganti yang aktif.
+- Lampiran tetap rujukan path (`capturePromptDraftAttachments`), tanpa byte di localStorage. Lampiran
+  yang tidak bisa diberi path tetap ada di composer selama sesi itu tetapi tidak ikut tersimpan;
+  tidak ada toast. Membuka draf selalu mengganti lampiran composer, termasuk menjadi kosong.
+- Draf boleh hanya berisi lampiran; judul node = nama berkas pertama.
+- Mode/model/plan ikut tersimpan bersama draf (dibawa `V4ComposerDraft` yang sudah ada).
+- Data lama: draf di `fungu-prompt-drafts` tetap terbaca; teks root composer versi lama diambil
+  sekali menjadi draf, lalu kunci lamanya tidak dibaca lagi.
+- Kunci localStorage: `fungu-prompt-drafts`, dan peta aktif di `fungu-active-prompt-drafts`.
+  Jendela lain ikut lewat event `storage` tanpa menulis balik.
 - Tidak ada perubahan DB, protokol, Host, CLI, atau mesin luar.
+
+## Mengirim
+
+1. Saat submit, draf ditandai `sending` (memori). Composer kosong secara optimistis, tetapi penulisan
+   teks kosong dari transaksi submit **tidak** menghapus record.
+2. Submit gagal: tanda dilepas, draf kembali biasa.
+3. `promoteComposerDraft(sessionId)`: record menyimpan `sessionId`. Id aktif scope dilepas sehingga
+   chat baru berikutnya mendapat id baru. Teks yang diketik sesudah submit milik sesi baru.
+4. Saat task dengan sesi itu ada di tree (tree penuh, bukan hanya yang difokuskan), record dihapus dan
+   chat mewarisi induk kanvas, posisi, dan ukuran `draft:<id>`. Berlaku juga setelah reload.
+5. Selama `sending`/tertaut, node draf tidak bisa dibuka atau dihapus.
+
+"Chat baru di sini" pada kelompok: permintaan induk dipakai saat **draf** pertama muncul, lalu
+diwarisi chat. Bila chat muncul tanpa pernah ada draf (kirim sebelum tersimpan), aturan lama berlaku.
+
+## Animasi draf → chat
+
+Lapisan yang sama dengan [animasi.md](animasi.md) §Kanvas (`canvas-motion.ts`), tanpa state React baru.
+
+- Node chat **tidak** memakai animasi masuk dan node draf **tidak** memudar keluar; keduanya dibaca
+  sebagai satu node yang berubah. Garis ke induk tidak berkedip.
+- Urutan ±600 ms: node mengerut sedikit (`scale` 0.94), garis putus-putus memudar sementara topi
+  jamur padat berwarna project mengisi, lalu memegas ke ukuran penuh dengan beberapa spora kecil
+  beterbangan dari topi. Teks judul tidak melompat.
+- Bila urutan kolom berubah, node bergeser dari tempat drafnya, bukan muncul di tempat baru.
+- Hanya untuk pengiriman yang terjadi saat kanvas terbuka; membuka kanvas/reload tidak memutarnya.
+- `prefers-reduced-motion`: hanya crossfade 200 ms, tanpa skala dan spora.
 
 ## Bukan tujuan
 
-- Menjadwalkan draf berjalan otomatis (itu wilayah off-peak/automations).
-- Draf untuk menyambung chat yang sudah ada.
-- Sinkron draf antar laptop (lihat keputusan terbuka).
+- Menjadwalkan draf berjalan otomatis; draf untuk menyambung chat yang sudah ada; sinkron draf antar
+  laptop.
 
 ## Penerimaan
 
-1. Tulis prompt di chat baru project A, tekan **Simpan draf**: composer kosong, node draf muncul
-   di bawah project A di kanvas, tidak ada chat/proses agen baru.
-2. Simpan dua draf berturut-turut: keduanya ada, tidak saling menimpa.
-3. Reload app: draf tetap ada.
-4. **Klik node draf**: kartu baca muncul di samping node berisi teks utuh + lampiran; tidak ada
-   chat baru, kuota tidak tersentuh, node tetap putus-putus di kanvas, dan panel chat tetap
-   terbuka. Kartu tidak tertutup panel pada lebar jendela Desktop normal. **Tidak ada baris judul
-   terpisah** yang mengulang baris pertama teks.
-5. **Esc**, klik latar, X, atau klik node lagi: kartu menutup; draf masih ada tanpa perubahan.
-   Kamera kembali ke fit node.
-6. **Edit** teks di kartu: judul node ikut berubah, reload app tetap menyimpan hasil edit;
-   mengosongkan teks menonaktifkan Jalankan dan tidak menimpa draf.
-7. **Jalankan** dari kartu: composer chat baru project A terisi teks hasil edit + lampiran; kartu
-   menutup dan node draf **langsung hilang** (tanpa label "dipakai"). Reload: draf tetap tidak ada.
-8. Menu klik kanan node: **Baca**, **Jalankan**, **Hapus**. **Hapus** lalu **Urungkan**: draf
-   kembali.
-9. Ada lampiran (gambar/kertas/berkas): Simpan draf menyimpan teks dan lampiran; reload app lalu
-   Jalankan draf, lampiran muncul kembali di composer dan bisa dikirim. Lampiran tanpa path yang
-   tidak bisa didiamkan ke file host ditolak dengan pesan singkat tanpa mengosongkan composer.
-10. Tema terang dan gelap sama-sama terbaca; node bisa dibuka dengan keyboard (Tab + Enter/Space).
-11. **Jalankan draf yang berisi gambar**: setelah composer chat baru terbuka, kartu lampiran
-    menampilkan thumbnail gambar asli (bukan ikon placeholder) dan klik kartu membuka galeri
-    preview gambar; setelah dikirim, isi chat tetap menerima lampiran yang sama.
-12. **Klik node draf B saat kartu draf A terbuka**: kartu langsung berpindah ke isi B (textarea
-    berisi teks B, meta mengikuti B), tanpa perlu menutup kartu A lebih dulu.
+1. `+` di project A: composer kosong, tidak ada node baru. Ketik: node draf muncul di bawah A.
+2. `+` lagi di A, tulis teks lain: dua node, isi masing-masing benar.
+3. Ketik di draf 1 lalu **segera** (< 350 ms) klik draf 2, dan sebaliknya: tidak ada isi yang tertukar
+   atau hilang.
+4. Klik draf dari chat yang sedang berjalan: composer berisi draf itu; chat tetap berjalan.
+5. Reload: semua draf ada; draf yang tadi terbuka tetap berisi teksnya.
+6. Kosongkan teks: node hilang; ketik lagi: node muncul lagi.
+7. Draf bergambar: pindah lalu kembali, thumbnail muncul lagi. Draf tanpa lampiran tidak mewarisi
+   lampiran draf sebelumnya.
+8. Kirim: satu node berubah jadi chat di tempat yang sama dengan animasi, tidak pernah tampil ganda
+   dan tidak pernah hilang sekejap. Draf di dalam kelompok tetap di kelompok itu.
+9. Hapus draf yang sedang terbuka: composer kosong; Urungkan mengembalikan node dan isinya.
+10. Menu klik kanan draf tidak berisi Baca/Jalankan; tombol Simpan draf tidak ada.
+11. Tema terang dan gelap terbaca; Tab + Enter/Space membuka draf.
 
 ## Keputusan
 
-1. Lampiran ikut disimpan sebagai rujukan path sejak 2026-12-06 (versi pertama menolak lampiran).
-   File tanpa path didiamkan ke file sementara host saat menyimpan; tidak ada byte di localStorage.
-2. Draf per perangkat (tidak sinkron antar laptop).
-3. Tidak ada "jalankan langsung"; selalu lewat composer.
-4. Draf tanpa project boleh, menempel ke node "tanpa proyek".
-5. Model/mode ditunda ke versi berikutnya. Edit teks sudah ada sejak 2026-12-11; edit lampiran belum.
-6. **Flow dipilih 2026-12-09: A — Intip node** (dari [mockup kanvas](../../design/draf-flow-opsi.html)).
-   Klik node = baca/edit di kartu samping, bukan langsung menjalankan; Jalankan menyalin ke composer (draf lalu dihapus, lihat Keputusan 8).
-   Alasan: perubahan paling kecil, node draf yang sudah ada dipakai apa adanya, dan “baca” tidak
-   menghilangkan draf. Opsi B (papan draf) dan C (chip parkir) ditunda.
-7. Kartu baca **tidak menyembunyikan panel chat**. Mockup menyembunyikannya agar kartu lega;
-   implementasi memilih panel tetap terbuka supaya composer/konteks tidak hilang, dengan kamera
-   fit ke node + kartu dan lebar panel disisihkan. Bila pada lebar jendela sempit kartu tetap
-   bertabrakan, kecilkan zoom kamera, bukan menutup panel.
-8. **Diubah 2026-12-11**: Jalankan (kartu, klik kanan, baris sidebar) menghapus draf langsung.
-   Keputusan 6 awal menyimpan draf dengan badge "dipakai"; pengguna menilai itu tidak perlu.
-   `useCount`/`lastUsedAt`/`markDraftUsed` dihapus. Data lama yang masih membawa dua field itu tetap
-   terbaca (field tak dikenal diabaikan).
-9. **Diubah 2026-12-13**: lampiran gambar dari draf dipulihkan sebagai thumbnail dan bisa dibuka
-   di galeri preview. Root cause: `restoreDraftAttachments` hanya membuat chip path tanpa
-   `objectUrl`, sedangkan composer memakai `objectUrl` sebagai sumber `<img>` dan syarat membuka
-   preview; akibatnya gambar tampil sebagai ikon placeholder dan klik tidak berbuat apa-apa.
-   Solusinya membaca preview dari Host lewat `fileService.readMediaPreview` tepat setelah chip
-   dipulihkan (batas 8 MiB) dan menulis hasilnya ke `objectUrl` chip; bila Host tidak bisa membaca
-   path (Web/HP atau berkas hilang), chip tetap memakai ikon seperti sebelumnya. Video belum
-   ditangani karena butuh URL streaming Host terpisah.
-10. **Ditambahkan 2026-12-18**: kartu baca **tanpa judul terpisah** dan **bisa berpindah langsung
-   antar draf**. Dua keluhan pengguna: (a) klik draf B saat kartu A terbuka tetap menampilkan isi
-   A — root cause: `CanvasDraftReadCard` menyimpan teks di `useState(draft.text)` dan dirender
-   tanpa `key`, jadi React memakai ulang instance antar draf dan state textarea tidak pernah di-reset
-   (ketikan setelah pindah bahkan menimpa draf B dengan teks A); perbaikannya memberi
-   `key={draft.id}` sehingga pindah draf me-remount kartu dengan isi baru. (b) baris judul kartu
-   (`firstPromptLine`) selalu duplikat dengan baris pertama textarea — dihapus, mengikuti keputusan
-   sticky note catatan ([catatan-kanvas.md](catatan-kanvas.md) §Tampilan: "Tanpa ikon dan tanpa
-   judul terpisah"); `aria-label` kartu tetap memakai baris pertama untuk aksesibilitas.
+1. Lampiran disimpan sebagai rujukan path; tidak ada byte di localStorage.
+2. Draf per perangkat.
+3. Tidak ada "jalankan langsung" dari kanvas; selalu kirim lewat composer.
+4. Draf tanpa project boleh, menempel ke node **Tanpa proyek**.
+5. Gambar dari draf dipulihkan sebagai thumbnail lewat `fileService.readMediaPreview` (batas 8 MiB);
+   video tetap ikon (butuh URL streaming Host).
+6. Keputusan 6–10 (kartu baca, 2026-12-09 s.d. 2026-12-18) dicabut oleh Keputusan 11.
+11. **2026-12-31, permintaan user**: klik node draf langsung membuka composer dan tetap berstatus draf
+    sampai dikirim. Kartu baca dihapus karena membaca dan mengedit kini di composer.
+12. `+` tidak langsung membuat node; klik yang tidak jadi tidak boleh meninggalkan node kosong.
+13. Simpan draf dihapus karena semuanya tersimpan otomatis.
+14. Satu pemilik data dengan adaptor, bukan dua store yang disinkronkan.
+15. Perubahan draf menjadi chat dianimasikan (permintaan user).
