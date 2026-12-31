@@ -27,13 +27,13 @@ const AgentBaseInputSchema = z.object({
 });
 
 // Fungu C9（docs/fungu/claude-sebagai-model.md）：调用级 model。上游为避免历史 tool call 持续生成
-// 旧 override 而不暴露它；这里用描述限定「仅当用户点名模型时填写」。
+// 旧 override 而不暴露它。C12：主代理可自行按任务选模型与档位；描述要求每次重新判断，不沿用旧值。
 const AgentModelInputShape = {
   model: z
     .string()
     .optional()
     .describe(
-      "Model for this agent, as `providerId/modelId` (or a bare model id of the current provider). NEVER set this unless the user explicitly asks for a particular model. Do not guess the id: look it up with ListModels, preferring the current provider. If the user names a model where an agent type is expected (for example \"a haiku agent\"), pass it here, not in subagent_type.",
+      "Model and reasoning effort for this agent, as `providerId/modelId$effort`. `$effort` is optional and defaults to medium when the model offers it, otherwise its highest level; a bare model id means the current provider. Choose it yourself per task: a cheaper model for well-specified work, a stronger one or higher effort for hard reasoning, or omit it to use the agent type's own model, else the session model. A model or effort the user names always wins. Do not guess ids or levels: take them from ListModels, and stay on the current provider unless the user names another. If the user names a model where an agent type is expected (for example \"a haiku agent\"), pass it here, not in subagent_type.",
     ),
 };
 
