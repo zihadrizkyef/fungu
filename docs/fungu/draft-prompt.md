@@ -79,9 +79,9 @@ Lapisan yang sama dengan [animasi.md](animasi.md) §Kanvas (`canvas-motion.ts`),
 
 - Node chat **tidak** memakai animasi masuk dan node draf **tidak** memudar keluar; keduanya dibaca
   sebagai satu node yang berubah. Garis ke induk tidak berkedip.
-- Urutan ±600 ms: node mengerut sedikit (`scale` 0.94), garis putus-putus memudar sementara topi
-  jamur padat berwarna project mengisi, lalu memegas ke ukuran penuh dengan beberapa spora kecil
-  beterbangan dari topi. Teks judul tidak melompat.
+- Urutan 720 ms: node mengerut sedikit (`scale` 0.94) sementara garis putus-putus menjadi solid dan
+  warna project mengisi node, lalu memegas ke ukuran penuh sambil kembali ke warna chat biasa, dengan
+  beberapa spora kecil beterbangan dari tepi atasnya. Teks judul tidak melompat.
 - Bila urutan kolom berubah, node bergeser dari tempat drafnya, bukan muncul di tempat baru.
 - Hanya untuk pengiriman yang terjadi saat kanvas terbuka; membuka kanvas/reload tidak memutarnya.
 - `prefers-reduced-motion`: hanya crossfade 200 ms, tanpa skala dan spora.

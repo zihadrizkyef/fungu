@@ -7,11 +7,16 @@
  * yang terpisah.
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { puffSpores } from "@/fungu-mushroom/index.js";
+import { inheritCanvasBranch } from "@/project-sidebar/canvas/canvas-draft-link.js";
 import type { CanvasModel, CanvasPoint } from "@/project-sidebar/canvas/canvas-model.js";
 
 const ENTER_MS = 480;
 const FADE_MS = 200;
 const EXIT_MS = 160;
+const SPROUT_MS = 720;
+/** Bagian SPROUT_MS sampai node paling mengerut dan paling berwarna; sesudahnya memegas. */
+const SPROUT_PEAK = 0.24;
 const EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
 /** Pegas Lentur, sama dengan --fungu-spring di fungu-material.css (Web Animations tidak membaca var). */
 const SPRING =
@@ -43,6 +48,52 @@ function animateIn(element: Element, hidden: Keyframe): void {
   element.animate([{ opacity: 0, offset: 0 }], { duration: FADE_MS, easing: EASING });
   if (prefersReducedMotion() || Object.keys(hidden).length === 0) return;
   element.animate([{ ...hidden, offset: 0 }], { duration: ENTER_MS, easing: SPRING });
+}
+
+/**
+ * Draf terkirim menjadi chat (docs/fungu/draft-prompt.md §Animasi draf → chat). `element` sudah
+ * node chat; bingkai awalnya meniru gaya draf supaya terbaca sebagai satu node yang berubah.
+ */
+function animateSprout(element: Element, draftOpacity: string): void {
+  if (prefersReducedMotion()) {
+    element.animate([{ opacity: draftOpacity, offset: 0 }], { duration: FADE_MS, easing: EASING });
+    return;
+  }
+  const hue = "var(--fungu-canvas-hue-now)";
+  element.animate(
+    [
+      {
+        opacity: draftOpacity,
+        borderStyle: "dashed",
+        borderColor: `color-mix(in oklab, ${hue} 55%, transparent)`,
+        easing: "ease-out",
+        offset: 0,
+      },
+      {
+        opacity: 1,
+        borderStyle: "solid",
+        borderColor: hue,
+        backgroundColor: hue,
+        color: "var(--fungu-canvas-cap-ink)",
+        easing: EASING,
+        offset: SPROUT_PEAK,
+      },
+    ],
+    { duration: SPROUT_MS },
+  );
+  element.animate(
+    [
+      { scale: "1", easing: "ease-out" },
+      { scale: "0.94", offset: SPROUT_PEAK, easing: SPRING },
+      { scale: "1" },
+    ],
+    { duration: SPROUT_MS },
+  );
+  window.setTimeout(() => {
+    if (!element.isConnected) return;
+    const rect = element.getBoundingClientRect();
+    puffSpores(rect.left + rect.width / 2, rect.top, 5, Math.min(0.8, rect.height / 50));
+  }, SPROUT_MS * SPROUT_PEAK);
 }
 
 /** Elemen yang sudah dilepas React ditempel lagi sebagai salinan mati, memudar, lalu dibuang. */
@@ -78,6 +129,8 @@ interface Shown {
   nodes: Map<string, HTMLElement | SVGElement>;
   edges: Map<string, HTMLElement | SVGElement>;
   positions: Map<string, CanvasPoint>;
+  /** Opasitas node draf saat masih tampil; tidak bisa dibaca lagi setelah elemennya dilepas. */
+  draftOpacity: Map<string, string>;
   /** Sedang seret/resize: posisi mengikuti pointer dan tidak boleh dianimasikan. */
   held: boolean;
 }
@@ -104,32 +157,50 @@ function useCanvasNodeMotion(
       nodes: elementsByKey(scene, NODE_ATTR),
       edges: elementsByKey(scene, EDGE_ATTR),
       positions: new Map(model.nodes.map((node) => [node.key, { x: node.x, y: node.y }])),
+      draftOpacity: new Map(),
       held,
     };
+    for (const node of model.nodes) {
+      const element = node.kind === "draft" ? next.nodes.get(node.key) : undefined;
+      if (element) next.draftOpacity.set(node.key, getComputedStyle(element).opacity);
+    }
     const previous = shownRef.current;
     shownRef.current = next;
     const ready = readyRef.current;
     readyRef.current = ready || !loading;
     // Dari kosong ke banyak node = data baru tiba, bukan aksi user; satu node = buatan user.
-    if (!previous || !ready || previous.branch !== next.branch) return;
+    if (!previous || !ready) return;
+    // Tampilan gabungan menyebut kunci draf; menggantinya dengan kunci chat bukan pindah cabang.
+    if (inheritCanvasBranch(previous.branch, model.heirs) !== next.branch) return;
     if (previous.nodes.size === 0 && next.nodes.size > 1) return;
 
     const nodeHost = scene.querySelector(":scope > .fungu-canvas-leaving");
     const edgeHost = scene.querySelector(".fungu-canvas-edges-leaving");
+    const draftOf = new Map(
+      model.heirs
+        .filter(([draftKey, taskKey]) => previous.nodes.has(draftKey) && next.nodes.has(taskKey))
+        .map(([draftKey, taskKey]) => [taskKey, draftKey]),
+    );
+    const sprouted = new Set(draftOf.values());
     for (const [key, element] of previous.nodes) {
+      if (sprouted.has(key)) continue;
       if (!next.nodes.has(key) && nodeHost) animateOut(element, nodeHost);
     }
     for (const [key, element] of previous.edges) {
+      if (sprouted.has(key)) continue;
       if (!next.edges.has(key) && edgeHost) animateOut(element, edgeHost);
     }
 
     const moved = new Set<string>();
     for (const [key, element] of next.nodes) {
-      if (!previous.nodes.has(key)) {
+      const draftKey = draftOf.get(key);
+      if (draftKey !== undefined) {
+        animateSprout(element, previous.draftOpacity.get(draftKey) ?? "1");
+      } else if (!previous.nodes.has(key)) {
         animateIn(element, { translate: "0px 10px" });
         continue;
       }
-      const before = previous.positions.get(key);
+      const before = previous.positions.get(draftKey ?? key);
       const after = next.positions.get(key);
       if (held || previous.held || !before || !after || prefersReducedMotion()) continue;
       const dx = before.x - after.x;
@@ -144,7 +215,7 @@ function useCanvasNodeMotion(
     for (const [key, element] of next.edges) {
       const parent = model.tree.parentOf.get(key) ?? null;
       const shifted = moved.has(key) || (parent !== null && moved.has(parent));
-      if (shifted || !previous.edges.has(key)) animateIn(element, {});
+      if (shifted || !(previous.edges.has(key) || draftOf.has(key))) animateIn(element, {});
     }
   }, [containerRef, held, loading, model]);
 }

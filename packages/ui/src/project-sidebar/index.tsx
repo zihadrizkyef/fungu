@@ -47,10 +47,10 @@ import { matchesRevealTask, useRevealTaskInViewport } from "@/project-sidebar/ta
 import { ProjectTaskRows } from "@/project-sidebar/ProjectTaskRows.js";
 import {
   usePromptDraftActions,
+  usePromptDraftsByProject,
   useSettleSentPromptDrafts,
 } from "@/project-sidebar/usePromptDraftActions.js";
-import { usePromptDraftList, draftProjectKey } from "@/store/promptDraftStore.js";
-import type { PromptDraft } from "@/store/promptDraftStore.js";
+import { usePromptDraftList } from "@/store/promptDraftStore.js";
 import {
   ProjectSidebarNode,
   runProjectAction as action,
@@ -404,24 +404,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
     setTaskFocused: setTaskFocusedByUser,
   });
   // Draf tanpa project (projectId null) tidak tampil di sidebar; kanvas menampilkannya di node "tanpa proyek".
-  // Baris draf disembunyikan begitu baris chat-nya ada, sambil menunggu settle. Diringkas jadi
-  // string supaya perubahan tree biasa tidak membuat presentasi baris baru.
-  const sentDraftIds = promptDrafts
-    .filter(
-      (draft) => draft.sessionId && tree.tasks.some((task) => task.taskId === draft.sessionId),
-    )
-    .map((draft) => draft.id)
-    .join();
-  const promptDraftsByProject = useMemo(() => {
-    const byProject = new Map<string, PromptDraft[]>();
-    const sent = new Set(sentDraftIds.split(","));
-    for (const draft of promptDrafts) {
-      if (!draft.projectId || sent.has(draft.id)) continue;
-      const key = draftProjectKey(draft);
-      byProject.set(key, [...(byProject.get(key) ?? []), draft]);
-    }
-    return byProject;
-  }, [promptDrafts, sentDraftIds]);
+  const promptDraftsByProject = usePromptDraftsByProject(promptDrafts, tree.tasks);
   const taskPresentation = useMemo(
     () => ({
       revealTask: reveal,

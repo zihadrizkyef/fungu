@@ -64,6 +64,7 @@ Node, garis, dan lapisan mengambang: `packages/ui/src/project-sidebar/canvas/can
 
 | Bagian | Gerak | Status |
 | --- | --- | --- |
+| Draf terkirim menjadi chat | Satu node: mengerut 0.94, terisi warna project, memegas kembali 720ms, 5 spora ([draft-prompt.md](draft-prompt.md) §Animasi) | Selesai |
 | Node baru / dihapus (chat, draf, catatan, project, kelompok, Urungkan) | Masuk fade + naik 10px berpegas; keluar fade 160ms di tempatnya | Selesai |
 | Node bergeser karena susunan berubah (Rapikan, pindah lewat menu, data baru) | Geser `translate` berpegas 480ms | Selesai; tidak berlaku selama seret/resize, termasuk saat dilepas |
 | Garis baru, hilang, atau berpindah | Fade | Selesai |

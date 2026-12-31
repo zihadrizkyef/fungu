@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { toast } from "@/components/ui/toast.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import {
@@ -14,6 +14,7 @@ import {
 import type { ProjectSidebarProps, ProjectTask } from "@/project-sidebar/contract.js";
 import { taskFocusKey } from "@/project-sidebar/focus.js";
 import {
+  draftProjectKey,
   isPromptDraftLocked,
   usePromptDraftList,
   usePromptDraftStore,
@@ -130,4 +131,29 @@ export function useSettleSentPromptDrafts({
       usePromptDraftStore.getState().settleDraft(draft.id);
     }
   }, [drafts, tasks, loading, focusedTasks, setTaskFocused]);
+}
+
+/** Draf per project untuk baris sidebar; Map hanya berganti bila daftar drafnya berubah. */
+export function usePromptDraftsByProject(
+  drafts: readonly PromptDraft[],
+  tasks: readonly ProjectTask[],
+): ReadonlyMap<string, PromptDraft[]> {
+  // Baris draf disembunyikan begitu baris chat-nya ada, sambil menunggu settle. Diringkas jadi
+  // string supaya perubahan tree biasa tidak membuat presentasi baris baru.
+  const sentDraftIds = drafts
+    .filter(
+      (draft) => draft.sessionId && tasks.some((task) => task.taskId === draft.sessionId),
+    )
+    .map((draft) => draft.id)
+    .join();
+  return useMemo(() => {
+    const byProject = new Map<string, PromptDraft[]>();
+    const sent = new Set(sentDraftIds.split(","));
+    for (const draft of drafts) {
+      if (!draft.projectId || sent.has(draft.id)) continue;
+      const key = draftProjectKey(draft);
+      byProject.set(key, [...(byProject.get(key) ?? []), draft]);
+    }
+    return byProject;
+  }, [drafts, sentDraftIds]);
 }
