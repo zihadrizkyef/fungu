@@ -681,16 +681,14 @@ const enUS: Record<string, string> = {
   "project.focusDialogEmpty": "No projects or chats yet",
   "project.focusDialogNoChats": "No chats yet",
   "project.focusDialogClearSearch": "Clear search",
-  "project.focusDialogSummary":
-    "{projects, plural, one {# project} other {# projects}} and {chats, plural, one {# chat} other {# chats}} on canvas",
+  "project.focusDialogSummary": "On canvas: projects {projects}, chats {chats}",
   "project.focusDialogSectionFrequent": "Frequently used",
   "project.focusDialogSectionIdle": "Not used lately",
   "project.focusDialogSectionOther": "Other",
   "project.focusDialogToday": "Today",
   "project.focusDialogWeek": "Last 7 days",
   "project.focusDialogOlder": "Older",
-  "project.focusDialogShownChats":
-    "{shown} of {total, plural, one {# chat} other {# chats}} on canvas",
+  "project.focusDialogShownChats": "Chats on canvas: {shown} of {total}",
   "project.focusDialogNotFocused": "Hidden from canvas",
   "project.focusDialogInFocus": "On canvas",
   "project.focusDialogResults": "Results by project",
