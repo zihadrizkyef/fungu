@@ -34,7 +34,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "24.14.0"
-          cache: pnpm
+          # Tanpa cache: install berjalan di worktree rilis pada drive C:, sehingga store pnpm-nya
+          # tidak ada di path yang dicari setup-node dan job ditandai gagal setelah rilis terbit.
+          package-manager-cache: false
 
       - name: Identitas commit versi
         run: |
