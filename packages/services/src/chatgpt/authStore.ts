@@ -37,6 +37,8 @@ const authFileSchema = z.object({
   version: z.literal(1),
   hostId: z.string().min(1),
   activeClientId: z.string().optional(),
+  /** Replaced by every sign-out: a login begun earlier must not be saved. */
+  signOutId: z.string().optional(),
   accounts: z.record(z.string(), accountSchema),
 });
 

@@ -196,6 +196,7 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
     expectedSubject: string | undefined;
     nonce: string;
     verifier: string;
+    startedFrom: ChatGptAuthFile;
   }): Promise<ChatGptStatus> {
     const query = await input.callback.result;
     if (!query || query.get("error")) return getStatus();
@@ -249,17 +250,36 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
       savedAt: new Date().toISOString(),
       tokens: grant.tokens,
     };
+    let saved: boolean;
     try {
-      await store.locked(async (read, write) => {
-        const file = read.kind === "ok" ? read.file : emptyAuthFile();
+      saved = await store.locked(async (read, write) => {
+        // 登录期间任何进程执行过登出（signOutId 变化），或文件已丢失/损坏：结果作废，不得写回。
+        // 换码可能在登出之后才返回，只靠关闭本进程的回调监听拦不住。
+        if (
+          read.kind !== "ok" ||
+          read.file.hostId !== input.startedFrom.hostId ||
+          read.file.signOutId !== input.startedFrom.signOutId
+        ) {
+          return false;
+        }
         await write({
-          ...file,
+          ...read.file,
           activeClientId: clientId,
-          accounts: { ...file.accounts, [clientId]: record },
+          accounts: { ...read.file.accounts, [clientId]: record },
         });
+        return true;
       });
     } catch {
       return failed("fungu.chatgpt.unavailable", "save");
+    }
+    if (!saved) {
+      // 已签发但不会保存的令牌在锁外撤销。
+      const remoteRevoked = await revokeRefreshToken(deps.fetch, {
+        clientId,
+        refreshToken: grant.tokens.refreshToken,
+      });
+      logger.info(undefined, "ChatGPT sign-in discarded after sign-out", { remoteRevoked });
+      return getStatus();
     }
     retryClientId = undefined;
     persistFailed = false;
@@ -302,6 +322,7 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
           expectedSubject: saved?.subject,
           nonce,
           verifier,
+          startedFrom: file,
         }).catch((): ChatGptStatus => ({ state: "error", errorCode: "fungu.chatgpt.unavailable" })),
       };
       return {
@@ -327,25 +348,29 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
     async logout() {
       stopPendingLogin();
       retryClientId = undefined;
-      return store.locked(async (read, write) => {
-        if (read.kind !== "ok") return { remoteRevoked: read.kind === "missing" };
-        let remoteRevoked = true;
+      // 锁内只取出并删除令牌，撤销请求放到锁外：单个账号的撤销重试可达约 26 秒，
+      // 持锁联网会让其他请求在 30 秒锁超时后失败。
+      const removed = await store.locked(async (read, write) => {
+        if (read.kind !== "ok") return { readable: read.kind === "missing", grants: [] };
+        const grants: { clientId: string; refreshToken: string }[] = [];
         const accounts: ChatGptAuthFile["accounts"] = {};
         for (const [id, account] of Object.entries(read.file.accounts)) {
           const { tokens, reauthRequired: _cleared, ...rest } = account;
           accounts[id] = rest;
-          if (!tokens?.refreshToken) continue;
-          const revoked = await revokeRefreshToken(deps.fetch, {
-            clientId: account.clientId,
-            refreshToken: tokens.refreshToken,
-          });
-          remoteRevoked &&= revoked;
+          if (tokens?.refreshToken) {
+            grants.push({ clientId: account.clientId, refreshToken: tokens.refreshToken });
+          }
         }
-        await write({ ...read.file, accounts });
+        await write({ ...read.file, signOutId: randomUUID(), accounts });
         persistFailed = false;
-        logger.info(undefined, "ChatGPT signed out", { remoteRevoked });
-        return { remoteRevoked };
+        return { readable: true, grants };
       });
+      const revoked = await Promise.all(
+        removed.grants.map((grant) => revokeRefreshToken(deps.fetch, grant)),
+      );
+      const remoteRevoked = removed.readable && revoked.every(Boolean);
+      logger.info(undefined, "ChatGPT signed out", { remoteRevoked });
+      return { remoteRevoked };
     },
     async listModels() {
       const access = await accessToken();

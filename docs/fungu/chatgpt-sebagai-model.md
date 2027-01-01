@@ -70,6 +70,7 @@ interface ChatGptAuthFile {
   version: 1;
   hostId: string; // "urn:uuid:…", dibuat dan disimpan sebelum authorize pertama, tidak pernah diganti
   activeClientId?: string;
+  signOutId?: string; // diganti acak setiap logout; membatalkan login yang dimulai sebelumnya
   accounts: Record<string /* client_id */, ChatGptAccountRecord>;
 }
 interface ChatGptAccountRecord {
@@ -191,17 +192,28 @@ sequenceDiagram
 
 ### Logout
 
-Di bawah kunci yang sama: `POST /api/accounts/oauth/revoke` (`token=<refresh>`, `token_type_hint=refresh_token`, `client_id`), ulangi sebentar bila jaringan/5xx, lalu hapus token lokal apa pun hasilnya. Semua akun tersimpan yang masih punya token dicabut dan dihapus, bukan hanya yang aktif. Kalau pencabutan tidak terkonfirmasi, katakan itu dan arahkan ke pengaturan ChatGPT. Registry provider dihapus. Registrasi client "Fungu" tetap ada di akun ChatGPT pengguna.
+Dua langkah, **tanpa panggilan jaringan selama kunci dipegang**:
+
+1. Di dalam kunci: ambil semua refresh token dari semua akun tersimpan (bukan hanya yang aktif), hapus `tokens`, ganti `signOutId`, tulis atomik, lepas kunci.
+2. Di luar kunci: `POST /api/accounts/oauth/revoke` (`token=<refresh>`, `token_type_hint=refresh_token`, `client_id`) per akun secara paralel, diulang sebentar bila jaringan/5xx.
+
+Kalau pencabutan tidak terkonfirmasi, katakan itu dan arahkan ke pengaturan ChatGPT. Token lokal tetap sudah terhapus. Kalau proses mati di antara langkah 1 dan 2, token tidak tercabut di server (diterima: token itu sudah tidak ada di mana pun di perangkat). Registry provider dihapus. Registrasi client "Fungu" tetap ada di akun ChatGPT pengguna.
+
+Revoke tidak dilakukan di dalam kunci karena satu akun bisa memakan sekitar 26 detik, sedangkan batas tunggu kunci 30 detik.
+
+**Login yang sedang berjalan dibatalkan oleh logout**, di jendela/proses mana pun. `beginLogin` mencatat `hostId` + `signOutId` dari berkas. Sebelum menyimpan hasil login (di dalam kunci), keduanya dibandingkan dengan berkas saat itu. Kalau berbeda (atau berkas hilang/rusak), hasilnya **tidak ditulis**, refresh token yang sudah terbit dicabut di luar kunci, dan `waitForLogin` menjawab status yang berlaku (bukan galat). Di jendela yang sama, listener callback juga langsung ditutup.
 
 ## 4. Bentuk permintaan
 
 Provider tetap `providerKind: "openai"` (`@ai-sdk/openai` `.responses()`), supaya logika replay reasoning yang ada berlaku. Perbedaan SIWC ada di satu pembungkus `fetch` di modul sendiri:
 
 ```ts
-createOpenAIResponsesJsonCompatFetch(createChatGptFetch(optionFetch));
+// luar → dalam: JSON-compat → option map → SIWC → galat bisnis → jaringan
+const fetch = createChatGptFetch(businessFetch);
+createOpenAIResponsesJsonCompatFetch(createModelOptionMapFetch({ fetch /* … */ }));
 ```
 
-Pembungkus SIWC **harus di dalam** pembungkus JSON-compat. Respons 200 dari server **tidak punya header `content-type`**; tanpa `content-type: text/event-stream` pembungkus compat membaca seluruh badan dulu sehingga streaming hilang (terukur 3611 ms vs 858 ms untuk delta pertama).
+Pembungkus SIWC **harus di dalam** pembungkus JSON-compat (dan di dalam option map, supaya daftar putih field berlaku pada badan yang benar-benar dikirim). Respons 200 dari server **tidak punya header `content-type`**; tanpa `content-type: text/event-stream` pembungkus compat membaca seluruh badan dulu sehingga streaming hilang (terukur 3611 ms vs 858 ms untuk delta pertama).
 
 Transformasi:
 
@@ -281,6 +293,8 @@ Tes CLI (`apps/zcode-cli/packages/adapters/tests/chatgpt-*.test.ts`, server pals
 - 401 → satu kali minta token dengan sidik jari, tidak lebih.
 
 Refresh bersamaan ada di Host, sedangkan unit test App sudah dipensiunkan. Ujinya berupa skenario runtime berulang `scripts/fungu-chatgpt-refresh-race.ts`: dua proses memakai modul penyimpanan atas berkas sementara dan server token palsu (disuntikkan lewat parameter konstruktor, bukan env), lalu dipastikan hanya ada satu panggilan refresh dan keduanya menerima token yang sama. Tidak ada unit test App baru.
+
+Logout diuji dengan `scripts/fungu-chatgpt-logout.ts` (server OAuth palsu): logout saat penukaran kode masih berjalan, di instance yang sama maupun dari proses lain, tidak meninggalkan token dan mencabut token yang terbit; selama revoke berlangsung kunci berkas bebas dipakai.
 
 ## 8. Hasil tahap 1 (uji nyata 2027-01-01) dan yang belum diuji
 

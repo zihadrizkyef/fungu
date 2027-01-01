@@ -64,7 +64,7 @@ export interface IChatGptService {
    */
   waitForLogin(loginId: string): Promise<ChatGptStatus>;
   cancelLogin(loginId: string): Promise<void>;
-  /** Revokes and deletes all local tokens. `remoteRevoked: false` = revocation not confirmed. */
+  /** Deletes all local tokens, cancels any running login, then revokes. `remoteRevoked: false` = revocation not confirmed. */
   logout(): Promise<{ remoteRevoked: boolean }>;
   /** Models with `visibility: "list"`, server order, efforts filtered. Rejects when not usable. */
   listModels(): Promise<ChatGptModel[]>;
