@@ -4615,7 +4615,7 @@ const enUS: Record<string, string> = {
   "settings.chatgpt.logout": "Log out",
   "settings.chatgpt.enablePlan": "Enable plan usage",
   "settings.chatgpt.recheck": "Recheck",
-  "settings.chatgpt.loginWaiting": "Waiting for the browser… Cancel",
+  "settings.chatgpt.loginWaiting": "Waiting… Cancel",
   "settings.chatgpt.revocationUnconfirmed":
     "Signed out on this device, but revoking access could not be confirmed. You can remove Fungu in ChatGPT settings.",
   "settings.chatgpt.modelsLabel": "Models",

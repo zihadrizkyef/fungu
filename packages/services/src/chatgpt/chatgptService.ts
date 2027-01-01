@@ -58,6 +58,8 @@ type AccessTokenResult =
 interface PendingLogin {
   loginId: string;
   callback: LoopbackCallback;
+  /** 取消标记：回调之后的换码不受关闭监听影响，保存前必须检查。 */
+  abort: AbortController;
   done: Promise<ChatGptStatus>;
 }
 
@@ -197,6 +199,7 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
     nonce: string;
     verifier: string;
     startedFrom: ChatGptAuthFile;
+    cancelled: AbortSignal;
   }): Promise<ChatGptStatus> {
     const query = await input.callback.result;
     if (!query || query.get("error")) return getStatus();
@@ -255,7 +258,9 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
       saved = await store.locked(async (read, write) => {
         // 登录期间任何进程执行过登出（signOutId 变化），或文件已丢失/损坏：结果作废，不得写回。
         // 换码可能在登出之后才返回，只靠关闭本进程的回调监听拦不住。
+        // 用户在回调之后点取消、或又发起了新的登录时同样作废。
         if (
+          input.cancelled.aborted ||
           read.kind !== "ok" ||
           read.file.hostId !== input.startedFrom.hostId ||
           read.file.signOutId !== input.startedFrom.signOutId
@@ -278,7 +283,9 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
         clientId,
         refreshToken: grant.tokens.refreshToken,
       });
-      logger.info(undefined, "ChatGPT sign-in discarded after sign-out", { remoteRevoked });
+      logger.info(undefined, "ChatGPT sign-in discarded after cancel or sign-out", {
+        remoteRevoked,
+      });
       return getStatus();
     }
     retryClientId = undefined;
@@ -290,6 +297,7 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
   }
 
   function stopPendingLogin(): void {
+    pendingLogin?.abort.abort();
     pendingLogin?.callback.close();
     pendingLogin = undefined;
   }
@@ -313,9 +321,11 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
       const verifier = randomToken(48);
       const callback = await startLoopbackCallback(state, LOGIN_TIMEOUT_MS);
       const loginId = randomUUID();
+      const abort = new AbortController();
       pendingLogin = {
         loginId,
         callback,
+        abort,
         done: completeLogin({
           callback,
           requestedClientId,
@@ -323,6 +333,7 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
           nonce,
           verifier,
           startedFrom: file,
+          cancelled: abort.signal,
         }).catch((): ChatGptStatus => ({ state: "error", errorCode: "fungu.chatgpt.unavailable" })),
       };
       return {
@@ -343,7 +354,9 @@ export function createChatGptService(deps: ChatGptServiceDeps): ChatGptHost {
     },
     async cancelLogin(loginId) {
       // 保留 pendingLogin：随后到达的 waitForLogin 仍能拿到本次结果。
-      if (pendingLogin?.loginId === loginId) pendingLogin.callback.close();
+      if (pendingLogin?.loginId !== loginId) return;
+      pendingLogin.abort.abort();
+      pendingLogin.callback.close();
     },
     async logout() {
       stopPendingLogin();

@@ -203,6 +203,8 @@ Revoke tidak dilakukan di dalam kunci karena satu akun bisa memakan sekitar 26 d
 
 **Login yang sedang berjalan dibatalkan oleh logout**, di jendela/proses mana pun. `beginLogin` mencatat `hostId` + `signOutId` dari berkas. Sebelum menyimpan hasil login (di dalam kunci), keduanya dibandingkan dengan berkas saat itu. Kalau berbeda (atau berkas hilang/rusak), hasilnya **tidak ditulis**, refresh token yang sudah terbit dicabut di luar kunci, dan `waitForLogin` menjawab status yang berlaku (bukan galat). Di jendela yang sama, listener callback juga langsung ditutup.
 
+**Batal** dan `beginLogin` baru berlaku sama, juga bila callback sudah diterima dan penukaran kode masih berjalan: hasilnya tidak ditulis dan token yang terbit dicabut.
+
 ## 4. Bentuk permintaan
 
 Provider tetap `providerKind: "openai"` (`@ai-sdk/openai` `.responses()`), supaya logika replay reasoning yang ada berlaku. Perbedaan SIWC ada di satu pembungkus `fetch` di modul sendiri:
@@ -255,6 +257,7 @@ Kode berbentuk `fungu.chatgpt.<nama>`. Pesan asli, status, `code`, dan `x-oai-re
 | `streamInterrupted` | Stream putus                                                                                                                                                                                 | Sebagai galat jaringan, aturan runner | Pesan asli                                                                                                                          |
 | `desktopOnly`       | CLI standalone                                                                                                                                                                               | Tidak                                 | Pesan teks                                                                                                                          |
 
+- Banner galat `fungu.chatgpt.*` menampilkan pesannya utuh (boleh beberapa baris) dengan tombol di bawahnya; di kolom chat kanvas yang sempit, satu baris membuat pesannya habis terpotong tombol.
 - Galat lain (mis. konteks terlalu panjang) **diteruskan apa adanya** supaya pendeteksian overflow/compaction tetap bekerja. Badan `{"detail":"…"}` diubah ke `{"error":{"message":…}}` agar pesannya terbaca.
 - `ChatGptRequestError` mengisi `providerCode`, `code`, `isRetryable`, `httpStatus`. Ia **tidak** mengisi `statusCode` untuk kuota: classifier menganggap semua `statusCode 429` boleh diulang. 401 mengisi `statusCode` supaya jalur refresh paksa jalan.
 - Fetch galat bisnis ZCode berada di bawah pembungkus SIWC dan bisa melempar `ProviderBusinessError` untuk respons non-2xx; pembungkus SIWC harus menangkap dan memetakannya juga (cukup baca `providerCode`).

@@ -294,6 +294,9 @@ export function ChatErrorBanner({
     }
   };
 
+  // Fungu: ChatGPT 错误多一个专属按钮，同行时正文在窄的画布聊天栏里会被压到零宽。
+  const fullMessage = requestConfigError || getChatGptErrorCode(error) !== null;
+
   return (
     <div className="flex w-full justify-center">
       <div
@@ -307,7 +310,7 @@ export function ChatErrorBanner({
         <div
           className={cn(
             "flex min-w-0 flex-1 items-center gap-2 text-ui-base text-foreground",
-            requestConfigError && "basis-full",
+            fullMessage && "basis-full",
           )}
         >
           {hookBlocked ? (
@@ -322,7 +325,7 @@ export function ChatErrorBanner({
           <div
             className={cn(
               "min-w-0 font-medium",
-              requestConfigError ? "whitespace-normal break-words" : "truncate",
+              fullMessage ? "whitespace-normal break-words" : "truncate",
             )}
           >
             {localizedErrorMessage}

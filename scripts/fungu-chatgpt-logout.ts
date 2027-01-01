@@ -123,7 +123,7 @@ async function main(): Promise<void> {
     assert.equal((await fetch(callback)).status, 200);
     const done = service.waitForLogin(begun.loginId);
     await arrived.promise;
-    return { done, release: release.resolve };
+    return { done, release: release.resolve, loginId: begun.loginId };
   };
 
   try {
@@ -143,6 +143,16 @@ async function main(): Promise<void> {
       revoked.length = 0;
       console.log(`logout saat penukaran kode (${label}): tidak ditulis, token dicabut`);
     }
+
+    // Batal setelah callback diterima: penukaran yang masih berjalan tidak boleh tersimpan.
+    const cancelled = await loginUpToExchange(service);
+    await service.cancelLogin(cancelled.loginId);
+    cancelled.release();
+    assert.equal((await cancelled.done).state, "signed-out", "batal: login harus batal");
+    assert.equal(await tokenCount(), 0, "batal: token tertulis setelah dibatalkan");
+    assert.deepEqual(revoked, [`refresh-${issued}`], "batal: token terbit harus dicabut");
+    revoked.length = 0;
+    console.log("batal saat penukaran kode: tidak ditulis, token dicabut");
 
     // Login setelah logout tetap normal.
     const login = await loginUpToExchange(service);
