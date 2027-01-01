@@ -1,6 +1,6 @@
 # ChatGPT sebagai model (Sign in with ChatGPT)
 
-> Fitur Fungu (tidak ada di ZCode upstream). Status: **task A, B, dan C sudah ada kodenya, belum diuji di jendela nyata dengan akun nyata**.
+> Fitur Fungu (tidak ada di ZCode upstream). Status: **task A, B, dan C sudah ada kodenya; alurnya sudah diuji di jendela nyata dengan server OpenAI palsu, belum dengan akun nyata** ([hasil](#uji-jendela-2027-01-01)).
 
 ## 1. Tujuan dan aturan produk
 
@@ -311,6 +311,32 @@ Terbukti:
 - `/v1/responses` wajib `store:false`, `stream:true`, `input` array; tool fungsi biasa, namespace, dan `additional_tools` diterima; replay tool dan reasoning terenkripsi lewat AI SDK benar.
 
 Belum diuji: gambar, tool call paralel, galat kuota/kelayakan nyata (dari dokumen saja), refresh bersamaan dengan server nyata (dengan server palsu sudah lulus), masa tenggang refresh token lama, effort `none/minimal`, login ulang dengan `client_id` tersimpan, `tool_search` dengan tool tertunda, proxy.
+
+### Uji jendela (2027-01-01)
+
+Profil terisolasi, Windows. **Dengan akun nyata** hanya kartu "belum login" dan pembukaan browser yang teruji: login dicoba dua kali dan tidak diselesaikan dalam batas 5 menit; kartu kembali ke "belum login" tanpa galat. Selebihnya memakai **server palsu** (authorize, token, katalog, `/v1/responses`, dan revoke dialihkan lewat tambalan sementara yang tidak di-commit), jadi membuktikan perilaku Fungu, bukan perilaku OpenAI.
+
+| Skenario §7                           | Hasil dengan server palsu                                                                                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Login, akun, model, modal sambutan | Lulus                                                                                                                                                      |
+| 2. Batal di browser                   | Tidak diuji (batal saat penukaran kode diuji lewat skrip logout)                                                                                           |
+| 3. Streaming, effort, judul sesi      | Lulus (`low` dan `medium`)                                                                                                                                 |
+| 4. Dialog izin: izinkan dan tolak     | Lulus                                                                                                                                                      |
+| 5. Batal                              | Lulus di tengah jawaban; di tengah tool tidak diuji                                                                                                        |
+| 6. Subagent                           | Lulus                                                                                                                                                      |
+| 7. Ganti model lalu balik             | Lulus dengan Claude Agent (Haiku, nyata); reasoning asing tidak terkirim                                                                                   |
+| 8. Compaction manual                  | Lulus                                                                                                                                                      |
+| 9. Lampiran gambar                    | Tidak diuji                                                                                                                                                |
+| 10. Buka ulang aplikasi               | Sebagian: tetap login dan sesi tampil; tidak mengirim pesan baru sebelum logout                                                                            |
+| 11. Dua jendela saat refresh          | Tidak diuji di jendela (skrip refresh bersamaan lulus)                                                                                                     |
+| 12. Logout                            | Sebagian: model dan provider hilang, berkas tanpa token, revoke terkirim. Sesi lama **tidak** memberi pesan login (lihat bawah); jendela kedua tidak diuji |
+| 13. Cabut akses dari ChatGPT          | Tidak diuji                                                                                                                                                |
+| 14. Workspace SSH                     | Tidak diuji                                                                                                                                                |
+| 15. Token di log                      | Sebagian: log dev dan data profil uji bersih; dump model tidak diperiksa khusus                                                                            |
+
+Juga lulus: banner kuota dengan **Manage usage**, kartu di tema gelap dan terang.
+
+Masih terbuka: sesudah logout, sesi lama menampilkan galat umum "The current model is no longer available…" (terpotong di kolom chat sempit) dan composer meminta memilih model. Penyebabnya provider dihapus dari Registry sehingga request tidak pernah sampai ke pemetaan `loginRequired`. Perlu diputuskan: ubah aturan skenario 12, atau petakan galat itu menjadi ajakan login untuk model `chatgpt/*`.
 
 ## 9. Pembagian implementasi
 
