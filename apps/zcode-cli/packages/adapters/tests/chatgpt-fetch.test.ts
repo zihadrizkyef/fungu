@@ -17,6 +17,7 @@ import {
   parseProviderConfig,
   parseZCodeBuiltinModelConfigRules,
 } from "@zcode/provider";
+import { createChatGptFetch } from "../src/model/chatgpt/chatgpt-fetch.js";
 import { AiSdkModelAdapter } from "../src/model/runner.js";
 // Jalur sesudah adapter: galat turn -> payload TurnError; `payload.code` itulah `lastError.code` di UI.
 import {
@@ -240,6 +241,24 @@ describe("pemetaan galat chatgpt", () => {
     }
   });
 
+  it("sesudah 401, token baru membuat permintaan berhasil", async () => {
+    const sent = stubFetch((index) =>
+      index === 0 ? byCode(401, "token_revoked")() : sse(textEvents("ok")),
+    );
+    const model = await createModel();
+    let calls = 0;
+    const result = await run(
+      model,
+      () => model.generateText({ messages: [USER] }),
+      async () => ({ headersApplied: true, requestAuth: { apiKey: `${TOKEN}-${++calls}` } }),
+    );
+    expect(JSON.stringify(result)).toContain("ok");
+    expect(sent.map((item) => item.headers.authorization)).toEqual([
+      `Bearer ${TOKEN}-1`,
+      `Bearer ${TOKEN}-2`,
+    ]);
+  });
+
   it.each([
     ["fungu.chatgpt.planNotGranted", -32031, "planNotGranted", false],
     ["fungu.chatgpt.sessionRevoked", -32031, "sessionRevoked", false],
@@ -263,6 +282,70 @@ describe("pemetaan galat chatgpt", () => {
     const error = await model.generateText({ messages: [USER] }).catch((caught) => caught);
     expectCode(error, "desktopOnly", false);
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("createChatGptFetch", () => {
+  const URL_OK = "https://api.openai.com/v1/responses";
+  const call = (
+    respond: () => Response,
+    body: Record<string, unknown> = { model: MODEL_ID, input: "hi", stream: true },
+    url = URL_OK,
+    authorization = `Bearer ${TOKEN}`,
+  ) => {
+    const base = vi.fn(async (_input: unknown, _init?: RequestInit) => respond());
+    const result = createChatGptFetch(base as typeof fetch)(url, {
+      method: "POST",
+      headers: { authorization, "x-extra": "1" },
+      body: JSON.stringify(body),
+    });
+    return { base, result };
+  };
+
+  it("membuang field di luar daftar putih dan menjadikan input array", async () => {
+    const { base, result } = call(() => sse(textEvents("x")), {
+      model: MODEL_ID,
+      input: "hi",
+      stream: true,
+      store: true,
+      temperature: 1,
+      top_p: 1,
+      metadata: {},
+      user: "u",
+      truncation: "auto",
+      prompt_cache_retention: "24h",
+      previous_response_id: "resp_0",
+      max_output_tokens: 5,
+    });
+    await result;
+    expect(JSON.parse(String(base.mock.calls[0]![1]!.body))).toEqual({
+      model: MODEL_ID,
+      input: [{ role: "user", content: "hi" }],
+      stream: true,
+      store: false,
+    });
+  });
+
+  it.each([
+    ["URL lain", "https://evil.example.com/v1/responses", `Bearer ${TOKEN}`, "unsupported"],
+    ["kunci pengisi", URL_OK, "Bearer unused", "loginRequired"],
+  ])("menolak %s tanpa jaringan", async (_name, url, authorization, kind) => {
+    const { base, result } = call(() => sse([]), undefined, url, authorization);
+    await expect(result).rejects.toMatchObject({ providerCode: `fungu.chatgpt.${kind}` });
+    expect(base).not.toHaveBeenCalled();
+  });
+
+  it("menyertakan param pada galat unsupported", async () => {
+    const error = { code: "subscription_sharing_unsupported_capability", param: "tools" };
+    const { result } = call(() => new Response(JSON.stringify({ error }), { status: 400 }));
+    await expect(result).rejects.toThrow("(param: tools)");
+  });
+
+  it("membuat badan detail terbaca sebagai error.message", async () => {
+    const { result } = call(() => new Response('{"detail":"bad input"}', { status: 400 }));
+    const response = await result;
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: { message: "bad input" } });
   });
 });
 

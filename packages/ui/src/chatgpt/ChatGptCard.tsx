@@ -97,6 +97,20 @@ export function ChatGptCard({ chatGpt }: { chatGpt: ChatGptUiState }) {
             </span>
           }
           control={loginControl}
+          detail={
+            // 退出后再登录会沿用已保存的 client_id，换成别的账号会被拒绝；失败时必须给出换账号入口。
+            state === "signed-out" && chatGpt.failure && !loginPending ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto px-0"
+                onClick={() => void chatGpt.login({ newAccount: true })}
+              >
+                {t("settings.chatgpt.otherAccount")}
+              </Button>
+            ) : null
+          }
         />
         {signedIn ? (
           <SettingsRow

@@ -118,8 +118,10 @@ export async function startLoopbackCallback(
   const timer = setTimeout(() => finish(null), timeoutMs);
   timer.unref();
   server.on("request", (request, response) => {
-    const url = new URL(request.url ?? "/", redirectUri);
-    if (url.pathname !== "/auth/callback") {
+    // 形如 "//[" 的请求路径会让 URL 解析抛错；处理器里抛出会让整个 Host 进程崩溃。
+    const target = request.url ?? "/";
+    const url = URL.canParse(target, redirectUri) ? new URL(target, redirectUri) : undefined;
+    if (url?.pathname !== "/auth/callback") {
       response.writeHead(404).end();
       return;
     }

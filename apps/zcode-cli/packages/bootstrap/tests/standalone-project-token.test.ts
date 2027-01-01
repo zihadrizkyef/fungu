@@ -98,6 +98,20 @@ function fixture(family: "bigmodel" | "zai" = "bigmodel", status?: number) {
 }
 
 describe("Standalone Project Token", () => {
+  // Fungu: token ChatGPT hanya dipegang Host desktop.
+  it("menolak provider chatgpt sebagai desktopOnly tanpa memuat kredensial", async () => {
+    const { port, store } = fixture();
+    await expect(
+      port.refreshBeforeModelRequest({
+        providerId: "chatgpt",
+        modelId: "gpt",
+        sessionId: "session",
+        reason: "model-request",
+      } as Parameters<typeof port.refreshBeforeModelRequest>[0]),
+    ).rejects.toThrow("fungu.chatgpt.desktopOnly");
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["zai", 401, "Z.AI rejected the login credential. Run zcode login zai to sign in again."],
     ["zai", 403, "project_token_http_403"],
