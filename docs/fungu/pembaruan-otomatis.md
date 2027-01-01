@@ -103,7 +103,27 @@ memakai prerelease (`4.0.1-fungu.1`) karena semver menganggapnya lebih rendah da
 
 ## Cara rilis
 
-### Publish lewat agen ("publish rilis terbaru")
+### Rilis lewat GitHub Actions ("publish rilis terbaru")
+
+Ini jalur bawaan: agen yang diminta "publish rilis terbaru" memakainya.
+
+Workflow `.github/workflows/fungu-release.yml` ("Rilis Fungu") merilis tanpa laptop, di runner
+`windows-2022` milik GitHub (gratis untuk repo publik). Dipicu manual: tab Actions → Rilis Fungu →
+Run workflow, atau dari mesin mana pun yang punya `gh` (mis. VPS Linux):
+
+```bash
+gh workflow run fungu-release.yml -R zihadrizkyef/fungu                  # rilis
+gh workflow run fungu-release.yml -R zihadrizkyef/fungu -f dry_run=true  # build + validasi saja
+gh run watch -R zihadrizkyef/fungu                                       # pantau
+```
+
+- Workflow menjalankan skrip §Rilis sekali klik, jadi aturan versi, commit, push, dan aset sama.
+  Commit versi dibuat oleh `github-actions[bot]`.
+- Yang dirilis adalah `origin/main`. Token bawaan job (`contents: write`) cukup; tidak ada secret tambahan.
+- Jangan menjalankannya bersamaan dengan rilis dari laptop: pengunci rilis hanya berlaku per mesin.
+- Token `gh` di mesin pemicu perlu izin Actions (tulis) untuk repo ini.
+
+### Publish dari laptop (hanya bila diminta)
 
 Satu perintah, tanpa jendela terminal:
 
@@ -125,24 +145,6 @@ pnpm fungu:publish (sesi agen)
   mati. Menjalankan perintah yang sama saat rilis berjalan hanya ikut menunggu, tidak memulai rilis kedua.
 - Bila tidak ada commit baru sejak rilis terakhir, tidak ada yang dirilis.
 - Bila gagal, 40 baris terakhir log dicetak dan exit code 1.
-
-### Rilis lewat GitHub Actions
-
-Workflow `.github/workflows/fungu-release.yml` ("Rilis Fungu") merilis tanpa laptop, di runner
-`windows-2022` milik GitHub (gratis untuk repo publik). Dipicu manual: tab Actions → Rilis Fungu →
-Run workflow, atau dari mesin mana pun yang punya `gh` (mis. VPS Linux):
-
-```bash
-gh workflow run fungu-release.yml -R zihadrizkyef/fungu                  # rilis
-gh workflow run fungu-release.yml -R zihadrizkyef/fungu -f dry_run=true  # build + validasi saja
-gh run watch -R zihadrizkyef/fungu                                       # pantau
-```
-
-- Workflow menjalankan skrip §Rilis sekali klik, jadi aturan versi, commit, push, dan aset sama.
-  Commit versi dibuat oleh `github-actions[bot]`.
-- Yang dirilis adalah `origin/main`. Token bawaan job (`contents: write`) cukup; tidak ada secret tambahan.
-- Jangan menjalankannya bersamaan dengan rilis dari laptop: pengunci rilis hanya berlaku per mesin.
-- Token `gh` di mesin pemicu perlu izin Actions (tulis) untuk repo ini.
 
 ### Manual, langkah demi langkah
 
@@ -169,7 +171,7 @@ memakai worktree khusus `Documents\Claude\Fungu-worktrees\_rilis`, menyamakannya
 Perubahan lokal yang belum di-commit di folder kerja tidak ikut terbuild. Log ada di
 `Fungu-worktrees\_rilis.log`. Jalur ini memang menampilkan jendela karena diklik pengguna. Agen tidak
 memakainya dan tidak menjalankan `.ps1`-nya langsung: build yang menjadi anak sesi agen bisa mati di
-tengah jalan (exit `0xC0000142`) saat sesi berganti. Agen memakai `pnpm fungu:publish`.
+tengah jalan (exit `0xC0000142`) saat sesi berganti. Dari laptop, agen memakai `pnpm fungu:publish`.
 
 Skrip menolak rilis bila worktree kotor atau HEAD belum sama dengan `origin/main` (tag dibuat di
 HEAD origin). Butuh `gh` login dan Node/tar sesuai catatan di
