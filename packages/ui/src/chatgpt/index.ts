@@ -7,4 +7,5 @@ export { formatChatGptErrorMessage, getChatGptErrorCode } from "./chatgptErrors.
 export { applyChatGptModelCatalog } from "./chatgptLabels.js";
 export { isChatGptProvider } from "./chatgptProvider.js";
 export { useChatGptStore } from "./chatgptStore.js";
+export { useChatGptSessionModelError } from "./useChatGptSessionModelError.js";
 export { useChatGpt, useChatGptProviderSync } from "./useChatGpt.js";

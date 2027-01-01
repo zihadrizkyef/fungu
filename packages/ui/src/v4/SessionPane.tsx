@@ -191,6 +191,7 @@ import {
   resolveSessionModelUnavailable,
   type ComposerSubmissionConfig,
 } from "@/v4/composer/composerSubmissionConfig.js";
+import { useChatGptSessionModelError } from "@/chatgpt/index.js";
 import { useDraftSessionPrewarm } from "@/v4/composer/useDraftSessionPrewarm.js";
 import { projectSessionConfigToTaskConfigOptions } from "@/v4/composer/sessionConfigTaskCache.js";
 import { useDraftRuntimeRebuildGate } from "@/v4/composer/useDraftRuntimeRebuildGate.js";
@@ -2174,7 +2175,7 @@ export function SessionPane({
   const [dismissedModelUnavailableKey, setDismissedModelUnavailableKey] = useState<string | null>(
     null,
   );
-  const sessionModelUnavailable = useMemo(
+  const registryModelUnavailable = useMemo(
     () =>
       resolveSessionModelUnavailable({
         sessionId,
@@ -2184,6 +2185,12 @@ export function SessionPane({
         modelSelectionState: modelSelectionRead.state,
       }),
     [composerDraft.modelSelection, modelSelectionRead.state, sessionId],
+  );
+  // Fungu: model ChatGPT yang hilang karena logout jadi ajakan login.
+  const sessionModelUnavailable = useChatGptSessionModelError(
+    registryModelUnavailable,
+    composerDraft.modelSelection?.providerId,
+    Boolean(remoteSessionId),
   );
   const codingPlanUpgradeDialog = useOptionalCodingPlanUpgradeDialog();
   const openSettingsTab = useOptionalTabStore((state) => state.openSettingsTab);
