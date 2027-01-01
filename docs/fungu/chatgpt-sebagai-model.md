@@ -1,6 +1,6 @@
 # ChatGPT sebagai model (Sign in with ChatGPT)
 
-> Fitur Fungu (tidak ada di ZCode upstream). Status: **task A, B, dan C sudah ada kodenya; alurnya sudah diuji di jendela nyata dengan server OpenAI palsu, belum dengan akun nyata** ([hasil](#uji-jendela-2027-01-01)).
+> Fitur Fungu (tidak ada di ZCode upstream). Status: **task A, B, dan C sudah ada kodenya; alur utama sudah lulus di jendela nyata dengan akun ChatGPT nyata** ([hasil](#uji-akun-nyata-2027-01-01)).
 
 ## 1. Tujuan dan aturan produk
 
@@ -311,11 +311,11 @@ Terbukti:
 - Field katalog yang dipakai: `slug, display_name, description, context_window, default_reasoning_level, supported_reasoning_levels, input_modalities, visibility`. Tidak ada batas output. `base_instructions`, `model_messages`, `tool_mode` adalah metadata Codex, diabaikan.
 - `/v1/responses` wajib `store:false`, `stream:true`, `input` array; tool fungsi biasa, namespace, dan `additional_tools` diterima; replay tool dan reasoning terenkripsi lewat AI SDK benar.
 
-Belum diuji: gambar, tool call paralel, galat kuota/kelayakan nyata (dari dokumen saja), refresh bersamaan dengan server nyata (dengan server palsu sudah lulus), masa tenggang refresh token lama, effort `none/minimal`, login ulang dengan `client_id` tersimpan, `tool_search` dengan tool tertunda, proxy.
+Belum diuji: tool call paralel, galat kuota/kelayakan nyata (dari dokumen saja), refresh bersamaan dengan server nyata (dengan server palsu sudah lulus), masa tenggang refresh token lama, effort `none/minimal`, login ulang dengan `client_id` tersimpan, `tool_search` dengan tool tertunda, proxy.
 
 ### Uji jendela (2027-01-01)
 
-Profil terisolasi, Windows. **Dengan akun nyata** hanya kartu "belum login" dan pembukaan browser yang teruji: login dicoba dua kali dan tidak diselesaikan dalam batas 5 menit; kartu kembali ke "belum login" tanpa galat. Percobaan ulang pada hari yang sama: tiga login dari kartu, halaman login terbuka di browser pengguna, tetapi tidak satu pun selesai dalam 5 menit (tanpa callback; kartu kembali ke "belum login"; log tidak memuat token atau URL authorize), jadi skenario yang butuh akun nyata **masih belum diuji**. Di profil terisolasi, browser hanya memakai profil asli pengguna bila env `USERPROFILE`/`APPDATA`/`LOCALAPPDATA` dikembalikan saat `openExternal` (dilakukan lewat tambalan sementara yang tidak di-commit). Selebihnya memakai **server palsu** (authorize, token, katalog, `/v1/responses`, dan revoke dialihkan lewat tambalan sementara yang tidak di-commit), jadi membuktikan perilaku Fungu, bukan perilaku OpenAI.
+Profil terisolasi, Windows. Bagian ini memakai **server palsu** (authorize, token, katalog, `/v1/responses`, dan revoke dialihkan lewat tambalan sementara yang tidak di-commit), jadi membuktikan perilaku Fungu, bukan perilaku OpenAI.
 
 | Skenario §7                           | Hasil dengan server palsu                                                                                                                                |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -338,6 +338,28 @@ Profil terisolasi, Windows. **Dengan akun nyata** hanya kartu "belum login" dan 
 Juga lulus: banner kuota dengan **Manage usage**, kartu di tema gelap dan terang.
 
 Perbaikan skenario 12 (diuji ulang di jendela nyata, server palsu, kolom chat sempit, bahasa Inggris): sesi lama bermodel `chatgpt/*` menampilkan "Sign in with ChatGPT to use this model." utuh dengan tombol **Continue with ChatGPT**; pemilih model tetap bisa memilih model lain dan banner hilang; login dari banner memulihkan model sesi tanpa buka ulang dan pesan berikutnya terjawab; logout lagi memunculkan banner kembali. Tampilan zh-CN tidak diperiksa di jendela.
+
+### Uji akun nyata (2027-01-01)
+
+Profil terisolasi, Windows, tanpa tambalan server. Semua request ChatGPT memakai `gpt-6-luna`.
+
+| Skenario §7 | Hasil |
+| --- | --- |
+| 1. Login, akun, model, modal sambutan | Lulus |
+| Centang model, pemilih model, effort | Lulus: hanya model tercentang muncul di grup ChatGPT |
+| 3. Streaming dan judul sesi | Lulus: teks bertambah bertahap; judul terisi setelah giliran |
+| 4. Dialog izin | Lulus untuk izinkan; tolak tidak diuji |
+| 5. Batal | Lulus di tengah jawaban; di tengah tool tidak diuji |
+| 6. Subagent | Lulus (`gpt-6-luna`, effort `medium` sesuai [effort-default.md](effort-default.md)) |
+| 7. Ganti model lalu balik | Lulus dengan Claude Agent Haiku, riwayat tool terbawa; effort kembali ke `medium` saat model dipilih ulang |
+| 8. Compaction manual | Lulus |
+| 9. Lampiran gambar | Lulus (PNG kecil) |
+| 10. Buka ulang aplikasi | Lulus: tetap login, pesan baru di sesi lama terjawab |
+| 12. Logout | Lulus di satu jendela: kartu kembali belum login, provider hilang dari pemilih model, berkas token menyusut (token dihapus), sesi lama mengajak login |
+| 15. Token di log | Lulus untuk log dev, log Host, log CLI, dan dump model (pencarian pola) |
+| 2, 11, 13, 14 | Tidak diuji |
+
+Tidak ditemukan bug produk. Percobaan login sebelumnya habis waktu 5 menit karena pengguna tidak di depan komputer; kartu kembali ke "belum login" tanpa galat. Di profil terisolasi, browser hanya memakai profil asli pengguna bila env `USERPROFILE`/`APPDATA`/`LOCALAPPDATA` dikembalikan saat `openExternal` (tambalan sementara, tidak di-commit, dicabut sebelum uji buka ulang dan logout).
 
 ## 9. Pembagian implementasi
 
