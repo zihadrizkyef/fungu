@@ -1,0 +1,50 @@
+# Fungu: rilis installer Windows dari runner GitHub. Dipicu manual saja.
+# Lihat docs/fungu/pembaruan-otomatis.md §Rilis lewat GitHub Actions.
+name: Rilis Fungu
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build dan validasi saja, tanpa menerbitkan rilis"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fungu-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Helper Windows dibangun dengan generator "Visual Studio 17 2022", jadi image-nya dipaku.
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          # Penghitungan versi membaca commit sejak tag rilis terakhir.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24.14.0"
+          cache: pnpm
+
+      - name: Identitas commit versi
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Skrip yang sama dengan rilis dari laptop, supaya aturannya hanya ada di satu tempat.
+      - name: Build dan rilis
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: .\scripts\fungu-rilis-sekali-klik.ps1 -NoTranscript -DryRun:($env:DRY_RUN -eq "true")
